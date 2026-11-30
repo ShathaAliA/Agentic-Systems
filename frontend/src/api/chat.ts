@@ -72,6 +72,19 @@ export const createConversation = (departmentId: string, requestKey: string) =>
 export const listTurns = (conversationId: string) =>
   api<{ items: StoredTurn[] }>(`/api/conversations/${conversationId}/messages?limit=100`)
 
+/** The stored sequence of the turn that answered this request, reading the conversation page by page. */
+export async function findTurnSequence(conversationId: string, questionRequestId: string): Promise<number | null> {
+  let after = 0
+  for (;;) {
+    const { items } = await api<{ items: StoredTurn[] }>(`/api/conversations/${conversationId}/messages?limit=100&after=${after}`)
+    // turn_id is the turn's own identifier; the request it answered is only named inside its response.
+    const turn = items.find((t) => t.response?.question_request_id === questionRequestId)
+    if (turn) return turn.sequence
+    if (items.length < 100) return null
+    after = items[items.length - 1].sequence
+  }
+}
+
 export const ask = (p: { question: string; departmentId: string; conversationId: string; requestKey: string }) =>
   api<Answer>('/api/documents/ask', {
     method: 'POST',

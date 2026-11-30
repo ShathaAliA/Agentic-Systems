@@ -5,6 +5,14 @@ import { defineConfig } from 'vite'
 // Proxying keeps the browser on one origin, so no CORS and no cookies are involved.
 const backend = { target: 'http://127.0.0.1:8000', changeOrigin: false }
 
+// `/admin` is both a page of this app and the prefix of the backend's admin API. A browser opening or
+// reloading a page asks for HTML, so that request gets the app; API calls ask for data and are proxied.
+// Whatever serves the built app in production needs the same rule.
+const adminApi = {
+  ...backend,
+  bypass: (req: { headers: { accept?: string } }) => (req.headers.accept?.includes('text/html') ? '/index.html' : undefined),
+}
+
 export default defineConfig({
   plugins: [react()],
   server: {
@@ -12,7 +20,7 @@ export default defineConfig({
       '/auth': backend,
       '/api': backend,
       '/me': backend,
-      '/admin': backend,
+      '/admin': adminApi,
     },
   },
 })

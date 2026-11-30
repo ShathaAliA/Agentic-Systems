@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import {
-  ask, createConversation, getMe, getMyDepartmentName, getUsage, listConversations, listTurns,
+  ask, createConversation, findTurnSequence, getMe, getMyDepartmentName, getUsage, listConversations, listTurns,
   type Answer, type Conversation, type Me, type Usage,
 } from '../api/chat'
 import { createHandoff } from '../api/handoffs'
@@ -130,13 +130,13 @@ export default function Chat() {
   async function handOff(answer: Answer, summary: string) {
     if (!departmentId) throw new Error('no department')
     // The stored sequence of this turn is only known to the server, so read it back from the conversation.
-    const { items } = await listTurns(answer.conversation_id)
-    const turn = items.find((t) => t.turn_id === answer.question_request_id) ?? items[items.length - 1]
-    if (!turn) throw new Error('no turn')
+    const sequence = await findTurnSequence(answer.conversation_id, answer.question_request_id)
+    // Never guess another turn: handing over the wrong question is worse than reporting a failure.
+    if (sequence === null) throw new Error('turn not found')
     const created = await createHandoff({
       requestKey: `handoff-${answer.question_request_id}`,
       conversationId: answer.conversation_id,
-      turnSequence: turn.sequence,
+      turnSequence: sequence,
       departmentId,
       summary,
     })
