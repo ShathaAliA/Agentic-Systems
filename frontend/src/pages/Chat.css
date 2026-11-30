@@ -3,7 +3,7 @@
   grid-template-columns: 300px 1fr;
   height: 100svh;
   background:
-    radial-gradient(60% 45% at 85% -10%, rgb(166 124 82 / 0.26) 0%, transparent 70%),
+    radial-gradient(60% 45% at 85% -10%, var(--page-glow) 0%, transparent 70%),
     var(--ink);
   color: var(--pearl);
 }
@@ -275,7 +275,7 @@
 .inbox__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .inbox__item { width: 100%; display: flex; gap: 12px; align-items: flex-start; padding: 12px; text-align: start; background: var(--face-raised); color: var(--pearl); border: 1px solid var(--edge); border-radius: 12px; box-shadow: var(--shadow-key); font: 400 0.9375rem var(--font-ui); cursor: pointer; }
 .inbox__item:hover { filter: brightness(1.1); }
-.inbox__dot { flex: none; width: 9px; height: 9px; margin-top: 7px; border-radius: 50%; background: var(--champagne); box-shadow: 0 0 8px rgb(217 197 160 / 0.7); }
+.inbox__dot { flex: none; width: 9px; height: 9px; margin-top: 7px; border-radius: 50%; background: var(--champagne); box-shadow: 0 0 8px rgb(var(--glow) / 0.7); }
 .inbox__text { display: flex; flex-direction: column; gap: 3px; }
 .inbox__line { font-weight: 600; }
 .inbox__time { color: var(--pearl-mute); font-size: 0.8125rem; }

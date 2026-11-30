@@ -91,7 +91,7 @@
   background: var(--face-panel);
   border: 1px solid var(--edge);
   border-radius: var(--radius-card);
-  box-shadow: var(--shadow-raised), 0 -18px 60px -24px rgb(217 197 160 / 0.3);
+  box-shadow: var(--shadow-raised), 0 -18px 60px -24px rgb(var(--glow) / 0.3);
 }
 .proof__head {
   display: flex;

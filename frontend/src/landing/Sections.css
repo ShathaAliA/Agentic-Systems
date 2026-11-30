@@ -48,7 +48,7 @@
 .faq__item p { padding: 0 22px 20px; color: var(--pearl-dim); line-height: 1.9; max-width: 62ch; }
 
 /* closing call to action */
-.cta { --t: clamp(2rem, 3.6vw, 2.75rem); text-align: center; padding: calc(var(--t) * 1.15) calc(var(--t) * 0.8); background: var(--face-panel); border: 1px solid var(--edge); border-radius: calc(var(--t) * 0.6); box-shadow: var(--shadow-raised), 0 -20px 70px -30px rgb(217 197 160 / 0.3); }
+.cta { --t: clamp(2rem, 3.6vw, 2.75rem); text-align: center; padding: calc(var(--t) * 1.15) calc(var(--t) * 0.8); background: var(--face-panel); border: 1px solid var(--edge); border-radius: calc(var(--t) * 0.6); box-shadow: var(--shadow-raised), 0 -20px 70px -30px rgb(var(--glow) / 0.3); }
 .cta__title { font-size: var(--t); line-height: 1.5; font-weight: 700; text-wrap: balance; text-shadow: var(--title-shadow); }
 .cta__text { margin: calc(var(--t) * 0.3) 0 calc(var(--t) * 0.65); color: var(--pearl-dim); font-size: 1.125rem; }
 .cta__btn { display: inline-flex; align-items: center; min-height: 54px; padding: 0 36px; background: var(--metal); color: var(--ink-on-metal); border: 1.5px solid var(--metal-edge); border-radius: var(--radius-pill); box-shadow: var(--shadow-metal); text-shadow: var(--metal-text-shadow); font: 600 1.125rem var(--font-ui); text-decoration: none; transition: transform 0.2s var(--ease-out), filter 0.2s; }

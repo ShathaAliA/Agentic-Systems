@@ -1,4 +1,4 @@
-.ad { min-height: 100svh; background: radial-gradient(60% 40% at 85% -10%, rgb(166 124 82 / 0.26) 0%, transparent 70%), var(--ink); color: var(--pearl); }
+.ad { min-height: 100svh; background: radial-gradient(60% 40% at 85% -10%, var(--page-glow) 0%, transparent 70%), var(--ink); color: var(--pearl); }
 
 .ad-bar {
   display: flex;

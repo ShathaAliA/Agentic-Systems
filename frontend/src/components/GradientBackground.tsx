@@ -75,7 +75,7 @@ function compile(gl: WebGLRenderingContext, type: number, src: string) {
 }
 
 const DARK_COLORS: [string, string, string] = ['#4a443a', '#0a0a0a', '#b3ab98']
-const LIGHT_COLORS: [string, string, string] = ['#ddd2bf', '#ebe2d1', '#5d5646']
+const LIGHT_COLORS: [string, string, string] = ['#d6d8db', '#eaebec', '#575b60']
 
 interface Props {
   /** Three palette colours: the bright ribbon, the dark ground and the highlight. */
