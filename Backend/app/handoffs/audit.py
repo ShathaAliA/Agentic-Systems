@@ -8,6 +8,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.handoffs import access
+from app.handoffs.names import named
 from app.handoffs.notifications import parse_cursor
 from app.handoffs.service import KINDS_BY_STATUS, STATUSES, VIEW, HandoffService, handoff_id_of, page_limit
 from app.usage.service import UsageError
@@ -40,6 +41,7 @@ class HandoffAudit:
             raise UsageError(404, "handoff_not_found")
         return found
 
+    @named
     def listing(self, department_id=None, status=None, limit=20, after=None):
         page_limit(limit)
         if status is not None and status not in STATUSES:
@@ -64,6 +66,7 @@ class HandoffAudit:
             return dict(items=[self.summary(r) for r in rows[:limit]],
                         next_cursor=str(rows[limit - 1]["id"]) if len(rows) > limit else None)
 
+    @named
     def get(self, identity):
         self.allow()
         with self.store.connection(audit=True) as c:
@@ -73,6 +76,7 @@ class HandoffAudit:
                 WHERE handoff_id=:h ORDER BY seq"""), dict(h=row["id"])).mappings().all()
             return {**self.summary(row), "events": [dict(e) for e in events]}
 
+    @named
     def messages(self, identity, limit=50, after=0):
         page_limit(limit)
         if type(after) is not int or not 0 <= after <= 2**31 - 1:
@@ -86,6 +90,7 @@ class HandoffAudit:
                 dict(h=row["id"], after=after, limit=limit + 1)).mappings().all()
         return dict(items=[dict(r) for r in rows[:limit]], next_cursor=rows[limit - 1]["sequence"] if len(rows) > limit else None)
 
+    @named
     def access_log(self, limit=50, after=None):
         page_limit(limit)
         cursor = parse_cursor(after) if after is not None else None
