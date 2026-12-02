@@ -344,3 +344,36 @@
 @media (prefers-reduced-motion: reduce) {
   .nb__brand-bubble { transition: none; }
 }
+
+/* Brand placement: give the bubble wordmark room and lower it into the header. */
+.nb__bar {
+  height: 112px;
+  padding-block: 10px;
+}
+.nb__brand {
+  align-self: center;
+  transform: translateY(12px);
+  min-height: 88px;
+}
+.nb__brand-word {
+  padding: 10px 16px 18px 8px;
+}
+.nb__brand-bubble {
+  font-size: clamp(4.2rem, 6vw, 5.15rem);
+  letter-spacing: -0.08em;
+  line-height: 0.92;
+}
+.nb__brand-glint {
+  top: 5px;
+  right: -12px;
+  font-size: 1.35rem;
+}
+@media (max-width: 1180px) {
+  .nb__bar { height: 104px; }
+  .nb__brand { transform: translateY(8px); }
+}
+@media (max-width: 520px) {
+  .nb__bar { height: 94px; }
+  .nb__brand { min-height: 76px; transform: translateY(6px); }
+  .nb__brand-bubble { font-size: 3.8rem; }
+}
