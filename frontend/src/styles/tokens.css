@@ -1,24 +1,23 @@
-/* Élan — multicolour light theme: pearl canvas, lilac / rose / aqua / apricot accents. */
+/* Élan — Poolside Pop: vivid marine blue, clear aqua and electric pink. */
 :root {
   --font-ui: 'jooza', 'Readex Pro', 'Segoe UI', Tahoma, sans-serif;
   --font-display: 'Marhey', 'jooza', 'Readex Pro', serif;
-
-  --ink: #fff9f7;
-  --ink-raised: #ffffff;
-  --charcoal: #e8dce9;
-  --bronze: #b83f83;
-  --bronze-glow: #f49cbb;
-  --bronze-deep: #5a315f;
-  --champagne: #69518c;
-  --accent-tint: #f5e9f2;
-  --pearl: #30233b;
-  --pearl-dim: #65556d;
-  --pearl-mute: #91839a;
-  --on-accent: #62416f;
-  --line: rgb(90 49 95 / 0.18);
-  --line-soft: rgb(90 49 95 / 0.11);
-  --tint: rgb(90 49 95 / 0.06);
-  --focus: #b83f83;
+  --ink: #FDF9FA;
+  --ink-raised: #FFFFFF;
+  --charcoal: #D9EEF1;
+  --bronze: #227E9D;
+  --bronze-glow: #51ACC5;
+  --bronze-deep: #15566F;
+  --champagne: #FD50A4;
+  --accent-tint: #E8F6F8;
+  --pearl: #123344;
+  --pearl-dim: #426273;
+  --pearl-mute: #718B98;
+  --on-accent: #15566F;
+  --line: rgb(34 126 157 / 0.22);
+  --line-soft: rgb(34 126 157 / 0.13);
+  --tint: rgb(34 126 157 / 0.07);
+  --focus: #FD50A4;
 
   --radius-card: 22px;
   --radius-bubble: 16px;
@@ -27,92 +26,92 @@
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 
   --hero-bg:
-    radial-gradient(72% 58% at 12% 8%, rgb(137 194 217 / 0.38) 0%, transparent 72%),
-    radial-gradient(66% 55% at 88% 20%, rgb(244 156 187 / 0.42) 0%, transparent 72%),
-    radial-gradient(75% 52% at 52% 108%, rgb(186 205 176 / 0.42) 0%, transparent 72%),
-    radial-gradient(45% 38% at 52% 48%, rgb(251 176 45 / 0.16) 0%, transparent 75%),
+    radial-gradient(72% 60% at 8% 8%, rgb(253 80 164 / 0.24) 0%, transparent 70%),
+    radial-gradient(70% 58% at 92% 18%, rgb(34 126 157 / 0.28) 0%, transparent 72%),
+    radial-gradient(78% 54% at 50% 110%, rgb(81 172 197 / 0.3) 0%, transparent 72%),
+    radial-gradient(42% 38% at 54% 48%, rgb(253 165 204 / 0.2) 0%, transparent 75%),
     var(--ink);
 
-  --metal: linear-gradient(115deg, #f49cbb 0%, #c9184a 45%, #69518c 100%);
-  --plate-brick: linear-gradient(135deg, #c9184a 0%, #7f285f 100%);
-  --shadow-metal: inset 0 1px 0 rgb(255 255 255 / 0.5), inset 0 -2px 0 rgb(90 20 60 / 0.22), 0 8px 18px -6px rgb(185 63 131 / 0.35);
-  --ink-on-metal: #fff9fc;
-  --metal-edge: rgb(105 45 95 / 0.28);
-  --metal-text-shadow: 0 1px 1px rgb(50 20 45 / 0.2);
-  --glow: 185 63 131;
-  --page-glow: rgb(244 156 187 / 0.2);
-  --ring-a: #89c2d9; --ring-b: #f49cbb; --ring-c: #fbb02d;
+  --metal: linear-gradient(112deg, #227E9D 0%, #51ACC5 42%, #FD50A4 100%);
+  --plate-brick: linear-gradient(135deg, #227E9D 0%, #15566F 100%);
+  --shadow-metal: inset 0 1px 0 rgb(255 255 255 / 0.58), inset 0 -2px 0 rgb(15 75 100 / 0.24), 0 8px 20px -7px rgb(34 126 157 / 0.38);
+  --ink-on-metal: #FFFFFF;
+  --metal-edge: rgb(21 86 111 / 0.28);
+  --metal-text-shadow: 0 1px 1px rgb(10 50 70 / 0.2);
+  --glow: 34 126 157;
+  --page-glow: rgb(81 172 197 / 0.16);
+  --ring-a: #227E9D; --ring-b: #51ACC5; --ring-c: #FD50A4;
 
-  --face-raised: linear-gradient(145deg, #ffffff 0%, #f8f0f7 100%);
-  --face-panel: linear-gradient(145deg, #fffefd 0%, #f5edf5 100%);
-  --face-well: #f0e7f1;
-  --edge: rgb(90 49 95 / 0.15);
-  --shadow-raised: -7px -7px 16px rgb(255 255 255 / 0.92), 7px 8px 18px rgb(105 65 110 / 0.12);
-  --shadow-key: -3px -3px 8px rgb(255 255 255 / 0.95), 3px 4px 9px rgb(105 65 110 / 0.14);
-  --shadow-pressed: inset 3px 3px 7px rgb(105 65 110 / 0.16), inset -3px -3px 7px rgb(255 255 255 / 0.85);
-  --shadow-well: inset 2px 3px 7px rgb(105 65 110 / 0.13), inset -2px -2px 6px rgb(255 255 255 / 0.9);
-  --shade: 105 65 110;
-  --title-shadow: 0 1px 0 rgb(255 255 255 / 0.95), 0 8px 28px rgb(244 156 187 / 0.16);
-  --accent-edge: rgb(185 63 131 / 0.28);
+  --face-raised: linear-gradient(145deg, #FFFFFF 0%, #F1FAFB 100%);
+  --face-panel: linear-gradient(145deg, #FFFFFF 0%, #EDF7F9 100%);
+  --face-well: #E6F2F5;
+  --edge: rgb(34 126 157 / 0.18);
+  --shadow-raised: -7px -7px 16px rgb(255 255 255 / 0.96), 7px 8px 18px rgb(34 126 157 / 0.13);
+  --shadow-key: -3px -3px 8px rgb(255 255 255 / 0.95), 3px 4px 9px rgb(34 126 157 / 0.16);
+  --shadow-pressed: inset 3px 3px 7px rgb(34 126 157 / 0.18), inset -3px -3px 7px rgb(255 255 255 / 0.88);
+  --shadow-well: inset 2px 3px 7px rgb(34 126 157 / 0.15), inset -2px -2px 6px rgb(255 255 255 / 0.92);
+  --shade: 34 86 110;
+  --title-shadow: 0 1px 0 rgb(255 255 255 / 0.95), 0 8px 28px rgb(81 172 197 / 0.2);
+  --accent-edge: rgb(253 80 164 / 0.32);
   color-scheme: light;
 }
 
-/* Optional dark companion: deep plum with the same colourful accents. */
+/* Deep marine companion theme; same aqua and pink identity. */
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --ink: #17121b;
-  --ink-raised: #241b29;
-  --charcoal: #302333;
-  --bronze: #f49cbb;
-  --bronze-glow: #c9184a;
-  --bronze-deep: #5a315f;
-  --champagne: #89c2d9;
-  --accent-tint: #302037;
-  --pearl: #fff5fb;
-  --pearl-dim: #d8c6d7;
-  --pearl-mute: #a895a8;
-  --on-accent: #fbe6f1;
-  --line: rgb(244 220 240 / 0.2);
-  --line-soft: rgb(244 220 240 / 0.12);
-  --tint: rgb(244 220 240 / 0.07);
-  --focus: #f49cbb;
+  --ink: #071923;
+  --ink-raised: #102936;
+  --charcoal: #1D4050;
+  --bronze: #51ACC5;
+  --bronze-glow: #FD50A4;
+  --bronze-deep: #123344;
+  --champagne: #FDA5CC;
+  --accent-tint: #123344;
+  --pearl: #F4FBFC;
+  --pearl-dim: #C4DCE3;
+  --pearl-mute: #8FAEB9;
+  --on-accent: #DDF6FA;
+  --line: rgb(221 246 250 / 0.2);
+  --line-soft: rgb(221 246 250 / 0.12);
+  --tint: rgb(221 246 250 / 0.07);
+  --focus: #FD50A4;
   --hero-bg:
-    radial-gradient(72% 58% at 12% 8%, rgb(137 194 217 / 0.2) 0%, transparent 72%),
-    radial-gradient(66% 55% at 88% 20%, rgb(244 156 187 / 0.27) 0%, transparent 72%),
-    radial-gradient(75% 52% at 52% 108%, rgb(100 22 80 / 0.55) 0%, transparent 72%),
-    radial-gradient(45% 38% at 52% 48%, rgb(251 176 45 / 0.1) 0%, transparent 75%),
+    radial-gradient(72% 58% at 8% 8%, rgb(253 80 164 / 0.18) 0%, transparent 72%),
+    radial-gradient(70% 58% at 92% 18%, rgb(34 126 157 / 0.34) 0%, transparent 72%),
+    radial-gradient(78% 54% at 50% 110%, rgb(21 86 111 / 0.58) 0%, transparent 72%),
     var(--ink);
-  --metal: linear-gradient(115deg, #f49cbb 0%, #c9184a 48%, #69518c 100%);
-  --shadow-metal: inset 0 1px 0 rgb(255 255 255 / 0.25), inset 0 -2px 0 rgb(30 10 25 / 0.4), 0 8px 22px -8px rgb(201 24 74 / 0.45);
-  --ink-on-metal: #fff9fc;
-  --metal-edge: rgb(255 220 240 / 0.25);
-  --metal-text-shadow: 0 1px 2px rgb(0 0 0 / 0.35);
-  --glow: 244 156 187;
-  --page-glow: rgb(244 156 187 / 0.1);
-  --ring-a: #89c2d9; --ring-b: #f49cbb; --ring-c: #fbb02d;
-  --face-raised: linear-gradient(145deg, #302333 0%, #211922 100%);
-  --face-panel: linear-gradient(145deg, #2a202b 0%, #1d171f 100%);
-  --face-well: #110e12;
-  --edge: rgb(244 220 240 / 0.17);
+  --metal: linear-gradient(112deg, #227E9D 0%, #51ACC5 48%, #FD50A4 100%);
+  --shadow-metal: inset 0 1px 0 rgb(255 255 255 / 0.24), inset 0 -2px 0 rgb(0 20 35 / 0.4), 0 8px 22px -8px rgb(34 126 157 / 0.5);
+  --ink-on-metal: #FFFFFF;
+  --metal-edge: rgb(220 245 250 / 0.28);
+  --metal-text-shadow: 0 1px 2px rgb(0 20 35 / 0.35);
+  --glow: 81 172 197;
+  --page-glow: rgb(81 172 197 / 0.12);
+  --ring-a: #227E9D; --ring-b: #51ACC5; --ring-c: #FD50A4;
+  --face-raised: linear-gradient(145deg, #1D4050 0%, #102936 100%);
+  --face-panel: linear-gradient(145deg, #183746 0%, #0D2531 100%);
+  --face-well: #06141D;
+  --edge: rgb(220 245 250 / 0.16);
   --shadow-raised: inset 0 1px 0 rgb(255 255 255 / 0.08), inset 0 -1px 0 rgb(0 0 0 / 0.45), 0 14px 28px -14px rgb(0 0 0 / 0.8);
   --shadow-key: inset 0 1px 0 rgb(255 255 255 / 0.1), inset 0 -2px 0 rgb(0 0 0 / 0.4), 0 6px 14px -6px rgb(0 0 0 / 0.7);
   --shadow-pressed: inset 0 2px 6px rgb(0 0 0 / 0.6);
   --shadow-well: inset 0 2px 7px rgb(0 0 0 / 0.7), inset 0 -1px 0 rgb(255 255 255 / 0.04);
   --shade: 0 0 0;
-  --title-shadow: 0 2px 28px rgb(244 156 187 / 0.22);
-  --accent-edge: rgb(244 156 187 / 0.3);
+  --title-shadow: 0 2px 28px rgb(253 80 164 / 0.18);
+  --accent-edge: rgb(253 80 164 / 0.3);
 }
 
+/* A deliberate contrast plate for feature cards on the light page. */
 :root[data-theme='light'] :is(.rows, .bento__big, .bento__small) {
-  --face-panel: linear-gradient(145deg, #62416f 0%, #493454 100%);
-  --face-well: #382941;
-  --pearl: #fff7fc;
-  --pearl-dim: #ead8e9;
-  --pearl-mute: #c9b3c8;
-  --on-accent: #fbe6f1;
-  --edge: rgb(40 22 50 / 0.3);
-  --line-soft: rgb(255 245 255 / 0.16);
-  --shadow-raised: inset 0 1px 0 rgb(255 240 250 / 0.2), inset 0 -1px 0 rgb(40 22 50 / 0.3), 7px 9px 20px -8px rgb(70 38 80 / 0.25), -6px -6px 14px rgb(255 255 255 / 0.7);
-  --shadow-well: inset 2px 3px 7px rgb(30 15 40 / 0.45), inset -1px -1px 0 rgb(255 240 250 / 0.1);
+  --face-panel: linear-gradient(145deg, #15566F 0%, #123D55 100%);
+  --face-well: #0F3448;
+  --pearl: #FFFFFF;
+  --pearl-dim: #D9EEF1;
+  --pearl-mute: #B4D6DF;
+  --on-accent: #FFFFFF;
+  --edge: rgb(10 45 65 / 0.3);
+  --line-soft: rgb(255 255 255 / 0.16);
+  --shadow-raised: inset 0 1px 0 rgb(255 255 255 / 0.22), inset 0 -1px 0 rgb(10 40 55 / 0.3), 7px 9px 20px -8px rgb(34 80 100 / 0.28), -6px -6px 14px rgb(255 255 255 / 0.72);
+  --shadow-well: inset 2px 3px 7px rgb(0 25 40 / 0.42), inset -1px -1px 0 rgb(255 255 255 / 0.1);
   color: var(--pearl);
 }
