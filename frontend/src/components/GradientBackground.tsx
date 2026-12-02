@@ -3,7 +3,7 @@ import { useTheme } from '../theme'
 import './GradientBackground.css'
 
 /**
- * Polished marble under a passing light, drawn by a small WebGL fragment shader (no libraries): rose, lilac and aqua veins on dark plum in the dark theme, and bright pool-blue, aqua and pink veins on pearl stone in the light theme. The stone is costly to compute, so it is drawn once into two textures: its looks, and where each
+ * Polished marble under a passing light, drawn by a small WebGL fragment shader (no libraries): rose, lilac and aqua veins on dark plum in the dark theme, and saturated pool-blue, aqua and electric-pink liquid pools over a crisp white marble base in the light theme. The stone is costly to compute, so it is drawn once into two textures: its looks, and where each
  * point stands in the journey of the light. Nothing changes place; pulses of light run along the veins and
  * cracks, keeping to their drawn shape. Drawn at reduced resolution, paused when off-screen or when the tab is hidden; with
  * "reduce motion" one still frame. Without WebGL the CSS gradient on the parent shows instead.
@@ -181,9 +181,10 @@ const PALETTES: Record<'dark' | 'light', Palette> = {
     tone: [0.12, 1.12], vein: [0.28, 0.09, 0.22], grain: [0.72, 0.3],
   },
   light: {
-    base: ['#FDF9FA', '#96D0D2', '#51ACC5', '#FDA5CC'],
-    over: ['#FDF9FA', '#FD50A4', '#227E9D'],
-    tone: [0.7, 1.34], vein: [0.12, 0.32, 0.52], grain: [0.18, 0.055],
+    // A true white canvas with saturated pools of marine blue, aqua and electric pink.
+    base: ['#FFFFFF', '#227E9D', '#51ACC5', '#FD50A4'],
+    over: ['#FFFFFF', '#FD50A4', '#51ACC5'],
+    tone: [0.52, 1.72], vein: [0.16, 0.5, 0.75], grain: [0.12, 0.08],
   },
 }
 
