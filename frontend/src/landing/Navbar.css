@@ -258,3 +258,49 @@
 @media (prefers-reduced-motion: reduce) {
   .nb__brand-word { transition: none; }
 }
+
+
+/* Élan wordmark — expressive editorial typography, one confident ink colour. */
+.nb__brand {
+  grid-column: 1;
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  min-height: 58px;
+  text-decoration: none;
+}
+.nb__brand-word {
+  display: inline-block;
+  color: #15566F;
+  font-family: 'Syne', 'Readex Pro', sans-serif;
+  font-size: clamp(2.55rem, 4.2vw, 3.35rem);
+  font-weight: 800;
+  font-style: italic;
+  letter-spacing: -0.105em;
+  line-height: 0.95;
+  background: none;
+  -webkit-background-clip: initial;
+  background-clip: initial;
+  -webkit-text-stroke: 0;
+  filter: none;
+  text-shadow: 0 2px 0 rgb(255 255 255 / 0.9), 0 5px 14px rgb(34 126 157 / 0.12);
+  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), text-shadow 0.35s ease;
+}
+.nb__brand-word::after { content: '.'; color: #15566F; }
+.nb__brand:hover .nb__brand-word {
+  background: none;
+  filter: none;
+  transform: translateY(-2px) rotate(-2deg);
+  text-shadow: 0 3px 0 #fff, 0 8px 18px rgb(34 126 157 / 0.2);
+}
+:root[data-theme='dark'] .nb__brand-word,
+:root[data-theme='dark'] .nb__brand-word::after { color: #D9EEF1; }
+@media (max-width: 1180px) {
+  .nb__brand { grid-column: 1; }
+}
+@media (max-width: 520px) {
+  .nb__brand-word { font-size: 2.55rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nb__brand-word { transition: none; }
+}
