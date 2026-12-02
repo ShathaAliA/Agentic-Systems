@@ -24,7 +24,7 @@ function ago(iso: string) {
 
 interface Props {
   departmentName: (id: string) => string
-  onOpen: (handoffId: string) => void
+  onOpen: (handoffId: string, role: Notification['role']) => void
   /** Bumped by the parent after reading a handoff so the badge refreshes at once. */
   refreshKey: number
 }
@@ -91,7 +91,7 @@ export default function Inbox({ departmentName, onOpen, refreshKey }: Props) {
                   <button
                     type="button"
                     className="inbox__item"
-                    onClick={() => { setOpen(false); onOpen(n.handoff_id) }}
+                    onClick={() => { setOpen(false); onOpen(n.handoff_id, n.role) }}
                   >
                     <span className="inbox__dot" aria-hidden="true" />
                     <span className="inbox__text">

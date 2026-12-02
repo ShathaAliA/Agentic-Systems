@@ -1,149 +1,125 @@
-import { useCallback, useEffect, useId, useState, type FormEvent } from 'react'
-import { PAGE, createUser, listUsers, setUserStatus, type AdminUser } from '../api/admin'
-import { fmtWhen } from '../chat/format'
+import { useState, type FormEvent } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
+import { createUser, setUserStatus, type AdminUser } from '../api/admin'
+import { fmtNumber } from '../chat/format'
+import { useAction, useLoad } from '../ui/hooks'
+import { Badge, Confirm, Panel, Result, Status, Table } from '../ui/kit'
+import { loadDirectory, members, type Person } from './directory'
+import { USER_STATUS } from './messages'
 import Modal from './Modal'
-import { USER_STATUS, adminError } from './messages'
 
+/** Staff grouped by department, with search and status filters. */
 export default function Users() {
-  const [filter, setFilter] = useState('')
-  const [users, setUsers] = useState<AdminUser[]>([])
-  const [more, setMore] = useState(false)
-  const [loading, setLoading] = useState(true)
-  const [failed, setFailed] = useState(false)
+  const page = useLoad(loadDirectory)
+  const action = useAction()
+  const [params, setParams] = useSearchParams()
+  const [search, setSearch] = useState('')
+  const [status, setStatus] = useState('')
   const [creating, setCreating] = useState(false)
   const [toggle, setToggle] = useState<AdminUser | null>(null)
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
-  const ids = { name: useId(), email: useId(), filter: useId() }
 
-  const load = useCallback(async (status: string, offset: number) => {
-    setLoading(true)
-    setFailed(false)
-    try {
-      const rows = await listUsers(status, offset)
-      setUsers((u) => (offset === 0 ? rows : [...u, ...rows]))
-      setMore(rows.length === PAGE)
-    } catch {
-      setFailed(true)
-    } finally {
-      setLoading(false)
+  const data = page.data
+  const department = params.get('department') ?? ''
+  const close = () => { setCreating(false); setToggle(null); setName(''); setEmail(''); action.clear() }
+
+  const wanted = search.trim().toLowerCase()
+  const matches = (p: Person) =>
+    (!status || p.user.status === status)
+    && (!wanted || p.user.name.toLowerCase().includes(wanted) || p.user.email.toLowerCase().includes(wanted))
+
+  const groups: { id: string | null; title: string; people: Person[] }[] = []
+  if (data) {
+    for (const d of data.departments.filter((x) => x.status !== 'archived' && (!department || x.id === department))) {
+      groups.push({ id: d.id, title: d.name, people: members(data, d.id).filter(matches) })
     }
-  }, [])
-
-  useEffect(() => { void load(filter, 0) }, [filter, load])
-
-  const close = () => { setCreating(false); setToggle(null); setError(''); setName(''); setEmail('') }
+    if (!department) {
+      const outside = data.people.filter((p) => p.memberships.length === 0 && matches(p))
+      const platform = outside.filter((p) => data.rolesIn(p, null).length > 0)
+      const unassigned = outside.filter((p) => data.rolesIn(p, null).length === 0)
+      if (unassigned.length) groups.push({ id: null, title: 'بلا قسم', people: unassigned })
+      if (platform.length) groups.push({ id: null, title: 'إدارة المنصة', people: platform })
+    }
+  }
+  const visible = groups.filter((g) => g.people.length > 0 || g.id === department)
 
   async function submitCreate(e: FormEvent) {
     e.preventDefault()
-    if (!name.trim() || !email.trim()) return setError('أدخل الاسم والبريد الإلكتروني.')
-    setBusy(true)
-    setError('')
-    try {
-      const created = await createUser(name.trim(), email.trim())
-      setUsers((u) => [...u, created])
-      close()
-    } catch (err) {
-      setError(adminError(err))
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  async function confirmToggle() {
-    if (!toggle) return
-    setBusy(true)
-    setError('')
-    try {
-      const next = toggle.status === 'active' ? 'inactive' : 'active'
-      const updated = await setUserStatus(toggle.id, next)
-      setUsers((u) => u.map((x) => (x.id === updated.id ? updated : x)))
-      close()
-    } catch (err) {
-      setError(adminError(err))
-    } finally {
-      setBusy(false)
-    }
+    if (!name.trim() || !email.trim()) return
+    if (await action.run(() => createUser(name.trim(), email.trim()))) { close(); await page.reload() }
   }
 
   const disabling = toggle?.status === 'active'
 
   return (
-    <section className="ad-panel" aria-labelledby="users-title">
-      <div className="ad-head">
-        <h2 id="users-title" className="ad-h2">المستخدمون</h2>
-        <label className="visually-hidden" htmlFor={ids.filter}>تصفية بالحالة</label>
-        <select id={ids.filter} className="ad-select" value={filter} onChange={(e) => setFilter(e.target.value)}>
+    <Panel title="موظفو الأقسام" actions={
+      <button type="button" className="ad-btn ad-btn--primary" onClick={() => { action.clear(); setCreating(true) }}>موظف جديد</button>
+    }>
+      <div className="ad-filters">
+        <input className="ad-input" type="search" aria-label="بحث بالاسم أو البريد" placeholder="ابحث بالاسم أو البريد" value={search} onChange={(e) => setSearch(e.target.value)} />
+        <select className="ad-select" aria-label="القسم" value={department} onChange={(e) => setParams(e.target.value ? { department: e.target.value } : {})}>
+          <option value="">كل الأقسام</option>
+          {data?.departments.filter((d) => d.status !== 'archived').map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+        </select>
+        <select className="ad-select" aria-label="الحالة" value={status} onChange={(e) => setStatus(e.target.value)}>
           <option value="">كل الحالات</option>
           <option value="active">نشط</option>
           <option value="inactive">معطّل</option>
         </select>
-        <button type="button" className="ad-btn ad-btn--primary" onClick={() => setCreating(true)}>مستخدم جديد</button>
       </div>
 
-      {failed && <p className="ad-state" role="alert">تعذّر تحميل المستخدمين.</p>}
-      {!failed && !loading && users.length === 0 && <p className="ad-state">لا يوجد مستخدمون بهذه الحالة.</p>}
+      <Status loading={page.loading && !data} error={page.error} empty={data && visible.length === 0 && 'لا يوجد موظفون بهذه المواصفات.'} />
 
-      {users.length > 0 && (
-        <div className="ad-scroll">
-          <table className="ad-table">
-            <thead>
-              <tr><th scope="col">الاسم</th><th scope="col">البريد الإلكتروني</th><th scope="col">الحالة</th><th scope="col">أُنشئ في</th><th scope="col"><span className="visually-hidden">إجراء</span></th></tr>
-            </thead>
-            <tbody>
-              {users.map((u) => (
-                <tr key={u.id}>
-                  <td>{u.name}</td>
-                  <td dir="ltr" className="ad-ltr">{u.email}</td>
-                  <td><span className={`ad-badge ad-badge--${u.status}`}>{USER_STATUS[u.status] ?? u.status}</span></td>
-                  <td>{fmtWhen(u.created_at)}</td>
+      {visible.map((g) => (
+        <section key={g.id ?? g.title} className="staff-group" aria-label={g.title}>
+          <h3 className="staff-group__title">{g.title}<span className="staff-group__count">{fmtNumber(g.people.length)}</span></h3>
+          {g.people.length === 0 ? <p className="ad-state">لا يوجد موظفون.</p> : (
+            <Table head={['الموظف', 'الدور', 'الحالة', '']}>
+              {g.people.map((person) => (
+                <tr key={person.user.id}>
                   <td>
-                    <button type="button" className="ad-btn ad-btn--ghost" onClick={() => setToggle(u)}>
-                      {u.status === 'active' ? 'تعطيل' : 'تفعيل'}
+                    <Link className="staff-name" to={`/admin/users/${person.user.id}`}>{person.user.name}</Link>
+                    <span className="staff-mail" dir="ltr">{person.user.email}</span>
+                  </td>
+                  <td>{data?.rolesIn(person, g.id).join('، ') || '—'}</td>
+                  <td><Badge tone={person.user.status}>{USER_STATUS[person.user.status] ?? person.user.status}</Badge></td>
+                  <td className="staff-action">
+                    <button type="button" className="ad-btn ad-btn--quiet" onClick={() => { action.clear(); setToggle(person.user) }}>
+                      {person.user.status === 'active' ? 'تعطيل' : 'تفعيل'}
                     </button>
                   </td>
                 </tr>
               ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-      {loading && <p className="ad-state" role="status">جارٍ التحميل…</p>}
-      {more && !loading && (
-        <button type="button" className="ad-btn ad-btn--ghost" onClick={() => void load(filter, users.length)}>تحميل المزيد</button>
-      )}
+            </Table>
+          )}
+        </section>
+      ))}
 
-      <Modal open={creating} title="مستخدم جديد" onClose={close}>
+      <Modal open={creating} title="موظف جديد" onClose={close}>
         <form onSubmit={submitCreate} noValidate className="ad-form">
-          <p className="ad-note">يُنشأ الحساب بلا كلمة مرور. تسجيل بيانات الدخول التجريبية يتم خارج المنصة.</p>
-          <label htmlFor={ids.name}>الاسم</label>
-          <input id={ids.name} className="ad-input" value={name} onChange={(e) => setName(e.target.value)} maxLength={150} autoFocus />
-          <label htmlFor={ids.email}>البريد الإلكتروني</label>
-          <input id={ids.email} className="ad-input ad-ltr" type="email" dir="ltr" value={email} onChange={(e) => setEmail(e.target.value)} maxLength={255} />
-          {error && <p className="ad-error" role="alert">{error}</p>}
+          <p className="ad-note">يُنشأ الحساب بلا كلمة مرور. افتح الموظف بعد إنشائه لإضافته إلى قسم.</p>
+          <label className="ad-field">الاسم
+            <input className="ad-input" value={name} onChange={(e) => setName(e.target.value)} maxLength={150} autoFocus />
+          </label>
+          <label className="ad-field">البريد الإلكتروني
+            <input className="ad-input ad-ltr" type="email" dir="ltr" value={email} onChange={(e) => setEmail(e.target.value)} maxLength={255} />
+          </label>
+          <Result error={action.error} />
           <div className="ad-actions">
             <button type="button" className="ad-btn ad-btn--ghost" onClick={close}>إلغاء</button>
-            <button type="submit" className="ad-btn ad-btn--primary" disabled={busy}>{busy ? 'جارٍ الإنشاء…' : 'إنشاء'}</button>
+            <button type="submit" className="ad-btn ad-btn--primary" disabled={action.busy || !name.trim() || !email.trim()}>إنشاء</button>
           </div>
         </form>
       </Modal>
 
-      <Modal open={Boolean(toggle)} title={disabling ? 'تعطيل المستخدم' : 'تفعيل المستخدم'} onClose={close}>
-        <p className="ad-note">
-          {disabling
-            ? `سيُمنع ${toggle?.name} من الدخول إلى المنصة حتى يُعاد تفعيله.`
-            : `سيتمكّن ${toggle?.name} من الدخول إلى المنصة مجددًا.`}
-        </p>
-        {error && <p className="ad-error" role="alert">{error}</p>}
-        <div className="ad-actions">
-          <button type="button" className="ad-btn ad-btn--ghost" onClick={close}>إلغاء</button>
-          <button type="button" className={`ad-btn ${disabling ? 'ad-btn--danger' : 'ad-btn--primary'}`} onClick={confirmToggle} disabled={busy}>
-            {busy ? 'جارٍ التنفيذ…' : disabling ? 'تعطيل' : 'تفعيل'}
-          </button>
-        </div>
-      </Modal>
-    </section>
+      <Confirm open={Boolean(toggle)} title={disabling ? 'تعطيل الموظف' : 'تفعيل الموظف'} confirm={disabling ? 'تعطيل' : 'تفعيل'}
+        danger={disabling} busy={action.busy} error={action.error} onClose={close}
+        onConfirm={async () => {
+          if (toggle && await action.run(() => setUserStatus(toggle.id, disabling ? 'inactive' : 'active'))) { close(); await page.reload() }
+        }}>
+        {disabling ? `سيُمنع ${toggle?.name} من الدخول إلى المنصة حتى يُعاد تفعيله.` : `سيتمكّن ${toggle?.name} من الدخول إلى المنصة مجددًا.`}
+      </Confirm>
+    </Panel>
   )
 }

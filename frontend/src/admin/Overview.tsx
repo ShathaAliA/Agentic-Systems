@@ -18,7 +18,7 @@ export default function Overview() {
   if (!usage.configured) {
     return (
       <section className="ad-panel">
-        <h2 className="ad-h2">ميزانية الأسئلة</h2>
+        <h3 className="ad-h3">ميزانية الأسئلة</h3>
         <p className="ad-state">لم تُضبط سياسة الاستخدام بعد، فلا توجد ميزانية لعرضها.</p>
       </section>
     )
@@ -33,7 +33,7 @@ export default function Overview() {
 
   return (
     <section className="ad-panel" aria-labelledby="usage-title">
-      <h2 id="usage-title" className="ad-h2">ميزانية الأسئلة{usage.month ? ` · ${usage.month}` : ''}</h2>
+      <h3 id="usage-title" className="ad-h3">ميزانية الأسئلة{usage.month ? ` · ${usage.month}` : ''}</h3>
       <p className="ad-lead">
         استُهلك <strong>{money(spent + held)}</strong> من <strong>{money(budget)}</strong>
         {budget > 0 && <> ({fmtNumber(share)}٪)</>}

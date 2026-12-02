@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Link, Navigate, useNavigate } from 'react-router-dom'
+import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import {
   ask, createConversation, findTurnSequence, getMe, getMyDepartmentName, getUsage, listConversations, listTurns,
   type Answer, type Conversation, type Me, type Usage,
 } from '../api/chat'
 import { createHandoff } from '../api/handoffs'
-import { current, logout } from '../auth/session'
-import ThemeToggle from '../components/ThemeToggle'
+import { current } from '../auth/session'
+import { isAdmin } from '../ui/labels'
+import Rail from '../ui/Rail'
 import Composer from '../chat/Composer'
 import { askErrorMessage, fmtNumber } from '../chat/format'
 import HandoffThread from '../chat/HandoffThread'
@@ -31,7 +32,8 @@ export default function Chat() {
   const [loadingThread, setLoadingThread] = useState(false)
   const [bootError, setBootError] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
-  const [handoffId, setHandoffId] = useState<string | null>(null)
+  const location = useLocation()
+  const [handoffId, setHandoffId] = useState<string | null>((location.state as { handoffId?: string } | null)?.handoffId ?? null)
   const [inboxTick, setInboxTick] = useState(0)
   const conversationFor = useRef(new Map<string, string>()) // turn key -> conversation id
 
@@ -166,8 +168,13 @@ export default function Chat() {
     )
   }
 
+  if (me && isAdmin(me)) return <Navigate to="/admin" replace />
+  if (!me) return <main className="boot"><p role="status">جارٍ التحميل…</p></main>
+
   return (
-    <div className="chat">
+    <div className="app">
+      <div className="app__window app__window--chat">
+      <Rail me={me} />
       <Sidebar
         conversations={conversations}
         activeId={activeId}
@@ -178,36 +185,26 @@ export default function Chat() {
       />
       {menuOpen && <button type="button" className="scrim" aria-label="إغلاق القائمة" onClick={() => setMenuOpen(false)} />}
 
-      <div className="chat__main">
+      <div className="chat__main app__panel">
         <header className="bar">
           <button type="button" className="bar__menu" onClick={() => setMenuOpen(true)} aria-label="فتح قائمة المحادثات">☰</button>
           <span className="dept-chip">{departmentName}</span>
           <span className="bar__sp" />
-          <ThemeToggle />
           <Inbox
             refreshKey={inboxTick}
             departmentName={(id) => (id === departmentId ? departmentName : 'القسم')}
-            onOpen={(id) => { setMenuOpen(false); setHandoffId(id) }}
+            onOpen={(id, role) => {
+              setMenuOpen(false)
+              if (role === 'staff') navigate(`/department/requests/${id}`)
+              else setHandoffId(id)
+            }}
           />
           {daily !== null && (
             <span className={`credits${daily <= LOW_CREDIT ? ' credits--low' : ''}`} title={monthly !== null ? `المتبقي هذا الشهر: ${fmtNumber(monthly)}` : undefined}>
-              المتبقي اليوم <strong>{fmtNumber(daily)}</strong> {daily === 1 ? 'سؤال' : 'أسئلة'}
+              المتبقي اليوم <strong>{fmtNumber(daily)}</strong> {daily >= 3 && daily <= 10 ? 'أسئلة' : daily >= 11 ? 'سؤالًا' : 'سؤال'}
             </span>
           )}
-          {me?.roles.some((r) => r.name === 'Admin' && r.scope === 'global') && (
-            <Link className="bar__admin" to="/admin">لوحة الأدمن</Link>
-          )}
           <span className="bar__user">{me?.name}</span>
-          <button
-            type="button"
-            className="bar__out"
-            onClick={async () => {
-              await logout()
-              navigate('/login', { replace: true })
-            }}
-          >
-            خروج
-          </button>
         </header>
 
         {handoffId ? (
@@ -223,6 +220,7 @@ export default function Chat() {
             <Composer disabled={pending || !me || !departmentId} blockedReason={blockedReason} onSend={send} />
           </>
         )}
+      </div>
       </div>
     </div>
   )

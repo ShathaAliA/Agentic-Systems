@@ -1,0 +1,408 @@
+/* Liquid glass layer, loaded last. Surfaces are translucent sheets with a bright rim that blur and saturate
+   the light behind them. Colours stay the theme's own; this file adds transparency, rims, depth and shape. */
+
+:root {
+  --radius-card: 28px;
+  --radius-bubble: 22px;
+  --radius-chip: 14px;
+  --radius-pill: 999px;
+
+  --glass-blur: blur(22px) saturate(170%);
+  --glass: rgb(255 244 236 / 0.055);
+  --glass-strong: rgb(255 244 236 / 0.095);
+  --glass-solid: #101a18;               /* when transparency is unavailable or unwanted */
+  --glass-sheen: linear-gradient(135deg, rgb(255 244 220 / 0.11) 0%, rgb(255 244 220 / 0.015) 34%, transparent 62%, rgb(255 244 220 / 0.045) 100%);
+  --glass-rim: inset 0 1px 0 rgb(255 244 220 / 0.26), inset 0 -1px 0 rgb(255 244 220 / 0.08), inset 0 0 0 1px rgb(255 244 220 / 0.08);
+  --glass-drop: 0 24px 50px -26px rgb(0 0 0 / 0.85);
+
+  /* the light the glass bends: black, with a faint touch of emerald */
+  --backdrop:
+    radial-gradient(46% 52% at 86% 8%, rgb(31 112 99 / 0.34) 0%, transparent 68%),
+    radial-gradient(40% 46% at 8% 78%, rgb(64 150 136 / 0.1) 0%, transparent 70%),
+    radial-gradient(34% 40% at 46% 108%, rgb(22 90 80 / 0.22) 0%, transparent 70%),
+    radial-gradient(30% 34% at 30% 18%, rgb(13 61 55 / 0.28) 0%, transparent 70%),
+    var(--ink);
+}
+:root[data-theme='light'] {
+  --glass: rgb(255 255 255 / 0.3);
+  --glass-strong: rgb(255 255 255 / 0.52);
+  --glass-solid: #f4faf8;
+  --glass-sheen: linear-gradient(135deg, rgb(255 255 255 / 0.75) 0%, rgb(255 255 255 / 0.12) 36%, transparent 62%, rgb(255 255 255 / 0.38) 100%);
+  --glass-rim: inset 0 1px 0 #fff, inset 0 -1px 0 rgb(255 255 255 / 0.5), inset 0 0 0 1px rgb(255 255 255 / 0.55);
+  --glass-drop: 0 24px 50px -28px rgb(6 60 45 / 0.45), 0 0 0 1px rgb(6 70 52 / 0.08);
+  /* emerald light on white */
+  --backdrop:
+    radial-gradient(40% 46% at 88% 4%, #ffffff 0%, transparent 72%),
+    radial-gradient(44% 56% at 2% 80%, rgb(5 68 52 / 0.46) 0%, transparent 70%),
+    radial-gradient(40% 48% at 62% 112%, rgb(3 56 43 / 0.42) 0%, transparent 70%),
+    radial-gradient(34% 42% at 24% 6%, rgb(18 95 74 / 0.34) 0%, transparent 70%),
+    radial-gradient(26% 40% at 100% 66%, rgb(30 115 92 / 0.3) 0%, transparent 70%),
+    var(--ink);
+}
+
+body { background: var(--backdrop); background-attachment: fixed; min-height: 100svh; }
+.app, .ad-boot, .boot { background: var(--backdrop); }
+
+/* ---------------------------------------------------------------- frame: tinted only, so fixed drawers inside still work */
+.app__window { background: var(--glass-sheen), var(--glass); border: 0; border-radius: 34px; box-shadow: var(--glass-rim), var(--glass-drop); }
+.app__panel, .app .chat__main { background: var(--glass); border: 0; border-radius: 28px; box-shadow: var(--glass-rim); }
+.rail {
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.12), rgb(255 255 255 / 0.02) 40%), color-mix(in srgb, var(--rail) 86%, transparent);
+  border-radius: 999px;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.3), inset 0 0 0 1px rgb(255 255 255 / 0.1), var(--glass-drop);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+}
+.rail__item, .theme-toggle.rail__item { border-radius: 999px; }
+:root[data-theme='light'] .rail { --rail-mute: #e4e6e9; }
+.rail__item.active, .rail__item[aria-current='page'] {
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.26), rgb(255 255 255 / 0.08));
+  border-color: transparent;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.55), inset 0 0 0 1px rgb(255 255 255 / 0.14), 0 6px 14px -8px rgb(0 0 0 / 0.7);
+  color: var(--rail-ink);
+}
+
+/* ---------------------------------------------------------------- sheets */
+.answer, .ad-card, .ad-scroll, .ad-table--plain, .ad-modal, .card, .rows, .bento__big, .bento__small, .proof, .specs,
+.faq__item, .faq__item[open], .inbox__panel, .nb__mega, .nb__mobile, .hand__msg:not(.hand__msg--mine), .ad-msgs li {
+  background: var(--glass-sheen), var(--glass-strong);
+  border: 0;
+  border-radius: var(--radius-card);
+  box-shadow: var(--glass-rim), var(--glass-drop);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+}
+.ad-msgs li, .hand__msg:not(.hand__msg--mine) { border-radius: var(--radius-bubble); }
+.faq__item summary { border-radius: var(--radius-card); }
+/* floating over text: denser, so words behind never compete with words in front */
+.inbox__panel, .nb__mega, .nb__mobile, .ad-modal { background: var(--glass-sheen), color-mix(in srgb, var(--glass-solid) 82%, transparent); }
+.ad-modal::backdrop { background: rgb(0 0 0 / 0.35); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+.ad-table thead th { background: var(--glass); }
+.ad-table th, .ad-table td, .specs__row, .rows__item { border-bottom-color: var(--line-soft); }
+.rows__item { box-shadow: none; }
+
+/* the two feature sections keep their graphite tint in the light theme, as glass */
+:root[data-theme='light'] :is(.rows, .bento__big, .bento__small) {
+  background: linear-gradient(135deg, rgb(255 255 255 / 0.22), transparent 42%), rgb(70 75 82 / 0.78);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.45), inset 0 0 0 1px rgb(255 255 255 / 0.16), var(--glass-drop);
+}
+
+/* footer: a full-width sheet */
+.foot { background: var(--glass-sheen), var(--glass); box-shadow: var(--glass-rim); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); }
+
+/* the stuck top bar blurs through a pseudo-element, so the menus inside it can still blur the page themselves */
+.nb--stuck { background: transparent; border: 0; box-shadow: none; }
+.nb--stuck::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--glass); box-shadow: var(--glass-rim), var(--glass-drop); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); }
+
+/* ---------------------------------------------------------------- wells: fields and chips, a lighter pane set into a sheet */
+.input, .composer__input, .ad-input, .ad-select, .ad-text, .quote, .source summary, .source__quote, .hand__summary, .pv,
+.dept-chip, .chip--dept, .chip--source, .ad-badge, .credits--low, .composer__blocked, .turn__error, .alert, .ad-error, .answer--notice {
+  background: var(--glass);
+  border: 0;
+  box-shadow: inset 0 0 0 1px var(--line), inset 0 2px 8px -4px rgb(0 0 0 / 0.3);
+}
+.input, .ad-input, .ad-select { border-radius: 999px; }
+.composer__input { border-radius: 26px; }
+.ad-text, .quote, .source__quote, .hand__summary, .pv { border-radius: 20px; }
+.ad-select option { background: var(--glass-solid); color: var(--pearl); }
+.input:focus-visible, .composer__input:focus-visible, .ad-input:focus-visible, .ad-select:focus-visible, .ad-text:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+.ask { padding: 0; background: transparent; animation: none; border-radius: 999px; box-shadow: none; }
+.ask::before { display: none; }
+.ask__box { background: var(--glass-sheen), var(--glass-strong); border-radius: 36px; box-shadow: var(--glass-rim), var(--glass-drop); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); }
+.ask:focus-within .ask__box { box-shadow: var(--glass-rim), var(--glass-drop), 0 0 0 3px var(--focus); }
+
+/* ---------------------------------------------------------------- controls: clear capsules; the main action is a tinted drop */
+.theme-toggle:not(.rail__item), .inbox__btn, .bar__menu, .bar__out, .ad-btn--ghost, .nb__links, .nb__burger, .input-wrap__toggle, .side__close {
+  background: var(--glass-sheen), var(--glass-strong);
+  border: 0;
+  border-radius: 999px;
+  box-shadow: var(--glass-rim), 0 8px 18px -12px rgb(0 0 0 / 0.55);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+}
+.nb__link, .subnav__item, .side__item { border-radius: 999px; }
+.nb__link[aria-current='true'], .subnav__item.active, .side__item[aria-current='true'], .nb__item[aria-current='true'] {
+  background: var(--glass-sheen), var(--glass-strong);
+  border-color: transparent;
+  box-shadow: var(--glass-rim), 0 8px 18px -12px rgb(0 0 0 / 0.55);
+}
+.side__new, .composer__send, .submit, .handoff__btn, .ad-btn--primary, .ask__send, .cta__btn, .nb__cta, .bubble, .hand__msg--mine {
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.34) 0%, rgb(255 255 255 / 0.04) 48%, rgb(255 255 255 / 0.14) 100%), var(--metal);
+  border: 0;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.65), inset 0 -1px 0 rgb(255 255 255 / 0.28), inset 0 0 0 1px var(--metal-edge), 0 10px 22px -12px rgb(0 0 0 / 0.65);
+}
+.side__new, .composer__send, .submit, .handoff__btn, .ad-btn--primary { border-radius: 999px; }
+.ask__send { border-radius: 50%; }
+.ad-btn--danger { border-radius: 999px; box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.4), 0 10px 22px -12px rgb(0 0 0 / 0.65); }
+
+/* ---------------------------------------------------------------- narrow screens */
+@media (max-width: 860px) {
+  .app__window { border-radius: 0; box-shadow: none; background: transparent; }
+  .rail { border-radius: 999px; }
+  /* the drawer covers text, so it is dense and blurred */
+  .app .side { background: var(--glass-sheen), color-mix(in srgb, var(--glass-solid) 96%, transparent); border: 0; box-shadow: var(--glass-rim), var(--glass-drop); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); }
+  .scrim { -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+  .app__panel, .app .chat__main { border-radius: 24px; }
+}
+
+/* ---------------------------------------------------------------- fallbacks: solid surfaces where glass is unavailable or unwanted */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root, :root[data-theme='light'] { --glass: var(--glass-solid); --glass-strong: var(--glass-solid); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root, :root[data-theme='light'] { --glass: var(--glass-solid); --glass-strong: var(--glass-solid); --glass-sheen: linear-gradient(transparent, transparent); --glass-blur: none; }
+}
+
+/* ================================================================ iOS liquid glass
+   Clearer panes with a lens-like rim, springy capsule buttons, switches, segmented controls and grouped rows. */
+
+:root {
+  --glass-blur: blur(26px) saturate(185%) brightness(1.06);
+  --glass-rim:
+    inset 1px 1px 0 -0.5px rgb(255 248 232 / 0.5), inset -1px -1px 0 -0.5px rgb(255 248 232 / 0.22),
+    inset 0 0 0 1px rgb(255 248 232 / 0.07), inset 0 0 18px rgb(255 244 220 / 0.07);
+  --tinted: 78%;                       /* how solid the primary button's tint is */
+  --switch-on: #34c759;                /* the iOS "on" green */
+  --switch-off: rgb(255 255 255 / 0.18);
+  --spring: cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+:root[data-theme='light'] {
+  --glass-rim:
+    inset 1px 1px 0 -0.5px #fff, inset -1px -1px 0 -0.5px rgb(255 255 255 / 0.9),
+    inset 0 0 0 1px rgb(255 255 255 / 0.45), inset 0 0 18px rgb(255 255 255 / 0.5);
+  --switch-off: rgb(6 78 59 / 0.2);
+}
+
+/* ---------------------------------------------------------------- every button is a drop of glass */
+button:not(.rail__item, .faq__item summary, .nb__link, .side__item, .ad-tabs__tab, .link-btn, .scrim),
+a.ad-btn, .cta__btn, .nb__cta {
+  position: relative;
+  transition: transform 0.45s var(--spring), box-shadow 0.25s, background-color 0.25s, filter 0.25s, opacity 0.2s;
+}
+button:not(:disabled, .scrim, .link-btn):hover, a.ad-btn:hover { filter: brightness(1.07) saturate(1.15); }
+button:not(:disabled, .scrim, .link-btn):active, a.ad-btn:active { transform: scale(0.94); }
+
+.side__new, .composer__send, .submit, .handoff__btn, .ad-btn--primary, .ask__send {
+  background:
+    radial-gradient(120% 90% at 50% -20%, rgb(255 255 255 / 0.55) 0%, rgb(255 255 255 / 0.08) 48%, transparent 70%),
+    color-mix(in srgb, var(--metal-solid) var(--tinted), transparent);
+  box-shadow: var(--glass-rim), 0 12px 26px -14px rgb(0 0 0 / 0.7);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+}
+.side__new:hover, .composer__send:hover:not(:disabled), .submit:hover:not(:disabled), .handoff__btn:hover:not(:disabled), .ad-btn--primary:hover:not(:disabled) { opacity: 1; }
+.ad-btn--danger { background: radial-gradient(120% 90% at 50% -20%, rgb(255 255 255 / 0.4) 0%, transparent 60%), rgb(255 69 58 / 0.72); color: #fff; border: 0; box-shadow: var(--glass-rim), 0 12px 26px -14px rgb(120 20 10 / 0.8); }
+.ad-btn--quiet { background: var(--glass); border: 0; box-shadow: var(--glass-rim); }
+.ad-btn--remove:hover:not(:disabled) { background: rgb(255 69 58 / 0.72); }
+
+/* a theme's primary colour as one flat value, so it can be made translucent */
+:root { --metal-solid: #1d6e61; }
+:root[data-theme='light'] { --metal-solid: #e3f2ed; }
+
+/* ---------------------------------------------------------------- switches */
+input[type='checkbox'] {
+  appearance: none;
+  flex: none;
+  position: relative;
+  width: 51px;
+  height: 31px;
+  margin: 0;
+  background: var(--switch-off);
+  border: 0;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14), inset 0 1px 4px rgb(0 0 0 / 0.18);
+  cursor: pointer;
+  transition: background-color 0.3s;
+}
+/* the thumb sits at the reading start (right) when off and slides to the end when on */
+input[type='checkbox']::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  inset-inline-start: 2px;
+  width: 27px;
+  height: 27px;
+  background: radial-gradient(120% 90% at 50% 0%, #fff 0%, #f2f3f5 60%, #dfe2e7 100%);
+  border-radius: 999px;
+  box-shadow: 0 3px 8px rgb(0 0 0 / 0.28), 0 1px 1px rgb(0 0 0 / 0.2);
+  transition: inset-inline-start 0.45s var(--spring), width 0.2s;
+}
+input[type='checkbox']:checked { background: var(--switch-on); }
+input[type='checkbox']:checked::after { inset-inline-start: 22px; }
+input[type='checkbox']:active:not(:disabled)::after { width: 32px; }
+input[type='checkbox']:checked:active:not(:disabled)::after { inset-inline-start: 17px; }
+input[type='checkbox']:disabled { opacity: 0.55; cursor: default; }
+input[type='checkbox']:focus-visible, input[type='radio']:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+input[type='radio'] {
+  appearance: none; flex: none; width: 24px; height: 24px; margin: 0; border-radius: 50%; cursor: pointer;
+  background: var(--switch-off); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.2);
+  transition: background-color 0.2s, box-shadow 0.35s var(--spring);
+}
+input[type='radio']:checked { background: #fff; box-shadow: inset 0 0 0 7px var(--switch-on); }
+
+/* ---------------------------------------------------------------- grouped rows, as in Settings */
+.ad-grid:has(> .ad-check), .ad-card:has(> .ad-check) {
+  display: flex; flex-direction: column; gap: 0; padding: 4px 20px;
+  background: var(--glass-sheen), var(--glass-strong);
+  border-radius: var(--radius-card);
+  box-shadow: var(--glass-rim), var(--glass-drop);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+}
+.ad-grid > .ad-check, .ad-card > .ad-check { justify-content: space-between; min-height: 60px; border-bottom: 1px solid var(--line-soft); }
+.ad-grid > .ad-check:last-child { border-bottom: 0; }
+.ad-grid > .ad-check input, .ad-card > .ad-check input { order: 2; }
+.ad-card:has(> .ad-check) > :not(.ad-check) { margin-block: 12px; }
+
+/* ---------------------------------------------------------------- segmented control */
+.ad-tabs__list { padding: 5px; gap: 2px; background: var(--glass); box-shadow: var(--glass-rim), 0 10px 24px -18px rgb(0 0 0 / 0.6); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); }
+.ad-tabs__tab { min-height: 40px; transition: transform 0.45s var(--spring), background-color 0.25s, color 0.2s; }
+.ad-tabs__tab:active { transform: scale(0.95); }
+.ad-tabs__tab[aria-selected='true'] { background: var(--glass-sheen), var(--glass-strong); box-shadow: var(--glass-rim), 0 8px 18px -10px rgb(0 0 0 / 0.55); }
+.rail__item, .nb__link, .side__item, .subnav__item { transition: transform 0.45s var(--spring), background-color 0.25s, box-shadow 0.25s, color 0.2s; }
+.rail__item:active, .nb__link:active, .side__item:active, .subnav__item:active { transform: scale(0.94); }
+
+@media (prefers-reduced-motion: reduce) {
+  button, a.ad-btn, input[type='checkbox'], input[type='checkbox']::after, .subnav__item, .ad-tabs__tab { transition: none !important; }
+  button:active, a.ad-btn:active, .subnav__item:active { transform: none !important; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root, :root[data-theme='light'] { --tinted: 100%; --glass-blur: none; }
+}
+
+/* the hero text sits across the fold, so it takes the strongest text colour */
+.hero__sub { color: var(--pearl); }
+
+/* the ask box floats over the fold's brightest tones: give it its own ground and a readable placeholder */
+.ask__box { background: var(--glass-sheen), color-mix(in srgb, var(--ink) 55%, transparent); }
+.ask__input::placeholder { color: var(--pearl-dim); opacity: 1; }
+
+/* sign-in sits on the same fold: a denser sheet and stronger secondary text keep it readable */
+.auth .card { background: var(--glass-sheen), color-mix(in srgb, var(--ink) 78%, transparent); }
+.auth :is(.card__lead, .card__note, .auth__back) { color: var(--pearl); }
+.auth .card__note { opacity: 0.82; }
+.auth .input::placeholder { color: var(--pearl-dim); opacity: 0.9; }
+.auth .input-wrap__toggle { color: var(--pearl); }
+/* the show-password key stays inside its field (the glass button rule above sets position: relative) */
+.auth .input-wrap > button.input-wrap__toggle { position: absolute; inset-block: 7px; inset-inline-end: 7px; }
+
+/* ================================================================ clear glass, after Apple's spatial panes:
+   a thin neutral film, heavy blur, a bright hairline that catches light on two opposite edges, and soft depth. */
+:root {
+  --glass: rgb(255 255 255 / 0.06);
+  --glass-strong: rgb(255 255 255 / 0.1);
+  --glass-blur: blur(30px) saturate(180%) brightness(1.08);
+  --glass-sheen: linear-gradient(160deg, rgb(255 255 255 / 0.14) 0%, rgb(255 255 255 / 0.03) 30%, transparent 65%, rgb(255 255 255 / 0.07) 100%);
+  --glass-rim:
+    inset 1px 1.5px 0 -0.5px rgb(255 255 255 / 0.5), inset -1px -1.5px 0 -0.5px rgb(255 255 255 / 0.24),
+    inset 0 0 0 1px rgb(255 255 255 / 0.12), inset 0 0 22px rgb(255 255 255 / 0.05);
+  --glass-drop: 0 30px 60px -30px rgb(0 0 0 / 0.75), 0 2px 10px -4px rgb(0 0 0 / 0.4);
+  /* something for the panes to bend on the screens without the marble */
+  --backdrop:
+    radial-gradient(46% 52% at 86% 8%, rgb(31 112 99 / 0.55) 0%, transparent 68%),
+    radial-gradient(40% 46% at 8% 78%, rgb(64 150 136 / 0.24) 0%, transparent 70%),
+    radial-gradient(34% 40% at 46% 108%, rgb(22 90 80 / 0.4) 0%, transparent 70%),
+    radial-gradient(30% 34% at 30% 18%, rgb(13 61 55 / 0.5) 0%, transparent 70%),
+    radial-gradient(18% 24% at 62% 42%, rgb(120 200 185 / 0.12) 0%, transparent 70%),
+    var(--ink);
+}
+:root[data-theme='light'] {
+  --glass: rgb(255 255 255 / 0.24);
+  --glass-strong: rgb(255 255 255 / 0.38);
+  --glass-sheen: linear-gradient(160deg, rgb(255 255 255 / 0.55) 0%, rgb(255 255 255 / 0.08) 32%, transparent 65%, rgb(255 255 255 / 0.28) 100%);
+  --glass-rim:
+    inset 1px 1.5px 0 -0.5px #fff, inset -1px -1.5px 0 -0.5px rgb(255 255 255 / 0.85),
+    inset 0 0 0 1px rgb(255 255 255 / 0.55), inset 0 0 22px rgb(255 255 255 / 0.3);
+  --glass-drop: 0 30px 60px -32px rgb(6 60 45 / 0.45), 0 0 0 1px rgb(6 70 52 / 0.07);
+}
+
+/* the navbar: no bar at all, only clear capsules floating over the page */
+.nb--stuck::before { display: none; }
+.nb__links, .theme-toggle:not(.rail__item), .nb__burger {
+  background: var(--glass-sheen), var(--glass);
+  box-shadow: var(--glass-rim), var(--glass-drop);
+  -webkit-backdrop-filter: blur(18px) saturate(180%);
+  backdrop-filter: blur(18px) saturate(180%);
+}
+:root[data-theme='light'] :is(.nb__links, .theme-toggle:not(.rail__item), .nb__burger) { background: var(--glass-sheen), var(--glass-strong); }
+.nb__link { color: var(--pearl); }
+.nb__link:hover, .nb__link[aria-current='true'], .nb__link[aria-expanded='true'] { background: var(--glass-strong); box-shadow: var(--glass-rim); }
+
+/* clearer panes where text allows it */
+.ask__box { background: var(--glass-sheen), color-mix(in srgb, var(--ink) 30%, transparent); }
+.auth .card { background: var(--glass-sheen), color-mix(in srgb, var(--ink) 48%, transparent); }
+.inbox__panel, .nb__mega, .nb__mobile, .ad-modal { background: var(--glass-sheen), color-mix(in srgb, var(--glass-solid) 68%, transparent); }
+.rail { background: var(--glass-sheen), color-mix(in srgb, var(--rail) 52%, transparent); box-shadow: var(--glass-rim), var(--glass-drop); }
+.app__window, .foot { background: var(--glass-sheen), var(--glass); }
+:root[data-theme='light'] :is(.rows, .bento__big, .bento__small) { background: var(--glass-sheen), rgb(62 68 76 / 0.68); }
+
+/* a step clearer: thinner film and less blur, so more of what lies behind comes through */
+:root {
+  --glass: rgb(255 255 255 / 0.025);
+  --glass-strong: rgb(255 255 255 / 0.045);
+  --glass-blur: blur(14px) saturate(190%) brightness(1.08);
+  --glass-sheen: linear-gradient(160deg, rgb(255 255 255 / 0.09) 0%, rgb(255 255 255 / 0.012) 30%, transparent 65%, rgb(255 255 255 / 0.04) 100%);
+}
+:root[data-theme='light'] {
+  --glass: rgb(255 255 255 / 0.1);
+  --glass-strong: rgb(255 255 255 / 0.18);
+  --glass-sheen: linear-gradient(160deg, rgb(255 255 255 / 0.36) 0%, rgb(255 255 255 / 0.03) 32%, transparent 65%, rgb(255 255 255 / 0.16) 100%);
+}
+.nb__links, .theme-toggle:not(.rail__item), .nb__burger { -webkit-backdrop-filter: blur(9px) saturate(190%); backdrop-filter: blur(9px) saturate(190%); }
+.ask__box { background: var(--glass-sheen), color-mix(in srgb, var(--ink) 10%, transparent); }
+.auth .card { background: var(--glass-sheen), color-mix(in srgb, var(--ink) 20%, transparent); }
+.inbox__panel, .nb__mega, .nb__mobile, .ad-modal { background: var(--glass-sheen), color-mix(in srgb, var(--glass-solid) 52%, transparent); }
+.rail { background: var(--glass-sheen), color-mix(in srgb, var(--rail) 30%, transparent); }
+:root[data-theme='light'] :is(.rows, .bento__big, .bento__small) { background: var(--glass-sheen), rgb(55 61 69 / 0.6); }
+
+
+@media (prefers-reduced-transparency: reduce) {
+  :root, :root[data-theme='light'] { --glass: var(--glass-solid); --glass-strong: var(--glass-solid); --glass-sheen: linear-gradient(transparent, transparent); --glass-blur: none; }
+  .ask__box, .auth .card, .rail, .nb__links { background: var(--glass-solid); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+
+/* ================================================================ navigation: a shaded glass capsule in which
+   only the place you are in turns white */
+:root { --nav-shade: rgb(255 255 255 / 0.1); --nav-ink: rgb(255 255 255 / 0.9); --nav-on: linear-gradient(180deg, #ffffff 0%, #eceef0 100%); --nav-on-ink: #15191c;
+  --nav-lift: inset 0 1px 0 #fff, 0 0 0 1px rgb(20 25 30 / 0.12), 0 6px 14px -6px rgb(0 0 0 / 0.5); }
+:root[data-theme='light'] { --nav-shade: rgb(45 50 57 / 0.58); --nav-ink: #ffffff; }
+
+.nb .nb__links, :root[data-theme='light'] .nb .nb__links { background: var(--glass-sheen), var(--nav-shade); padding: 5px; }
+.nb .nb__links .nb__link { color: var(--nav-ink); background: transparent; box-shadow: none; }
+.nb .nb__links .nb__link:hover { background: rgb(255 255 255 / 0.16); }
+.nb .nb__links .nb__link:is([aria-current='true'], [aria-expanded='true']) { background: var(--nav-on); color: var(--nav-on-ink); box-shadow: var(--nav-lift); }
+.nb .nb__mobile a[aria-current='true'] { background: var(--nav-on); color: var(--nav-on-ink); box-shadow: var(--nav-lift); }
+
+/* the same rule inside the app: side list, icon rail and tabs */
+.app .subnav .subnav__item:not(.active) { background: rgb(255 255 255 / 0.06); }
+:root[data-theme='light'] .app .subnav .subnav__item:not(.active) { background: rgb(45 50 57 / 0.1); }
+.app .subnav .subnav__item.active, .app .side .side__item[aria-current='true'],
+.app .rail .rail__item:is(.active, [aria-current='page']),
+.ad-tabs .ad-tabs__list .ad-tabs__tab[aria-selected='true'] { background: var(--nav-on); color: var(--nav-on-ink); border-color: transparent; box-shadow: var(--nav-lift); }
+.app .subnav .subnav__item.active svg { color: var(--nav-on-ink); }
+.ad-tabs .ad-tabs__list { background: var(--glass-sheen), var(--nav-shade); }
+.ad-tabs .ad-tabs__list .ad-tabs__tab:not([aria-selected='true']) { color: var(--nav-ink); }
+/* in the light theme the icon rail is shaded too, so its white icons stay visible */
+:root[data-theme='light'] .app .rail { --rail-ink: #ffffff; --rail-mute: #ffffff; background: var(--glass-sheen), var(--nav-shade); }
+:root[data-theme='light'] .app .rail .rail__item:not(.active, [aria-current='page']) { color: #fff; background: transparent; }
+
+/* ================================================================ action buttons follow the navigation:
+   the main action is the white one, every other button is shaded glass (destructive ones stay red) */
+#root :is(.submit, .ask__send, .ad-btn--primary, .composer__send, .side__new, .handoff__btn, .cta__btn, .nb__cta) {
+  background: var(--nav-on); color: var(--nav-on-ink); border: 0; box-shadow: var(--nav-lift); text-shadow: none;
+}
+#root :is(.ad-btn--ghost, .ad-btn--quiet, .theme-toggle:not(.rail__item), .inbox__btn, .bar__menu, .bar__out, .input-wrap__toggle, .side__close, .nb__burger) {
+  background: var(--glass-sheen), var(--nav-shade); color: var(--nav-ink); border: 0; box-shadow: var(--glass-rim); text-shadow: none;
+}
+#root .nb__burger span { background: var(--nav-ink); }
+#root .ad-btn--remove:hover:not(:disabled) { background: rgb(255 69 58 / 0.78); color: #fff; }
+
+/* the light theme: white ground, emerald for everything that is shaded */
+:root[data-theme='light'] { --nav-shade: rgb(2 40 31 / 0.96); --nav-ink: #ffffff; --nav-on-ink: #07382b;
+  --nav-lift: inset 0 1px 0 #fff, 0 0 0 1.5px rgb(3 44 34 / 0.6), 0 6px 14px -6px rgb(6 60 45 / 0.45); }
+:root[data-theme='light'] :is(.rows, .bento__big, .bento__small) { background: var(--glass-sheen), rgb(2 34 26 / 0.97); }
+
+/* the stacked example cards: the scroll motion also fades a card as it arrives, which would let the one behind show; it keeps moving and dimming only */
+.stack__item .proof { background: var(--glass-sheen), color-mix(in srgb, var(--glass-solid) 95%, transparent); opacity: 1 !important; }

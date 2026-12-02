@@ -3,10 +3,12 @@ import { useTheme } from '../theme'
 import './GradientBackground.css'
 
 /**
- * Rolling waves drawn by a small WebGL fragment shader (no libraries).
- * Colours come from the Onyx + Champagne palette. It is drawn at reduced resolution (the image is soft),
- * pauses when off-screen or when the tab is hidden, and with "reduce motion" draws one still frame.
- * Without WebGL the CSS gradient on the parent shows instead.
+ * Polished marble under a passing light, drawn by a small WebGL fragment shader (no libraries): teal veins on
+ * dark stone in the dark theme, emerald veins on white stone in the light one, over soft pools of the theme's
+ * colours. The stone is costly to compute, so it is drawn once into two textures: its looks, and where each
+ * point stands in the journey of the light. Nothing changes place; pulses of light run along the veins and
+ * cracks, keeping to their drawn shape. Drawn at reduced resolution, paused when off-screen or when the tab is hidden; with
+ * "reduce motion" one still frame. Without WebGL the CSS gradient on the parent shows instead.
  */
 
 const VERT = `
@@ -18,41 +20,131 @@ const FRAG = `
 precision highp float;
 uniform vec2 uRes;
 uniform float uTime;
-uniform vec3 uC1;
-uniform vec3 uC2;
-uniform vec3 uC3;
-uniform float uLight;
+uniform vec3 uBase[4];
+uniform vec3 uOver[3];
+uniform vec2 uTone; // contrast: the tone that stays put, and how far the others are pushed from it
+uniform float uBake; // 1 while the stone is drawn into its texture, 2 while the pulse phase is
+uniform float uPx; // drawn pixels per page pixel, so the veins keep their size at any resolution
+uniform sampler2D uStone; // r: shading (halved), g: veins, b: cracks
+uniform sampler2D uPhase; // rg: cosine and sine of the pulse phase, stored from 0 to 1
+uniform vec3 uVein; // what a vein adds to the colour under it (negative darkens)
+uniform vec2 uGrain; // how strongly the shading and the cracks show
 
-float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+// stays exact on any GPU, so neighbouring noise cells agree and no straight seams appear
+float hash(vec2 p) {
+  vec3 q = fract(vec3(mod(p, 289.0).xyx) * 0.1031);
+  q += dot(q, q.yzx + 33.33);
+  return fract((q.x + q.y) * q.z);
+}
+
+// the path each pool of colour travels
+vec2 orbit(float i, float t) {
+  float phase = i * 0.37;
+  float sx = 0.6 + mod(i, 3.0) * 0.3;
+  float sy = 0.8 + mod(i + 1.0, 4.0) * 0.25;
+  return 0.5 + 0.5 * vec2(sin(t * sx + phase), cos(t * sy + phase * 1.5));
+}
+
+float pull(vec2 uv, float i, float t) { return 1.0 / (pow(length(uv - orbit(i, t)), 3.5) + 0.001); }
+
+float noise(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  f = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+  return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
+             mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+
+// layers of noise, each turned and halved
+float fbm(vec2 p) {
+  float v = 0.0, a = 0.5;
+  for (int i = 0; i < 5; i++) {
+    v += a * noise(p);
+    p = mat2(1.6, 1.2, -1.2, 1.6) * p + 3.1;
+    a *= 0.5;
+  }
+  return v / 0.96875;
+}
+
+// a thin line wherever the noise crosses its middle value
+float line(float n, float sharp) { return pow(1.0 - abs(2.0 * n - 1.0), sharp); }
+
+// the gentle twisting that shapes the stone
+vec2 bend(vec2 p) {
+  vec2 q = vec2(fbm(p * 0.9), fbm(p * 0.9 + 5.2));
+  return p + 1.35 * (q - 0.5);
+}
+
+// veins run wherever this crosses its middle value
+float veinField(vec2 p) { return fbm(bend(p) * 1.25 + 2.4); }
+
+// polished stone: cloudy depths, dark pockets, branching veins and hair cracks
+vec3 stone(vec2 p) {
+  vec2 r = bend(p);
+
+  float shade = 0.5 + 0.8 * smoothstep(0.25, 0.8, fbm(r * 1.5));
+  shade *= 1.0 - 0.7 * smoothstep(0.56, 0.78, fbm(r * 1.1 + 11.0));
+
+  float where = smoothstep(0.36, 0.7, fbm(p * 1.3 + 8.7));
+  float vein = line(veinField(p), 28.0) * (0.12 + 0.5 * where);
+  float crack = line(fbm(r * 1.8 + 31.0), 40.0) * where;
+  return vec3(shade * 0.5, vein / 1.2, crack);
+}
+
+// where a point stands in the pulses' journey: it grows steadily across the stone, a little unevenly, so
+// each vein is lit from one end towards the other. Stored as a point on a circle, which blends without seams.
+vec2 journey(vec2 p) {
+  vec2 r = bend(p);
+  float phase = (r.x * 0.82 + r.y * 0.57 + 0.3 * fbm(p * 2.2 + 3.7)) * 17.0;
+  return vec2(cos(phase), sin(phase));
+}
+
+// a comet of light: a long tail rising to a bright head, then dark until the next one
+float pulse(vec2 point, float t) {
+  float x = fract((atan(point.y, point.x) - t) / 6.2831853);
+  return pow(x, 3.0) * smoothstep(1.0, 0.9, x);
+}
 
 void main() {
-  vec2 uv = gl_FragCoord.xy / uRes;
-  float aspect = uRes.x / uRes.y;
-  float x = uv.x * aspect;
-  float t = uTime * 0.11;
-
-  // dark ground with a faint lift toward the top
-  vec3 col = mix(uC2 * mix(0.8, 0.94, uLight), uC2 * mix(1.5, 1.0, uLight), uv.y);
-
-  // five stacked waves, back (high) to front (low); each rolls at its own pace
-  for (int j = 0; j < 5; j++) {
-    float i = float(j);
-    float base = 0.80 - 0.15 * i;
-    float w = base
-      + 0.055 * sin(x * 2.1 + t * (0.8 + 0.18 * i) + i * 1.7)
-      + 0.030 * sin(x * 3.9 - t * 1.1 + i * 2.9)
-      + 0.014 * sin(x * 6.8 + t * 1.6 + i * 0.9);
-    float d = uv.y - w;                                     // above the crest > 0
-    float mask = smoothstep(0.01, -0.01, d);                // filled below the crest
-    vec3 body = mix(uC2, uC1, 0.30 + 0.14 * i);
-    body *= mix(0.62, 0.9, uLight) + mix(0.38, 0.1, uLight) * smoothstep(-0.45, 0.0, d);        // brighter near the crest, darker in depth
-    col = mix(col, body, mask);
-    col += uC3 * exp(-abs(d) * 52.0) * (0.10 + 0.04 * i) * (1.0 - 1.6 * uLight);   // soft light along the crest (a soft shade in the light theme)
+  if (uBake > 0.5) {
+    vec2 p = gl_FragCoord.xy / (uPx * 760.0);
+    gl_FragColor = uBake > 1.5 ? vec4(journey(p) * 0.5 + 0.5, 0.0, 1.0) : vec4(stone(p), 1.0);
+    return;
   }
 
-  float v = smoothstep(1.2, 0.2, length(uv - 0.5) * 1.2);   // darker toward the corners
-  col *= mix(mix(0.75, 0.88, uLight), 1.0, v);
-  col += (hash(gl_FragCoord.xy + uTime) - 0.5) * 0.02;       // film grain
+  vec2 uv = (gl_FragCoord.xy - 0.5 * uRes) / min(uRes.x, uRes.y) + 0.5;
+
+  const float t = 2.0; // the colour pools hold still
+  vec3 base = vec3(0.0);
+  float total = 0.0;
+  for (int i = 0; i < 4; i++) {
+    float w = pull(uv, float(i), t);
+    base += uBase[i] * w;
+    total += w;
+  }
+  base /= total;
+
+  vec3 over = vec3(0.0);
+  total = 0.0;
+  for (int i = 0; i < 3; i++) {
+    float w = pull(uv, float(i), t + 3.0);
+    over += uOver[i] * w;
+    total += w;
+  }
+  over /= total;
+
+  vec3 col = mix(base, over, 0.4);
+  col = clamp((col - uTone.x) * uTone.y + uTone.x, 0.0, 1.0);
+
+  vec2 st = gl_FragCoord.xy / uRes;
+  vec3 m = texture2D(uStone, st).rgb;
+  float glow = pulse(texture2D(uPhase, st).rg * 2.0 - 1.0, uTime * 2.2);
+
+  // the veins stay faintly drawn and brighten where the stream passes; cracks carry it too, more quietly
+  col *= mix(1.0, m.r * 2.0, uGrain.x);
+  col += uVein * (m.g * 1.2) * (0.45 + 3.4 * glow);
+  col *= 1.0 - uGrain.y * m.b;
+  col += uVein * m.b * glow * 0.8;
+  col += (hash(gl_FragCoord.xy) - 0.5) * 0.008; // fine grain, so the soft ramps never band
   gl_FragColor = vec4(col, 1.0);
 }
 `
@@ -74,19 +166,31 @@ function compile(gl: WebGLRenderingContext, type: number, src: string) {
   return sh
 }
 
-const DARK_COLORS: [string, string, string] = ['#4a443a', '#0a0a0a', '#b3ab98']
-const LIGHT_COLORS: [string, string, string] = ['#d6d8db', '#eaebec', '#575b60']
-
-interface Props {
-  /** Three palette colours: the bright ribbon, the dark ground and the highlight. */
-  colors?: [string, string, string]
+interface Palette {
+  base: string[]
+  over: string[]
+  tone: [number, number]
+  vein: [number, number, number]
+  grain: [number, number]
 }
 
-export default function GradientBackground({ colors: given }: Props) {
+// the theme's colours, in the order the pools are drawn: ground, deep, middle, highlight
+const PALETTES: Record<'dark' | 'light', Palette> = {
+  // near black with the deep emerald of dark green stone, teal veins
+  dark: {
+    base: ['#010504', '#020b0a', '#082a26', '#1c5f56'], over: ['#010504', '#14493f', '#03110f'],
+    tone: [0.12, 1.12], vein: [0.1, 0.32, 0.29], grain: [0.75, 0.35],
+  },
+  // white to emerald, emerald veins; shading and cracks stay faint so the dark text remains readable
+  light: {
+    base: ['#ffffff', '#f3fbf8', '#aedbcd', '#0c4a38'], over: ['#ffffff', '#4f9d87', '#cfe9e1'],
+    tone: [0.82, 1.15], vein: [-0.7, -0.48, -0.54], grain: [0.1, 0.12],
+  },
+}
+
+export default function GradientBackground() {
   const canvas = useRef<HTMLCanvasElement>(null)
   const theme = useTheme()
-  const light = theme === 'light'
-  const colors = given ?? (light ? LIGHT_COLORS : DARK_COLORS)
 
   useEffect(() => {
     const el = canvas.current
@@ -113,10 +217,55 @@ export default function GradientBackground({ colors: given }: Props) {
 
     const uRes = gl.getUniformLocation(prog, 'uRes')
     const uTime = gl.getUniformLocation(prog, 'uTime')
-    gl.uniform3fv(gl.getUniformLocation(prog, 'uC1'), rgb(colors[0]))
-    gl.uniform3fv(gl.getUniformLocation(prog, 'uC2'), rgb(colors[1]))
-    gl.uniform3fv(gl.getUniformLocation(prog, 'uC3'), rgb(colors[2]))
-    gl.uniform1f(gl.getUniformLocation(prog, 'uLight'), light ? 1 : 0)
+    const palette = PALETTES[theme === 'light' ? 'light' : 'dark']
+    gl.uniform3fv(gl.getUniformLocation(prog, 'uBase'), palette.base.flatMap(rgb))
+    gl.uniform3fv(gl.getUniformLocation(prog, 'uOver'), palette.over.flatMap(rgb))
+
+    gl.uniform2f(gl.getUniformLocation(prog, 'uTone'), palette.tone[0], palette.tone[1])
+
+    gl.uniform3f(gl.getUniformLocation(prog, 'uVein'), ...palette.vein)
+    gl.uniform2f(gl.getUniformLocation(prog, 'uGrain'), ...palette.grain)
+
+    const scale = 0.8 // soft enough to draw a little under full size, sharp enough for the veins
+    gl.uniform1f(gl.getUniformLocation(prog, 'uPx'), scale)
+    const uBake = gl.getUniformLocation(prog, 'uBake')
+
+    // two pictures drawn once: the stone itself (unit 0) and the pulse phase (unit 1)
+    const textures = [gl.createTexture(), gl.createTexture()]
+    const frame = gl.createFramebuffer()
+    textures.forEach((texture, unit) => {
+      gl.activeTexture(gl.TEXTURE0 + unit)
+      gl.bindTexture(gl.TEXTURE_2D, texture)
+      for (const [key, value] of [
+        [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE],
+        [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR],
+      ]) gl.texParameteri(gl.TEXTURE_2D, key, value)
+    })
+    gl.uniform1i(gl.getUniformLocation(prog, 'uStone'), 0)
+    gl.uniform1i(gl.getUniformLocation(prog, 'uPhase'), 1)
+
+    // redone only when the size changes
+    const bake = (w: number, h: number) => {
+      // a texture cannot be read while it is being drawn into, so both are put aside first
+      textures.forEach((texture, unit) => {
+        gl.activeTexture(gl.TEXTURE0 + unit)
+        gl.bindTexture(gl.TEXTURE_2D, texture)
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null)
+        gl.bindTexture(gl.TEXTURE_2D, null)
+      })
+      gl.bindFramebuffer(gl.FRAMEBUFFER, frame)
+      textures.forEach((texture, unit) => {
+        gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0)
+        gl.uniform1f(uBake, unit + 1)
+        gl.drawArrays(gl.TRIANGLES, 0, 3)
+      })
+      gl.uniform1f(uBake, 0)
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null)
+      textures.forEach((texture, unit) => {
+        gl.activeTexture(gl.TEXTURE0 + unit)
+        gl.bindTexture(gl.TEXTURE_2D, texture)
+      })
+    }
 
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     let raf = 0
@@ -124,8 +273,8 @@ export default function GradientBackground({ colors: given }: Props) {
     let elapsed = 0 // seconds of animation already played, kept across pauses
     let last = performance.now()
 
+    let baked = ''
     const resize = () => {
-      const scale = 0.5 // the gradient is soft: half resolution looks the same and costs a quarter
       const w = Math.max(2, Math.round(el.clientWidth * scale))
       const h = Math.max(2, Math.round(el.clientHeight * scale))
       if (el.width !== w || el.height !== h) {
@@ -134,15 +283,19 @@ export default function GradientBackground({ colors: given }: Props) {
       }
       gl.viewport(0, 0, w, h)
       gl.uniform2f(uRes, w, h)
+      if (baked !== `${w}x${h}`) {
+        baked = `${w}x${h}`
+        bake(w, h)
+      }
     }
 
     const draw = () => {
-      gl.uniform1f(uTime, elapsed + 20)
+      gl.uniform1f(uTime, elapsed)
       gl.drawArrays(gl.TRIANGLES, 0, 3)
     }
 
     const loop = (now: number) => {
-      elapsed += (now - last) / 1000
+      elapsed += Math.min((now - last) / 1000, 0.05) // after a stall, carry on instead of jumping
       last = now
       draw()
       raf = requestAnimationFrame(loop)
@@ -164,7 +317,7 @@ export default function GradientBackground({ colors: given }: Props) {
 
     const ro = new ResizeObserver(() => {
       resize()
-      if (still) draw()
+      draw() // resizing clears the canvas
     })
     ro.observe(el)
     const io = new IntersectionObserver(([entry]) => {
@@ -180,8 +333,11 @@ export default function GradientBackground({ colors: given }: Props) {
       ro.disconnect()
       io.disconnect()
       document.removeEventListener('visibilitychange', onVis)
+      textures.forEach((texture) => gl.deleteTexture(texture))
+      gl.deleteFramebuffer(frame)
+      gl.deleteProgram(prog)
     }
-  }, [colors, light])
+  }, [theme])
 
   return <canvas ref={canvas} className="gradient-bg" aria-hidden="true" />
 }

@@ -4,9 +4,7 @@ import { DEPARTMENTS } from './departments'
 import './Navbar.css'
 
 const LINKS = [
-  { id: 'problem', href: '#problem', label: 'ما نحلّه' },
-  { id: 'platform', href: '#platform', label: 'ما نقدّمه' },
-  { id: 'security', href: '#security', label: 'الأمان والتدقيق' },
+  { id: 'home', href: '#top', label: 'الرئيسية' },
   { id: 'faq', href: '#faq', label: 'الأسئلة الشائعة' },
 ]
 
@@ -15,7 +13,7 @@ export default function Navbar() {
   const [mega, setMega] = useState(false)
   const [menu, setMenu] = useState(false)
   const [active, setActive] = useState(0)
-  const [current, setCurrent] = useState('')
+  const [current, setCurrent] = useState('home')
   const root = useRef<HTMLElement>(null)
   const timer = useRef<number>(0)
 

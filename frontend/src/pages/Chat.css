@@ -300,3 +300,11 @@
 .handoff__btn:hover:not(:disabled) { filter: brightness(1.06); }
 .handoff__btn:active:not(:disabled) { box-shadow: var(--shadow-pressed); transform: translateY(1px); }
 .handoff__btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* narrow screens: the top bar wraps onto a second line instead of widening the page */
+@media (max-width: 860px) {
+  .bar { flex-wrap: wrap; gap: 10px 12px; }
+  .chat__main, .thread, .composer { min-width: 0; }
+  .chat { grid-template-columns: minmax(0, 1fr); }
+  .inbox__panel { position: fixed; top: 72px; inset-inline: 12px; width: auto; }
+}

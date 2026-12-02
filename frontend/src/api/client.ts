@@ -10,6 +10,24 @@ export class ApiError extends Error {
   }
 }
 
+/** A file behind the bearer session, handed to the browser as a download. */
+export async function download(path: string, filename: string) {
+  const session = current()
+  let response: Response
+  try {
+    response = await fetch(path, { headers: session ? { Authorization: `Bearer ${session.token}` } : {} })
+  } catch {
+    throw new ApiError(0, 'network')
+  }
+  if (!response.ok) throw new ApiError(response.status, 'download_failed')
+  const url = URL.createObjectURL(await response.blob())
+  const link = document.createElement('a')
+  link.href = url
+  link.download = filename
+  link.click()
+  URL.revokeObjectURL(url)
+}
+
 /** JSON request with the bearer session. A 401 ends the local session and returns to the login page. */
 export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   const session = current()
@@ -18,7 +36,7 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
     response = await fetch(path, {
       ...init,
       headers: {
-        'Content-Type': 'application/json',
+        ...(init.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
         ...(session ? { Authorization: `Bearer ${session.token}` } : {}),
         ...init.headers,
       },

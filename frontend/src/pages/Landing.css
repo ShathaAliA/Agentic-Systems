@@ -186,7 +186,6 @@
 .ask__send:active:not(:disabled) { box-shadow: var(--shadow-pressed); transform: translateY(1px); }
 .ask__send:disabled { opacity: 0.45; cursor: not-allowed; }
 .ask__send:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
-.ask__hint { position: absolute; top: calc(100% + 14px); inset-inline: 0; text-align: center; color: var(--pearl-mute); font-size: 0.875rem; }
 @media (prefers-reduced-motion: reduce) { .ask { animation: none; } }
 
 /* card stack: each example pins, the next slides over it */
@@ -197,3 +196,15 @@
 /* scroll reveal */
 .reveal { opacity: 0; transform: translateY(30px); transition: opacity 0.9s var(--ease-out), transform 0.9s var(--ease-out); transition-delay: var(--d, 0ms); }
 .reveal.in { opacity: 1; transform: none; }
+
+/* entrance, timed like the design reference: the navbar drops in, the title's words rise, then the rest follows */
+@media (prefers-reduced-motion: no-preference) {
+  .hero__word { display: inline-block; animation: hero-rise 0.5s var(--ease-out) backwards; }
+  .page .nb__links { animation: hero-drop 0.8s var(--ease-out) 0.3s backwards; }
+  .hero .hero__sub { animation: hero-sub 0.8s var(--ease-out) 1.2s backwards; }
+  .hero .ask { animation: hero-fade 0.8s var(--ease-out) 2s backwards; }
+}
+@keyframes hero-rise { from { opacity: 0; transform: translateY(30px); } }
+@keyframes hero-drop { from { opacity: 0; transform: translateY(-20px); } }
+@keyframes hero-sub { from { opacity: 0; transform: translateY(20px); } }
+@keyframes hero-fade { from { opacity: 0; } }

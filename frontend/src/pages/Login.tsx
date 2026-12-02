@@ -117,10 +117,6 @@ export default function Login() {
           <button className="submit" type="submit" disabled={busy}>
             {busy ? 'جارٍ التحقق…' : 'تسجيل الدخول'}
           </button>
-
-          <p className="card__note">
-            هذا تسجيل دخول تجريبي لبيئة التطوير. الدخول عبر Microsoft Entra قيد الإعداد.
-          </p>
         </form>
 
         <Link className="auth__back" to="/">العودة إلى الصفحة الرئيسية</Link>

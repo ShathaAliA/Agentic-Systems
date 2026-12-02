@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState, type FormEvent } from 'react'
+import { Fragment, lazy, Suspense, useEffect, useRef, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Navbar from '../landing/Navbar'
 import { Faq, Footer, Problem, Security, Solution } from '../landing/Sections'
@@ -30,7 +30,7 @@ function AskBox() {
           className="ask__input"
           rows={1}
           maxLength={4000}
-          placeholder="اكتب سؤالك عن مستندات قسمك…"
+          placeholder="اسألني"
           value={text}
           onChange={(e) => {
             setText(e.target.value)
@@ -48,7 +48,6 @@ function AskBox() {
           </svg>
         </button>
       </div>
-      <p className="ask__hint">سجّل دخولك لتصلك الإجابة</p>
     </form>
   )
 }
@@ -150,7 +149,7 @@ function useReveal() {
   useEffect(() => {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return
     const targets = Array.from(document.querySelectorAll<HTMLElement>(
-      '.hero__title, .hero__sub, .ask, .sec__title, .sec__lead, .rows__item, .bento__big, .bento__small, .specs__row, .faq__item, .foot__brand, .foot__col',
+      '.sec__title, .sec__lead, .rows__item, .bento__big, .bento__small, .specs__row, .faq__item, .foot__brand, .foot__col',
     ))
     const seen = new Map<Element, number>()
     targets.forEach((t) => {
@@ -177,21 +176,31 @@ function useReveal() {
   }, [])
 }
 
+const TITLE = 'وجهتك الأولى لكل استفساراتك!'
+
 export default function Landing() {
   useReveal()
   return (
     <div className="page" id="top">
       <Navbar />
       <main>
-        <div className="hero world-bg">
+        <div className="hero world-bg" id="home">
           <Suspense fallback={null}>
             <GradientBackground />
           </Suspense>
 
           <div className="hero__main">
-            <h1 className="hero__title">اسأل مستندات قسمك فقط</h1>
+            <h1 className="hero__title">
+              {/* words rise one after another; split by word so the Arabic letters stay joined */}
+              {TITLE.split(' ').map((word, i) => (
+                <Fragment key={i}>
+                  {i > 0 && ' '}
+                  <span className="hero__word" style={{ animationDelay: `${i * 150}ms` }}>{word}</span>
+                </Fragment>
+              ))}
+            </h1>
             <p className="hero__sub">
-              اكتب سؤالك، وتصلك إجابة من مستندات قسمك المعتمدة مع مصدرها.
+              اكتب سؤالك، ويجيك رد فوري مع مرجعه.
             </p>
             <AskBox />
           </div>
