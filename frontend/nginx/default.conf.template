@@ -1,0 +1,61 @@
+# Page requests (the browser asks for HTML) get the app; API calls (they ask for data) go to the backend.
+# `/admin` is both: a page of the app and the prefix of the admin API.
+map $http_accept $page_request {
+  default 0;
+  "~*text/html" 1;
+}
+
+server {
+  listen 8080;
+  server_name _;
+  server_tokens off;
+  root /usr/share/nginx/html;
+  index index.html;
+
+  gzip on;
+  gzip_types text/css application/javascript image/svg+xml application/json;
+
+  # The backend allows 1 MiB bodies, and more only on the document routes below; stop larger ones here first.
+  client_max_body_size 1m;
+
+  add_header X-Content-Type-Options "nosniff" always;
+  add_header X-Frame-Options "DENY" always;
+  add_header Referrer-Policy "no-referrer" always;
+  add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;
+  add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'" always;
+
+  # --- the backend's API ---------------------------------------------------------------------------------
+  location ~ ^/(auth|me)(/|$) {
+    proxy_pass http://${BACKEND_UPSTREAM};
+    include /etc/nginx/proxy_api.conf;
+  }
+  location ~ ^/api/documents/(upload|[0-9]+/version)$ {
+    client_max_body_size 22m;
+    proxy_pass http://${BACKEND_UPSTREAM};
+    include /etc/nginx/proxy_api.conf;
+  }
+  location ~ ^/api/documents/[0-9]+/revise$ {
+    client_max_body_size 6m;
+    proxy_pass http://${BACKEND_UPSTREAM};
+    include /etc/nginx/proxy_api.conf;
+  }
+  location /api/ {
+    proxy_pass http://${BACKEND_UPSTREAM};
+    include /etc/nginx/proxy_api.conf;
+  }
+  location /admin {
+    if ($page_request) { rewrite ^ /index.html last; }
+    proxy_pass http://${BACKEND_UPSTREAM};
+    include /etc/nginx/proxy_api.conf;
+  }
+
+  # --- the app -------------------------------------------------------------------------------------------
+  location /assets/ {
+    expires 1y;
+    try_files $uri =404;
+  }
+  location / {
+    expires -1;
+    try_files $uri /index.html;
+  }
+}

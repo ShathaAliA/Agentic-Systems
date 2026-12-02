@@ -13,14 +13,16 @@ const adminApi = {
   bypass: (req: { headers: { accept?: string } }) => (req.headers.accept?.includes('text/html') ? '/index.html' : undefined),
 }
 
+const proxy = {
+  '/auth': backend,
+  '/api': backend,
+  '/me': backend,
+  '/admin': adminApi,
+}
+
 export default defineConfig({
   plugins: [react()],
-  server: {
-    proxy: {
-      '/auth': backend,
-      '/api': backend,
-      '/me': backend,
-      '/admin': adminApi,
-    },
-  },
+  server: { proxy },
+  // `npm run preview` serves the built app the same way, for a quick check without Docker.
+  preview: { proxy },
 })
