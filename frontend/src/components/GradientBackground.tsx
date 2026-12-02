@@ -138,15 +138,16 @@ void main() {
   vec3 m = texture2D(uStone, st).rgb;
   float glow = pulse(texture2D(uPhase, st).rg * 2.0 - 1.0, uTime * 2.2);
 
-  // Pigment shifts along the marble's fine veins; the canvas itself stays clean white.
+  // Keep the marble field white; reveal saturated pigment only inside the original vein geometry.
   float pigment = smoothstep(0.12, 0.88, fbm(uv * 3.4 + vec2(1.7, 4.1)));
   vec3 veinColor = mix(uVeinColor[0], uVeinColor[1], smoothstep(0.0, 0.55, pigment));
   veinColor = mix(veinColor, uVeinColor[2], smoothstep(0.52, 1.0, pigment));
-  col *= mix(1.0, m.r * 2.0, uGrain.x);
-  col += veinColor * (m.g * 1.2) * (0.35 + 3.2 * glow);
-  col *= 1.0 - uGrain.y * m.b;
-  col += veinColor * m.b * glow * 0.65;
-  col += (hash(gl_FragCoord.xy) - 0.5) * 0.008; // fine grain, so the soft ramps never band
+  float veinMask = smoothstep(0.006, 0.075, m.g);
+  float crackMask = smoothstep(0.015, 0.12, m.b) * 0.42;
+  float flowingHighlight = 0.72 + 0.28 * glow;
+  col = mix(vec3(1.0), veinColor, clamp(veinMask * flowingHighlight + crackMask * 0.28, 0.0, 0.96));
+  col = mix(col, vec3(1.0), 0.12 * smoothstep(0.45, 0.95, glow) * veinMask);
+  col += (hash(gl_FragCoord.xy) - 0.5) * 0.002;
   gl_FragColor = vec4(col, 1.0);
 }
 `
