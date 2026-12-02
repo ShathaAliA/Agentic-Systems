@@ -60,7 +60,10 @@ export default function Navbar() {
     <header className={`nb${stuck ? ' nb--stuck' : ''}`} ref={root}>
       <div className="nb__bar">
         <a className="nb__brand" href="#top" aria-label="Élan — الرئيسية">
-          <span className="nb__brand-word">Élan</span>
+          <span className="nb__brand-word" aria-label="Élan">
+            <span className="nb__brand-bubble">Élan</span>
+            <span className="nb__brand-glint" aria-hidden="true">✦</span>
+          </span>
         </a>
         <nav className="nb__links" aria-label="التنقل الرئيسي">
           <div className="nb__mega-wrap" onMouseEnter={hold} onMouseLeave={release}>
