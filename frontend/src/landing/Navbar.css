@@ -260,47 +260,87 @@
 }
 
 
-/* Élan wordmark — expressive editorial typography, one confident ink colour. */
+
+/* Élan — inflated glossy bubble lettering with a Y2K liquid-metal finish. */
 .nb__brand {
   grid-column: 1;
   justify-self: start;
   display: inline-flex;
   align-items: center;
-  min-height: 58px;
+  min-height: 72px;
   text-decoration: none;
+  isolation: isolate;
 }
 .nb__brand-word {
+  position: relative;
   display: inline-block;
-  color: #15566F;
-  font-family: 'Syne', 'Readex Pro', sans-serif;
-  font-size: clamp(2.55rem, 4.2vw, 3.35rem);
-  font-weight: 800;
-  font-style: italic;
-  letter-spacing: -0.105em;
-  line-height: 0.95;
-  background: none;
-  -webkit-background-clip: initial;
-  background-clip: initial;
-  -webkit-text-stroke: 0;
-  filter: none;
-  text-shadow: 0 2px 0 rgb(255 255 255 / 0.9), 0 5px 14px rgb(34 126 157 / 0.12);
-  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), text-shadow 0.35s ease;
+  padding: 5px 10px 12px 4px;
+  line-height: 1;
 }
-.nb__brand-word::after { content: '.'; color: #15566F; }
-.nb__brand:hover .nb__brand-word {
-  background: none;
-  filter: none;
-  transform: translateY(-2px) rotate(-2deg);
-  text-shadow: 0 3px 0 #fff, 0 8px 18px rgb(34 126 157 / 0.2);
+.nb__brand-bubble {
+  position: relative;
+  display: inline-block;
+  font-family: 'Fredoka', 'Readex Pro', sans-serif;
+  font-size: clamp(3.25rem, 5.1vw, 4.25rem);
+  font-weight: 700;
+  letter-spacing: -0.075em;
+  line-height: 0.9;
+  color: #F9A8D4;
+  background: linear-gradient(180deg,
+    #FFFFFF 0%, #FFF5FC 8%, #FFDDF0 17%, #FFB5DC 31%,
+    #F77FC2 47%, #E84BA7 63%, #C92D8E 78%, #9D246F 91%, #F5A6D2 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  -webkit-text-stroke: 1px rgb(255 255 255 / 0.88);
+  filter:
+    drop-shadow(0 1px 0 #FFFFFF)
+    drop-shadow(0 2px 0 #F9C1E0)
+    drop-shadow(0 4px 0 #D94B9D)
+    drop-shadow(0 6px 0 #A92B78)
+    drop-shadow(0 9px 7px rgb(73 38 83 / 0.24));
+  text-shadow: 0 0 18px rgb(253 80 164 / 0.18);
+  transform: rotate(-4deg);
+  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), filter 0.35s ease;
 }
-:root[data-theme='dark'] .nb__brand-word,
-:root[data-theme='dark'] .nb__brand-word::after { color: #D9EEF1; }
-@media (max-width: 1180px) {
-  .nb__brand { grid-column: 1; }
+.nb__brand-bubble::before {
+  content: '';
+  position: absolute;
+  left: 8%;
+  right: 12%;
+  top: 4%;
+  height: 18%;
+  border-radius: 50%;
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.95), rgb(255 255 255 / 0));
+  filter: blur(1px);
+  pointer-events: none;
+}
+.nb__brand-glint {
+  position: absolute;
+  top: 0;
+  right: -7px;
+  color: #51ACC5;
+  font: 700 1.05rem/1 'Fredoka', sans-serif;
+  text-shadow: 0 1px 0 #fff, 0 3px 7px rgb(34 126 157 / 0.25);
+  transform: rotate(12deg);
+}
+.nb__brand:hover .nb__brand-bubble {
+  transform: translateY(-3px) rotate(-2deg) scale(1.035);
+  filter:
+    drop-shadow(0 1px 0 #FFFFFF)
+    drop-shadow(0 2px 0 #F9C1E0)
+    drop-shadow(0 4px 0 #D94B9D)
+    drop-shadow(0 6px 0 #A92B78)
+    drop-shadow(0 12px 10px rgb(73 38 83 / 0.3));
+}
+:root[data-theme='dark'] .nb__brand-bubble {
+  background: linear-gradient(180deg, #FFFFFF 0%, #FFE7F5 12%, #FFB5DC 30%, #F77FC2 48%, #E84BA7 66%, #B72A82 86%, #F5A6D2 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
 }
 @media (max-width: 520px) {
-  .nb__brand-word { font-size: 2.55rem; }
+  .nb__brand-bubble { font-size: 3rem; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .nb__brand-word { transition: none; }
+  .nb__brand-bubble { transition: none; }
 }
