@@ -203,3 +203,58 @@
 .nb__mobile-h { padding: 10px 14px 4px; color: var(--pearl-mute); font-size: 0.8125rem; font-weight: 500; }
 .nb__mobile-dept { padding: 10px 14px; color: var(--pearl-dim); text-decoration: none; border-radius: 12px; font-size: 1.0625rem; }
 .nb__mobile-dept:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+
+
+/* Poolside glass navigation: remove the previous emerald cast. */
+.nb__links {
+  background: rgb(253 249 250 / 0.78);
+  border: 1px solid rgb(34 126 157 / 0.24);
+  box-shadow: 0 8px 28px rgb(34 126 157 / 0.12), inset 0 1px 0 rgb(255 255 255 / 0.92);
+  backdrop-filter: blur(18px) saturate(155%);
+}
+.nb__link { color: #28556A; }
+.nb__link:hover { color: #123D55; }
+.nb__link[aria-current='true'] {
+  color: #FFFFFF;
+  background: linear-gradient(115deg, #227E9D 0%, #51ACC5 62%, #368EAA 100%);
+  box-shadow: 0 4px 12px rgb(34 126 157 / 0.24), inset 0 1px 0 rgb(255 255 255 / 0.45);
+}
+.nb__brand { grid-column: 1; justify-self: start; text-decoration: none; }
+.nb__brand-word {
+  display: inline-block;
+  font-family: 'Readex Pro', sans-serif;
+  font-size: clamp(1.8rem, 3vw, 2.35rem);
+  font-weight: 800;
+  letter-spacing: -0.095em;
+  line-height: 1;
+  background: linear-gradient(112deg, #FFFFFF 0%, #D9F4F7 13%, #51ACC5 29%, #FFFFFF 43%, #FD50A4 59%, #F9C8E0 72%, #227E9D 88%, #FFFFFF 100%);
+  background-size: 220% 100%;
+  background-position: 15% 50%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-stroke: 0.45px rgb(34 126 157 / 0.45);
+  filter: drop-shadow(0 1px 0 rgb(255 255 255 / 0.95)) drop-shadow(0 3px 7px rgb(34 126 157 / 0.2));
+  transition: background-position 0.7s ease, filter 0.3s ease;
+}
+.nb__brand:hover .nb__brand-word {
+  background-position: 100% 50%;
+  filter: drop-shadow(0 1px 0 #fff) drop-shadow(0 4px 10px rgb(253 80 164 / 0.3));
+}
+:root[data-theme='dark'] .nb__links {
+  background: rgb(7 25 35 / 0.76);
+  border-color: rgb(145 205 220 / 0.2);
+  box-shadow: 0 8px 28px rgb(0 0 0 / 0.2), inset 0 1px 0 rgb(255 255 255 / 0.12);
+}
+:root[data-theme='dark'] .nb__link { color: #C4DCE3; }
+:root[data-theme='dark'] .nb__link:hover { color: #FFFFFF; }
+:root[data-theme='dark'] .nb__link[aria-current='true'] {
+  color: #FFFFFF;
+  background: linear-gradient(115deg, #227E9D 0%, #51ACC5 62%, #FD50A4 100%);
+}
+@media (max-width: 1180px) {
+  .nb__brand { grid-column: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nb__brand-word { transition: none; }
+}
