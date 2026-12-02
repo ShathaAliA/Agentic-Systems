@@ -25,11 +25,7 @@
   --radius-pill: 999px;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 
-  --hero-bg:
-    radial-gradient(70% 58% at 8% 10%, rgb(253 80 164 / 0.18) 0%, transparent 72%),
-    radial-gradient(68% 58% at 92% 16%, rgb(34 126 157 / 0.17) 0%, transparent 72%),
-    radial-gradient(76% 54% at 50% 105%, rgb(81 172 197 / 0.16) 0%, transparent 74%),
-    #FFFFFF;
+  --hero-bg: #FFFFFF;
 
   --metal: linear-gradient(112deg, #227E9D 0%, #51ACC5 42%, #FD50A4 100%);
   --plate-brick: linear-gradient(135deg, #227E9D 0%, #15566F 100%);
@@ -38,7 +34,7 @@
   --metal-edge: rgb(21 86 111 / 0.28);
   --metal-text-shadow: 0 1px 1px rgb(10 50 70 / 0.2);
   --glow: 34 126 157;
-  --page-glow: rgb(81 172 197 / 0.16);
+  --page-glow: transparent;
   --ring-a: #227E9D; --ring-b: #51ACC5; --ring-c: #FD50A4;
 
   --face-raised: linear-gradient(145deg, #FFFFFF 0%, #F8FCFD 100%);
