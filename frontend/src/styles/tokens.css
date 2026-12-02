@@ -2,7 +2,7 @@
 :root {
   --font-ui: 'jooza', 'Readex Pro', 'Segoe UI', Tahoma, sans-serif;
   --font-display: 'Marhey', 'jooza', 'Readex Pro', serif;
-  --ink: #FDF9FA;
+  --ink: #FFFFFF;
   --ink-raised: #FFFFFF;
   --charcoal: #D9EEF1;
   --bronze: #227E9D;
@@ -26,11 +26,10 @@
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 
   --hero-bg:
-    radial-gradient(72% 60% at 8% 8%, rgb(253 80 164 / 0.24) 0%, transparent 70%),
-    radial-gradient(70% 58% at 92% 18%, rgb(34 126 157 / 0.28) 0%, transparent 72%),
-    radial-gradient(78% 54% at 50% 110%, rgb(81 172 197 / 0.3) 0%, transparent 72%),
-    radial-gradient(42% 38% at 54% 48%, rgb(253 165 204 / 0.2) 0%, transparent 75%),
-    var(--ink);
+    radial-gradient(70% 58% at 8% 10%, rgb(253 80 164 / 0.18) 0%, transparent 72%),
+    radial-gradient(68% 58% at 92% 16%, rgb(34 126 157 / 0.17) 0%, transparent 72%),
+    radial-gradient(76% 54% at 50% 105%, rgb(81 172 197 / 0.16) 0%, transparent 74%),
+    #FFFFFF;
 
   --metal: linear-gradient(112deg, #227E9D 0%, #51ACC5 42%, #FD50A4 100%);
   --plate-brick: linear-gradient(135deg, #227E9D 0%, #15566F 100%);
@@ -42,8 +41,8 @@
   --page-glow: rgb(81 172 197 / 0.16);
   --ring-a: #227E9D; --ring-b: #51ACC5; --ring-c: #FD50A4;
 
-  --face-raised: linear-gradient(145deg, #FFFFFF 0%, #F1FAFB 100%);
-  --face-panel: linear-gradient(145deg, #FFFFFF 0%, #EDF7F9 100%);
+  --face-raised: linear-gradient(145deg, #FFFFFF 0%, #F8FCFD 100%);
+  --face-panel: linear-gradient(145deg, #FFFFFF 0%, #F6FBFC 100%);
   --face-well: #E6F2F5;
   --edge: rgb(34 126 157 / 0.18);
   --shadow-raised: -7px -7px 16px rgb(255 255 255 / 0.96), 7px 8px 18px rgb(34 126 157 / 0.13);
