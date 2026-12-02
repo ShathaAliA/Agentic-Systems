@@ -6,7 +6,9 @@ export interface Me { id: string; name: string; email: string; status: string; r
 export interface Usage {
   configured: boolean
   enabled: boolean
+  monthly_used_or_held: number | null
   monthly_remaining: number | null
+  daily_used_or_held: number | null
   daily_remaining: number | null
   company_budget_blocked: boolean | null
 }

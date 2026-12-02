@@ -1,14 +1,24 @@
-import { BrowserRouter, Route, Routes } from 'react-router-dom'
+import { useLayoutEffect } from 'react'
+import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom'
 import Account from './pages/Account'
 import Admin from './pages/Admin'
 import Chat from './pages/Chat'
 import Department from './pages/Department'
 import Landing from './pages/Landing'
 import Login from './pages/Login'
+import { LANDING_FREE, savedTheme, showTheme } from './theme'
+
+/** Every page but the landing page is light; the landing page returns to the visitor's own choice. */
+function RouteTheme() {
+  const { pathname } = useLocation()
+  useLayoutEffect(() => { showTheme(LANDING_FREE.test(pathname) ? 'light' : savedTheme()) }, [pathname])
+  return null
+}
 
 export default function App() {
   return (
     <BrowserRouter>
+      <RouteTheme />
       <Routes>
         <Route path="/" element={<Landing />} />
         <Route path="/login" element={<Login />} />

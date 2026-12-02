@@ -1,6 +1,5 @@
 import { lazy, Suspense, useId, useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
-import ThemeToggle from '../components/ThemeToggle'
 import { current, login, type LoginFailure } from '../auth/session'
 import './Login.css'
 
@@ -57,7 +56,6 @@ export default function Login() {
           </svg>
           منصة الذكاء الاصطناعي
         </Link>
-        <ThemeToggle />
       </header>
 
       <main className="auth__main">

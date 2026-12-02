@@ -4,8 +4,9 @@ import {
   allDepartments, assignRole, getUser, listAssignments, listMemberships, listRoles, revokeRole, setMembership,
   userEvents, userUsage, type Assignment,
 } from '../api/manage'
-import { fmtNumber, fmtWhen } from '../chat/format'
+import { fmtWhen } from '../chat/format'
 import { useAction, useLoad } from '../ui/hooks'
+import Meter from '../ui/Meter'
 import { Badge, Block, Confirm, Panel, Result, Status, Table } from '../ui/kit'
 import { EVENT_NAME, ROLE_NAME, money } from '../ui/labels'
 import { USER_STATUS } from './messages'
@@ -66,8 +67,8 @@ export default function UserDetail() {
 
       {data.usage?.configured && (
         <div className="ad-grid">
-          <div className="ad-card"><span>المتبقي اليوم</span><span className="ad-stat">{fmtNumber(data.usage.daily_remaining ?? 0)}</span></div>
-          <div className="ad-card"><span>المتبقي هذا الشهر</span><span className="ad-stat">{fmtNumber(data.usage.monthly_remaining ?? 0)}</span></div>
+          <div className="ad-card"><Meter label="أسئلة اليوم" used={data.usage.daily_used_or_held} left={data.usage.daily_remaining} /></div>
+          <div className="ad-card"><Meter label="أسئلة هذا الشهر" used={data.usage.monthly_used_or_held} left={data.usage.monthly_remaining} /></div>
           <div className="ad-card"><span>المصروف</span><span className="ad-stat">{money(data.usage.spent_micro_usd)}</span></div>
         </div>
       )}

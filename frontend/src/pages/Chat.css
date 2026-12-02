@@ -104,16 +104,6 @@
   font-size: 0.9375rem;
   font-weight: 500;
 }
-.credits { color: var(--pearl-mute); font-size: 0.9375rem; }
-.credits strong { color: var(--pearl); font-size: 1.0625rem; }
-.credits--low {
-  color: var(--on-accent);
-  background: var(--face-well);
-  box-shadow: var(--shadow-well);
-  padding: 5px 14px;
-  border-radius: var(--radius-pill);
-}
-.credits--low strong { color: var(--on-accent); }
 
 /* thread */
 .thread {

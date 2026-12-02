@@ -1,16 +1,18 @@
-import type { Conversation } from '../api/chat'
+import type { Conversation, Usage } from '../api/chat'
+import Meter from '../ui/Meter'
 import { fmtWhen } from './format'
 
 interface Props {
   conversations: Conversation[]
   activeId: string | null
   open: boolean
+  usage: Usage | null
   onNew: () => void
   onSelect: (id: string) => void
   onClose: () => void
 }
 
-export default function Sidebar({ conversations, activeId, open, onNew, onSelect, onClose }: Props) {
+export default function Sidebar({ conversations, activeId, open, usage, onNew, onSelect, onClose }: Props) {
   // The API lists oldest first; people expect the newest on top.
   const items = [...conversations].reverse()
   return (
@@ -37,6 +39,11 @@ export default function Sidebar({ conversations, activeId, open, onNew, onSelect
             </li>
           ))}
         </ul>
+      )}
+      {usage?.configured && usage.daily_remaining !== null && (
+        <section className="side__usage" aria-label="حدّ الاستخدام">
+          <Meter label="أسئلة اليوم" used={usage.daily_used_or_held} left={usage.daily_remaining} />
+        </section>
       )}
     </aside>
   )

@@ -15,6 +15,18 @@ export function setTheme(theme: Theme) {
   listeners.forEach((l) => l())
 }
 
+/** The landing page keeps the visitor's choice (dark unless they picked light); every other page is light. */
+export const LANDING_FREE = /^\/(login|app|admin|department|account)(\/|$)/
+export function savedTheme(): Theme {
+  try { return localStorage.getItem(KEY) === 'light' ? 'light' : 'dark' } catch { return 'dark' }
+}
+/** Show a theme without saving it as the visitor's choice. */
+export function showTheme(theme: Theme) {
+  if (currentTheme() === theme) return
+  document.documentElement.dataset.theme = theme
+  listeners.forEach((l) => l())
+}
+
 export function useTheme(): Theme {
   return useSyncExternalStore(
     (cb) => { listeners.add(cb); return () => { listeners.delete(cb) } },

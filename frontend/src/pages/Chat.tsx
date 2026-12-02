@@ -9,7 +9,7 @@ import { current } from '../auth/session'
 import { isAdmin } from '../ui/labels'
 import Rail from '../ui/Rail'
 import Composer from '../chat/Composer'
-import { askErrorMessage, fmtNumber } from '../chat/format'
+import { askErrorMessage } from '../chat/format'
 import HandoffThread from '../chat/HandoffThread'
 import Inbox from '../chat/Inbox'
 import Sidebar from '../chat/Sidebar'
@@ -17,7 +17,6 @@ import Thread, { type Turn } from '../chat/Thread'
 import './Chat.css'
 
 const uid = () => crypto.randomUUID()
-const LOW_CREDIT = 5
 
 export default function Chat() {
   const navigate = useNavigate()
@@ -179,6 +178,7 @@ export default function Chat() {
         conversations={conversations}
         activeId={activeId}
         open={menuOpen}
+        usage={usage}
         onNew={newConversation}
         onSelect={openConversation}
         onClose={() => setMenuOpen(false)}
@@ -199,11 +199,6 @@ export default function Chat() {
               else setHandoffId(id)
             }}
           />
-          {daily !== null && (
-            <span className={`credits${daily <= LOW_CREDIT ? ' credits--low' : ''}`} title={monthly !== null ? `المتبقي هذا الشهر: ${fmtNumber(monthly)}` : undefined}>
-              المتبقي اليوم <strong>{fmtNumber(daily)}</strong> {daily >= 3 && daily <= 10 ? 'أسئلة' : daily >= 11 ? 'سؤالًا' : 'سؤال'}
-            </span>
-          )}
           <span className="bar__user">{me?.name}</span>
         </header>
 
