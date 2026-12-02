@@ -25,7 +25,8 @@ uniform float uBake; // 1 while the stone is drawn into its texture, 2 while the
 uniform float uPx; // drawn pixels per page pixel, so the veins keep their size at any resolution
 uniform sampler2D uStone; // r: shading (halved), g: veins, b: cracks
 uniform sampler2D uPhase; // rg: cosine and sine of the pulse phase, stored from 0 to 1
-uniform vec3 uVein; // what a vein adds to the colour under it (negative darkens)
+uniform vec3 uVein; // legacy vein intensity, retained for the dark palette
+uniform vec3 uVeinColor[3]; // the actual pigments carried by the marble veins
 uniform vec2 uGrain; // how strongly the shading and the cracks show
 
 // stays exact on any GPU, so neighbouring noise cells agree and no straight seams appear
@@ -137,11 +138,14 @@ void main() {
   vec3 m = texture2D(uStone, st).rgb;
   float glow = pulse(texture2D(uPhase, st).rg * 2.0 - 1.0, uTime * 2.2);
 
-  // the veins stay faintly drawn and brighten where the stream passes; cracks carry it too, more quietly
+  // Pigment shifts along the marble's fine veins; the canvas itself stays clean white.
+  float pigment = smoothstep(0.12, 0.88, fbm(uv * 3.4 + vec2(1.7, 4.1)));
+  vec3 veinColor = mix(uVeinColor[0], uVeinColor[1], smoothstep(0.0, 0.55, pigment));
+  veinColor = mix(veinColor, uVeinColor[2], smoothstep(0.52, 1.0, pigment));
   col *= mix(1.0, m.r * 2.0, uGrain.x);
-  col += uVein * (m.g * 1.2) * (0.45 + 3.4 * glow);
+  col += veinColor * (m.g * 1.2) * (0.35 + 3.2 * glow);
   col *= 1.0 - uGrain.y * m.b;
-  col += uVein * m.b * glow * 0.8;
+  col += veinColor * m.b * glow * 0.65;
   col += (hash(gl_FragCoord.xy) - 0.5) * 0.008; // fine grain, so the soft ramps never band
   gl_FragColor = vec4(col, 1.0);
 }
@@ -169,6 +173,7 @@ interface Palette {
   over: string[]
   tone: [number, number]
   vein: [number, number, number]
+  veinColors: string[]
   grain: [number, number]
 }
 
@@ -178,13 +183,13 @@ const PALETTES: Record<'dark' | 'light', Palette> = {
   dark: {
     base: ['#100d16', '#241526', '#42213e', '#203b4a'],
     over: ['#100d16', '#713b62', '#304c61'],
-    tone: [0.12, 1.12], vein: [0.28, 0.09, 0.22], grain: [0.72, 0.3],
+    tone: [0.12, 1.12], vein: [0.28, 0.09, 0.22], veinColors: ['#D77BB8', '#8B6FAE', '#79BFCB'], grain: [0.72, 0.3],
   },
   light: {
     // A true white canvas with saturated pools of marine blue, aqua and electric pink.
-    base: ['#FFFFFF', '#227E9D', '#51ACC5', '#FD50A4'],
-    over: ['#FFFFFF', '#FD50A4', '#51ACC5'],
-    tone: [0.52, 1.72], vein: [0.16, 0.5, 0.75], grain: [0.12, 0.08],
+    base: ['#FFFFFF', '#FFFFFF', '#FFFFFF', '#FFFFFF'],
+    over: ['#FFFFFF', '#FFFFFF', '#FFFFFF'],
+    tone: [0.5, 1.0], vein: [0.0, 0.0, 0.0], veinColors: ['#227E9D', '#51ACC5', '#FD50A4'], grain: [0.025, 0.012],
   },
 }
 
@@ -224,6 +229,7 @@ export default function GradientBackground() {
     gl.uniform2f(gl.getUniformLocation(prog, 'uTone'), palette.tone[0], palette.tone[1])
 
     gl.uniform3f(gl.getUniformLocation(prog, 'uVein'), ...palette.vein)
+    gl.uniform3fv(gl.getUniformLocation(prog, 'uVeinColor'), palette.veinColors.flatMap(rgb))
     gl.uniform2f(gl.getUniformLocation(prog, 'uGrain'), ...palette.grain)
 
     const scale = 0.8 // soft enough to draw a little under full size, sharp enough for the veins
