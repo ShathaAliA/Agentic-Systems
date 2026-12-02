@@ -1,137 +1,118 @@
-/* Theme: dark is black + emerald; the light theme is silver and greys. Source of truth for every colour, radius and motion value. */
+/* Élan — multicolour light theme: pearl canvas, lilac / rose / aqua / apricot accents. */
 :root {
   --font-ui: 'jooza', 'Readex Pro', 'Segoe UI', Tahoma, sans-serif;
   --font-display: 'Marhey', 'jooza', 'Readex Pro', serif;
 
-  /* ground and ink */
+  --ink: #fff9f7;
+  --ink-raised: #ffffff;
+  --charcoal: #e8dce9;
+  --bronze: #b83f83;
+  --bronze-glow: #f49cbb;
+  --bronze-deep: #5a315f;
+  --champagne: #69518c;
+  --accent-tint: #f5e9f2;
+  --pearl: #30233b;
+  --pearl-dim: #65556d;
+  --pearl-mute: #91839a;
+  --on-accent: #62416f;
+  --line: rgb(90 49 95 / 0.18);
+  --line-soft: rgb(90 49 95 / 0.11);
+  --tint: rgb(90 49 95 / 0.06);
+  --focus: #b83f83;
 
-  /* accents */
-
-  /* text */
-
-  /* lines and states */
-
-  /* shapes and motion */
   --radius-card: 22px;
   --radius-bubble: 16px;
   --radius-chip: 8px;
   --radius-pill: 999px;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 
-  /* hero ground: emerald haze from above and below; the curve itself is drawn in the page */
   --hero-bg:
-    radial-gradient(85% 55% at 50% -12%, rgb(31 112 99 / 0.4) 0%, transparent 72%),
-    radial-gradient(70% 50% at 88% 52%, rgb(64 150 136 / 0.16) 0%, transparent 70%),
-    radial-gradient(95% 45% at 38% 112%, rgb(64 150 136 / 0.35) 0%, transparent 72%),
+    radial-gradient(72% 58% at 12% 8%, rgb(137 194 217 / 0.38) 0%, transparent 72%),
+    radial-gradient(66% 55% at 88% 20%, rgb(244 156 187 / 0.42) 0%, transparent 72%),
+    radial-gradient(75% 52% at 52% 108%, rgb(186 205 176 / 0.42) 0%, transparent 72%),
+    radial-gradient(45% 38% at 52% 48%, rgb(251 176 45 / 0.16) 0%, transparent 75%),
     var(--ink);
 
-  /* skeuomorphic surfaces: light falls from above, so tops catch light and bottoms fall into shadow */
-  --metal: linear-gradient(180deg, #1f7567 0%, #155c51 50%, #0f4a42 100%);
-  --plate-brick: linear-gradient(180deg, #94503f 0%, #693329 100%);
-  --shadow-metal: inset 0 1px 0 rgb(180 232 220 / 0.22), inset 0 -2px 0 rgb(2 26 22 / 0.5), 0 1px 0 rgb(0 0 0 / 0.6), 0 8px 18px -6px rgb(0 0 0 / 0.8);
-  --ink-on-metal: #eefaf7;
+  --metal: linear-gradient(115deg, #f49cbb 0%, #c9184a 45%, #69518c 100%);
+  --plate-brick: linear-gradient(135deg, #c9184a 0%, #7f285f 100%);
+  --shadow-metal: inset 0 1px 0 rgb(255 255 255 / 0.5), inset 0 -2px 0 rgb(90 20 60 / 0.22), 0 8px 18px -6px rgb(185 63 131 / 0.35);
+  --ink-on-metal: #fff9fc;
+  --metal-edge: rgb(105 45 95 / 0.28);
+  --metal-text-shadow: 0 1px 1px rgb(50 20 45 / 0.2);
+  --glow: 185 63 131;
+  --page-glow: rgb(244 156 187 / 0.2);
+  --ring-a: #89c2d9; --ring-b: #f49cbb; --ring-c: #fbb02d;
 
-  /* shared helpers that differ per theme */
-  --metal-edge: rgb(3 32 28 / 0.7);
-  --metal-text-shadow: 0 1px 2px rgb(0 0 0 / 0.45);
-  --glow: 31 112 99;                 /* colour of the soft halo around feature plates, as r g b */
-  --page-glow: rgb(31 112 99 / 0.09);  /* haze at the top corner of the app screens */
-  --ring-a: #0d3d37; --ring-b: #1d6e61; --ring-c: #55b3a2;
-  color-scheme: dark;
-}
-
-:root {
-  /* the dark colours; in the light theme the plates keep them, so dark charcoal plates sit on the beige page */
-  --ink: #030807;
-  --ink-raised: #0c1513;
-  --charcoal: #2d2d2d;
-  --bronze: #1d6e61;
-  --bronze-glow: #0d3d37;
-  --bronze-deep: #041a17;
-  --champagne: #55b3a2;
-  --accent-tint: #07241f;
-  --pearl: #f4f1ee;
-  --pearl-dim: #c2bcb7;
-  --pearl-mute: #928c87;
-  --on-accent: #a9d9cf;
-  --line: rgb(244 241 238 / 0.18);
-  --line-soft: rgb(244 241 238 / 0.11);
-  --tint: rgb(244 241 238 / 0.07);
-  --focus: #4fb3a2;
-  --face-raised: linear-gradient(180deg, #2a2827 0%, #1c1b1a 100%);
-  --face-panel: linear-gradient(180deg, #242322 0%, #161514 100%);
-  --face-well: #090908;
-  --edge: rgb(0 0 0 / 0.62);
-  --shadow-raised: inset 0 1px 0 rgb(255 255 255 / 0.09), inset 0 -1px 0 rgb(0 0 0 / 0.55), 0 1px 0 rgb(0 0 0 / 0.6), 0 14px 26px -12px rgb(0 0 0 / 0.8);
-  --shadow-key: inset 0 1px 0 rgb(255 255 255 / 0.12), inset 0 -2px 0 rgb(0 0 0 / 0.45), 0 1px 0 rgb(0 0 0 / 0.7), 0 6px 14px -6px rgb(0 0 0 / 0.8);
-  --shadow-pressed: inset 0 2px 6px rgb(0 0 0 / 0.65), inset 0 1px 0 rgb(0 0 0 / 0.5);
-  --shadow-well: inset 0 2px 7px rgb(0 0 0 / 0.75), inset 0 -1px 0 rgb(255 255 255 / 0.05), 0 1px 0 rgb(255 255 255 / 0.05);
-  --shade: 0 0 0;                      /* colour of drop shadows, as r g b */
-  --title-shadow: 0 -1px 0 rgb(0 0 0 / 0.85), 0 1px 0 rgb(255 255 255 / 0.1);
-  --accent-edge: rgb(64 150 136 / 0.4);
-}
-
-/* Light theme: white and emerald. */
-:root[data-theme='light'] {
+  --face-raised: linear-gradient(145deg, #ffffff 0%, #f8f0f7 100%);
+  --face-panel: linear-gradient(145deg, #fffefd 0%, #f5edf5 100%);
+  --face-well: #f0e7f1;
+  --edge: rgb(90 49 95 / 0.15);
+  --shadow-raised: -7px -7px 16px rgb(255 255 255 / 0.92), 7px 8px 18px rgb(105 65 110 / 0.12);
+  --shadow-key: -3px -3px 8px rgb(255 255 255 / 0.95), 3px 4px 9px rgb(105 65 110 / 0.14);
+  --shadow-pressed: inset 3px 3px 7px rgb(105 65 110 / 0.16), inset -3px -3px 7px rgb(255 255 255 / 0.85);
+  --shadow-well: inset 2px 3px 7px rgb(105 65 110 / 0.13), inset -2px -2px 6px rgb(255 255 255 / 0.9);
+  --shade: 105 65 110;
+  --title-shadow: 0 1px 0 rgb(255 255 255 / 0.95), 0 8px 28px rgb(244 156 187 / 0.16);
+  --accent-edge: rgb(185 63 131 / 0.28);
   color-scheme: light;
-  --ink: #f6faf8;
-  --ink-raised: #ffffff;
-  --charcoal: #d7e9e2;
-  --bronze: #054031;
-  --bronze-glow: #a7d8c8;
-  --bronze-deep: #d7e9e2;
-  --champagne: #032c22;
-  --accent-tint: #dcf0e9;
-
-  --pearl: #0e231d;
-  --pearl-dim: #35544a;
-  --pearl-mute: #5f7d73;
-  --on-accent: #032c22;
-
-  --line: rgb(6 78 59 / 0.2);
-  --line-soft: rgb(6 78 59 / 0.11);
-  --tint: rgb(6 78 59 / 0.06);
-  --focus: #054031;
-
-  --hero-bg:
-    radial-gradient(85% 55% at 50% -12%, rgb(255 255 255 / 0.95) 0%, transparent 72%),
-    radial-gradient(70% 50% at 88% 52%, rgb(255 255 255 / 0.6) 0%, transparent 70%),
-    radial-gradient(95% 45% at 38% 112%, rgb(5 64 49 / 0.32) 0%, transparent 72%),
-    var(--ink);
-
-  --face-raised: linear-gradient(180deg, #ffffff 0%, #eaf5f1 100%);
-  --face-panel: linear-gradient(180deg, #fbfefd 0%, #eef7f4 100%);
-  --face-well: #e3f0ec;
-  --edge: rgb(6 78 59 / 0.18);
-  --shadow-raised: inset 0 1px 0 #fff, 0 1px 0 rgb(255 255 255 / 0.9), 0 2px 4px rgb(6 60 45 / 0.16), 0 16px 28px -16px rgb(6 60 45 / 0.42);
-  --shadow-key: inset 0 1px 0 #fff, inset 0 -1px 0 rgb(6 60 45 / 0.14), 0 0 0 3px rgb(6 60 45 / 0.06), 0 3px 6px -1px rgb(6 60 45 / 0.35);
-  --shadow-pressed: inset 0 2px 6px rgb(4 50 38 / 0.4), 0 1px 0 #fff;
-  --shadow-well: inset 0 2px 5px rgb(4 50 38 / 0.32), inset 0 0 0 1px rgb(4 50 38 / 0.08), 0 1px 0 #fff;
-  --metal: linear-gradient(180deg, #ffffff 0%, #f1f9f6 46%, #dcefe8 54%, #e9f5f1 100%);
-  --shadow-metal: inset 0 1px 0 #fff, inset 0 -1px 0 rgb(6 60 45 / 0.2), 0 0 0 3px rgb(6 60 45 / 0.1), 0 6px 12px -4px rgb(6 60 45 / 0.45);
-  --ink-on-metal: #0b3d30;
-  --metal-edge: rgb(3 44 34 / 0.6);
-  --metal-text-shadow: 0 1px 0 #fff;
-
-  --shade: 6 60 45;
-  --glow: 255 255 255;
-  --page-glow: rgb(255 255 255 / 0.9);
-  --title-shadow: 0 1px 0 #fff;
-  --accent-edge: rgb(3 44 34 / 0.35);
-  --ring-a: #bfe0d5; --ring-b: #10533f; --ring-c: #032c22;
 }
 
-/* Light theme: the cards of "what the platform solves" and "what it offers each department" are deep emerald with white lettering. */
+/* Optional dark companion: deep plum with the same colourful accents. */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --ink: #17121b;
+  --ink-raised: #241b29;
+  --charcoal: #302333;
+  --bronze: #f49cbb;
+  --bronze-glow: #c9184a;
+  --bronze-deep: #5a315f;
+  --champagne: #89c2d9;
+  --accent-tint: #302037;
+  --pearl: #fff5fb;
+  --pearl-dim: #d8c6d7;
+  --pearl-mute: #a895a8;
+  --on-accent: #fbe6f1;
+  --line: rgb(244 220 240 / 0.2);
+  --line-soft: rgb(244 220 240 / 0.12);
+  --tint: rgb(244 220 240 / 0.07);
+  --focus: #f49cbb;
+  --hero-bg:
+    radial-gradient(72% 58% at 12% 8%, rgb(137 194 217 / 0.2) 0%, transparent 72%),
+    radial-gradient(66% 55% at 88% 20%, rgb(244 156 187 / 0.27) 0%, transparent 72%),
+    radial-gradient(75% 52% at 52% 108%, rgb(100 22 80 / 0.55) 0%, transparent 72%),
+    radial-gradient(45% 38% at 52% 48%, rgb(251 176 45 / 0.1) 0%, transparent 75%),
+    var(--ink);
+  --metal: linear-gradient(115deg, #f49cbb 0%, #c9184a 48%, #69518c 100%);
+  --shadow-metal: inset 0 1px 0 rgb(255 255 255 / 0.25), inset 0 -2px 0 rgb(30 10 25 / 0.4), 0 8px 22px -8px rgb(201 24 74 / 0.45);
+  --ink-on-metal: #fff9fc;
+  --metal-edge: rgb(255 220 240 / 0.25);
+  --metal-text-shadow: 0 1px 2px rgb(0 0 0 / 0.35);
+  --glow: 244 156 187;
+  --page-glow: rgb(244 156 187 / 0.1);
+  --ring-a: #89c2d9; --ring-b: #f49cbb; --ring-c: #fbb02d;
+  --face-raised: linear-gradient(145deg, #302333 0%, #211922 100%);
+  --face-panel: linear-gradient(145deg, #2a202b 0%, #1d171f 100%);
+  --face-well: #110e12;
+  --edge: rgb(244 220 240 / 0.17);
+  --shadow-raised: inset 0 1px 0 rgb(255 255 255 / 0.08), inset 0 -1px 0 rgb(0 0 0 / 0.45), 0 14px 28px -14px rgb(0 0 0 / 0.8);
+  --shadow-key: inset 0 1px 0 rgb(255 255 255 / 0.1), inset 0 -2px 0 rgb(0 0 0 / 0.4), 0 6px 14px -6px rgb(0 0 0 / 0.7);
+  --shadow-pressed: inset 0 2px 6px rgb(0 0 0 / 0.6);
+  --shadow-well: inset 0 2px 7px rgb(0 0 0 / 0.7), inset 0 -1px 0 rgb(255 255 255 / 0.04);
+  --shade: 0 0 0;
+  --title-shadow: 0 2px 28px rgb(244 156 187 / 0.22);
+  --accent-edge: rgb(244 156 187 / 0.3);
+}
+
 :root[data-theme='light'] :is(.rows, .bento__big, .bento__small) {
-  --face-panel: linear-gradient(180deg, #08382d 0%, #031f19 100%);
-  --face-well: #021a15;
-  --pearl: #ffffff;
-  --pearl-dim: #def1ea;
-  --pearl-mute: #b4dccd;
-  --on-accent: #ffffff;
-  --edge: rgb(25 28 32 / 0.35);
-  --line-soft: rgb(255 255 255 / 0.16);
-  --shadow-raised: inset 0 1px 0 rgb(255 255 255 / 0.28), inset 0 -1px 0 rgb(0 0 0 / 0.25), 0 0 0 4px rgb(60 65 70 / 0.1), 0 18px 30px -16px rgb(40 45 50 / 0.6);
-  --shadow-well: inset 0 2px 7px rgb(0 0 0 / 0.45), 0 1px 0 rgb(255 255 255 / 0.18);
+  --face-panel: linear-gradient(145deg, #62416f 0%, #493454 100%);
+  --face-well: #382941;
+  --pearl: #fff7fc;
+  --pearl-dim: #ead8e9;
+  --pearl-mute: #c9b3c8;
+  --on-accent: #fbe6f1;
+  --edge: rgb(40 22 50 / 0.3);
+  --line-soft: rgb(255 245 255 / 0.16);
+  --shadow-raised: inset 0 1px 0 rgb(255 240 250 / 0.2), inset 0 -1px 0 rgb(40 22 50 / 0.3), 7px 9px 20px -8px rgb(70 38 80 / 0.25), -6px -6px 14px rgb(255 255 255 / 0.7);
+  --shadow-well: inset 2px 3px 7px rgb(30 15 40 / 0.45), inset -1px -1px 0 rgb(255 240 250 / 0.1);
   color: var(--pearl);
 }

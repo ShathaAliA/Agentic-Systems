@@ -3,9 +3,7 @@ import { useTheme } from '../theme'
 import './GradientBackground.css'
 
 /**
- * Polished marble under a passing light, drawn by a small WebGL fragment shader (no libraries): teal veins on
- * dark stone in the dark theme, emerald veins on white stone in the light one, over soft pools of the theme's
- * colours. The stone is costly to compute, so it is drawn once into two textures: its looks, and where each
+ * Polished marble under a passing light, drawn by a small WebGL fragment shader (no libraries): rose, lilac and aqua veins on dark plum in the dark theme, and pastel multicolour veins on pearl stone in the light theme. The stone is costly to compute, so it is drawn once into two textures: its looks, and where each
  * point stands in the journey of the light. Nothing changes place; pulses of light run along the veins and
  * cracks, keeping to their drawn shape. Drawn at reduced resolution, paused when off-screen or when the tab is hidden; with
  * "reduce motion" one still frame. Without WebGL the CSS gradient on the parent shows instead.
@@ -175,16 +173,17 @@ interface Palette {
 }
 
 // the theme's colours, in the order the pools are drawn: ground, deep, middle, highlight
+// Pools of soft pastel colour for the light theme; the dark companion keeps the same berry / aqua identity.
 const PALETTES: Record<'dark' | 'light', Palette> = {
-  // near black with the deep emerald of dark green stone, teal veins
   dark: {
-    base: ['#010504', '#020b0a', '#082a26', '#1c5f56'], over: ['#010504', '#14493f', '#03110f'],
-    tone: [0.12, 1.12], vein: [0.1, 0.32, 0.29], grain: [0.75, 0.35],
+    base: ['#100d16', '#241526', '#42213e', '#203b4a'],
+    over: ['#100d16', '#713b62', '#304c61'],
+    tone: [0.12, 1.12], vein: [0.28, 0.09, 0.22], grain: [0.72, 0.3],
   },
-  // white to emerald, emerald veins; shading and cracks stay faint so the dark text remains readable
   light: {
-    base: ['#ffffff', '#f3fbf8', '#aedbcd', '#0c4a38'], over: ['#ffffff', '#4f9d87', '#cfe9e1'],
-    tone: [0.82, 1.15], vein: [-0.7, -0.48, -0.54], grain: [0.1, 0.12],
+    base: ['#fffaf7', '#fceef4', '#e9e8f7', '#dceef1'],
+    over: ['#fffaf7', '#f3bfd3', '#c9ddec'],
+    tone: [0.82, 1.12], vein: [0.18, 0.055, 0.12], grain: [0.12, 0.1],
   },
 }
 

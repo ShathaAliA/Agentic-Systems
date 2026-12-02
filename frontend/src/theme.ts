@@ -4,9 +4,9 @@ export type Theme = 'dark' | 'light'
 const KEY = 'ai-platform.theme'
 const listeners = new Set<() => void>()
 
-/** The saved choice wins; with none saved the original dark look is used. */
+/** A saved choice wins; the new multicolour light theme is the first-visit default. */
 export function currentTheme(): Theme {
-  return document.documentElement.dataset.theme === 'light' ? 'light' : 'dark'
+  return document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light'
 }
 
 export function setTheme(theme: Theme) {
@@ -19,6 +19,6 @@ export function useTheme(): Theme {
   return useSyncExternalStore(
     (cb) => { listeners.add(cb); return () => { listeners.delete(cb) } },
     currentTheme,
-    () => 'dark',
+    () => 'light',
   )
 }
