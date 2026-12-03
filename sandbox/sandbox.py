@@ -32,7 +32,8 @@ VENV_PYTHON = VENV / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
 # Same pinned image as poc/phase2/compose.yml.
 IMAGE = "pgvector/pgvector:pg17@sha256:7d0a41464797aeb9862dfdc0bbf1526b82cfd324cdd8036df19e3545f4a9ccb8"
 DB_PORT = 55432
-API = "http://127.0.0.1:8000"
+API_PORT = int(os.environ.get("SANDBOX_API_PORT", "8000"))  # another port lets a new API run beside an old one
+API = f"http://127.0.0.1:{API_PORT}"
 CENTRAL = "sandbox_central"
 EXTRA_PACKAGES = ["openai", "pgvector==0.5.1", "python-multipart==0.0.33", "openpyxl", "magika", "pymupdf", "pillow",
                   "python-docx", "python-pptx", "pytesseract"]
@@ -425,7 +426,7 @@ def serve(live=False):
             "documents only. Ctrl+C stops it.")
     else:
         say(f"API on {API} (stand-in models, synthetic data). Ctrl+C stops it.")
-    uvicorn.run(app, host="127.0.0.1", port=8000, proxy_headers=False)
+    uvicorn.run(app, host="127.0.0.1", port=API_PORT, proxy_headers=False)
 
 
 # ---------------------------------------------------------------- lifecycle
