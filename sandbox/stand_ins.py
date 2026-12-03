@@ -54,7 +54,8 @@ def without_pdf_if_blocked():
         print("PDF processing unavailable (PyMuPDF is blocked by Windows); use .docx files.", flush=True)
 
 
-def install():
+def install(real_answers=False):
+    """real_answers keeps the real OpenAI generator (serve-live); the embedding and search stay sandbox ones."""
     without_pdf_if_blocked()
     from app.documents import provider_accounting, rag_service
     from app.usage.processor import ProviderReceipt
@@ -77,4 +78,5 @@ def install():
         return f"{best}. (إجابة تجريبية من بيئة الاختبار)", receipt
 
     rag_service.retrieve_relevant_chunks = relevant
-    provider_accounting.generate = generate
+    if not real_answers:
+        provider_accounting.generate = generate

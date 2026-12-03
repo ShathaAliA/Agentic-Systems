@@ -3,6 +3,8 @@
     python sandbox/sandbox.py setup    create the private virtualenv and install packages
     python sandbox/sandbox.py up       start a dedicated PostgreSQL (pgvector) container and build the databases
     python sandbox/sandbox.py serve    run the API on 127.0.0.1:8000 with stand-ins for the AI models
+    python sandbox/sandbox.py serve-live  the same, but answers come from OpenAI (key in
+                                          .local/sandbox/current/private/openai-key.txt; synthetic documents only)
     python sandbox/sandbox.py seed     (API running) set the usage policy and publish sample documents
     python sandbox/sandbox.py check    (API running) verify what each persona can and cannot do
     python sandbox/sandbox.py provision  activate departments created from the admin screens
@@ -32,7 +34,7 @@ IMAGE = "pgvector/pgvector:pg17@sha256:7d0a41464797aeb9862dfdc0bbf1526b82cfd324c
 DB_PORT = 55432
 API = "http://127.0.0.1:8000"
 CENTRAL = "sandbox_central"
-EXTRA_PACKAGES = ["pgvector==0.5.1", "python-multipart==0.0.33", "openpyxl", "magika", "pymupdf", "pillow",
+EXTRA_PACKAGES = ["openai", "pgvector==0.5.1", "python-multipart==0.0.33", "openpyxl", "magika", "pymupdf", "pillow",
                   "python-docx", "python-pptx", "pytesseract"]
 
 PERSONAS = {
@@ -360,7 +362,20 @@ def provision():
 
 # ---------------------------------------------------------------- API with stand-in models
 
-def serve():
+# The real model for `serve-live`, with its list prices in micro-USD per million tokens (input, cached input,
+# output). Change both together if you change the model.
+LIVE_MODEL = "gpt-4o-mini"
+LIVE_PRICES = ("150000", "75000", "600000")
+LIVE_KEY_FILE = "private/openai-key.txt"
+
+
+def serve_live():
+    """`serve`, but answers are written by a real OpenAI model. The key is read from a private file, never
+    from the repository; the document search stays the sandbox's own. Synthetic documents only."""
+    serve(live=True)
+
+
+def serve(live=False):
     in_venv()
     info = read("info.json")
     if not info["ready"]:
@@ -380,15 +395,36 @@ def serve():
         "LLM_INPUT_MICRO_USD_PER_MILLION": "150000", "LLM_OUTPUT_MICRO_USD_PER_MILLION": "600000",
     })
     os.environ.pop("OPENAI_API_KEY", None)
+    os.environ.pop("LLM_CACHED_INPUT_MICRO_USD_PER_MILLION", None)
+    if live:
+        key_file = STATE / LIVE_KEY_FILE
+        key = key_file.read_text(encoding="utf-8").strip() if key_file.exists() else ""
+        if not key.startswith("sk-"):
+            raise SystemExit(f"Put your OpenAI key, on one line, in {key_file} (it is never committed), then run again.")
+        try:
+            import openai  # noqa: F401
+        except ImportError:
+            raise SystemExit("The openai package is missing: run `python sandbox/sandbox.py setup` first.")
+        input_rate, cached_rate, output_rate = LIVE_PRICES
+        os.environ.update({"OPENAI_API_KEY": key, "LLM_MODEL": LIVE_MODEL,
+                           "LLM_PRICING_REVISION": f"openai-list:{LIVE_MODEL}",
+                           "LLM_INPUT_MICRO_USD_PER_MILLION": input_rate,
+                           "LLM_CACHED_INPUT_MICRO_USD_PER_MILLION": cached_rate,
+                           "LLM_OUTPUT_MICRO_USD_PER_MILLION": output_rate})
+        del key
     backend_imports()
     work = STATE / "work"  # uploaded files are stored relative to the working directory
     work.mkdir(parents=True, exist_ok=True)
     os.chdir(work)
     import stand_ins
-    stand_ins.install()
+    stand_ins.install(real_answers=live)
     import uvicorn
     from app.main import app
-    say(f"API on {API} (stand-in models, synthetic data). Ctrl+C stops it.")
+    if live:
+        say(f"API on {API}: answers from OpenAI {LIVE_MODEL} (charged to your key), sandbox search, synthetic "
+            "documents only. Ctrl+C stops it.")
+    else:
+        say(f"API on {API} (stand-in models, synthetic data). Ctrl+C stops it.")
     uvicorn.run(app, host="127.0.0.1", port=8000, proxy_headers=False)
 
 
@@ -424,7 +460,7 @@ def check():
     scenarios.check()
 
 
-COMMANDS = {"setup": setup, "up": up, "serve": serve, "seed": seed, "check": check,
+COMMANDS = {"setup": setup, "up": up, "serve": serve, "serve-live": serve_live, "seed": seed, "check": check,
             "provision": provision, "migrate": migrate, "down": down, "new": new}
 
 if __name__ == "__main__":
