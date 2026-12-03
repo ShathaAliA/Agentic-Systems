@@ -23,7 +23,7 @@
     radial-gradient(30% 34% at 30% 18%, rgb(13 61 55 / 0.28) 0%, transparent 70%),
     var(--ink);
 }
-:root[data-theme='light'] {
+:is(:root, [data-theme='light'])[data-theme='light'] {
   --glass: rgb(255 255 255 / 0.3);
   --glass-strong: rgb(255 255 255 / 0.52);
   --glass-solid: #f4faf8;
@@ -54,7 +54,7 @@ body { background: var(--backdrop); background-attachment: fixed; min-height: 10
   backdrop-filter: var(--glass-blur);
 }
 .rail__item, .theme-toggle.rail__item { border-radius: 999px; }
-:root[data-theme='light'] .rail { --rail-mute: #e4e6e9; }
+:is(:root, [data-theme='light'])[data-theme='light'] .rail { --rail-mute: #e4e6e9; }
 .rail__item.active, .rail__item[aria-current='page'] {
   background: linear-gradient(180deg, rgb(255 255 255 / 0.26), rgb(255 255 255 / 0.08));
   border-color: transparent;
@@ -82,7 +82,7 @@ body { background: var(--backdrop); background-attachment: fixed; min-height: 10
 .rows__item { box-shadow: none; }
 
 /* the two feature sections keep their graphite tint in the light theme, as glass */
-:root[data-theme='light'] :is(.rows, .bento__big, .bento__small) {
+:is(:root, [data-theme='light'])[data-theme='light'] :is(.rows, .bento__big, .bento__small) {
   background: linear-gradient(135deg, rgb(255 255 255 / 0.22), transparent 42%), rgb(70 75 82 / 0.78);
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.45), inset 0 0 0 1px rgb(255 255 255 / 0.16), var(--glass-drop);
 }
@@ -148,10 +148,10 @@ body { background: var(--backdrop); background-attachment: fixed; min-height: 10
 
 /* ---------------------------------------------------------------- fallbacks: solid surfaces where glass is unavailable or unwanted */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  :root, :root[data-theme='light'] { --glass: var(--glass-solid); --glass-strong: var(--glass-solid); }
+  :root, :is(:root, [data-theme='light'])[data-theme='light'] { --glass: var(--glass-solid); --glass-strong: var(--glass-solid); }
 }
 @media (prefers-reduced-transparency: reduce) {
-  :root, :root[data-theme='light'] { --glass: var(--glass-solid); --glass-strong: var(--glass-solid); --glass-sheen: linear-gradient(transparent, transparent); --glass-blur: none; }
+  :root, :is(:root, [data-theme='light'])[data-theme='light'] { --glass: var(--glass-solid); --glass-strong: var(--glass-solid); --glass-sheen: linear-gradient(transparent, transparent); --glass-blur: none; }
 }
 
 /* ================================================================ iOS liquid glass
@@ -167,7 +167,7 @@ body { background: var(--backdrop); background-attachment: fixed; min-height: 10
   --switch-off: rgb(255 255 255 / 0.18);
   --spring: cubic-bezier(0.3, 1.5, 0.5, 1);
 }
-:root[data-theme='light'] {
+:is(:root, [data-theme='light'])[data-theme='light'] {
   --glass-rim:
     inset 1px 1px 0 -0.5px #fff, inset -1px -1px 0 -0.5px rgb(255 255 255 / 0.9),
     inset 0 0 0 1px rgb(255 255 255 / 0.45), inset 0 0 18px rgb(255 255 255 / 0.5);
@@ -198,7 +198,7 @@ button:not(:disabled, .scrim, .link-btn):active, a.ad-btn:active { transform: sc
 
 /* a theme's primary colour as one flat value, so it can be made translucent */
 :root { --metal-solid: #1d6e61; }
-:root[data-theme='light'] { --metal-solid: #e3f2ed; }
+:is(:root, [data-theme='light'])[data-theme='light'] { --metal-solid: #e3f2ed; }
 
 /* ---------------------------------------------------------------- switches */
 input[type='checkbox'] {
@@ -269,7 +269,7 @@ input[type='radio']:checked { background: #fff; box-shadow: inset 0 0 0 7px var(
   button:active, a.ad-btn:active, .subnav__item:active { transform: none !important; }
 }
 @media (prefers-reduced-transparency: reduce) {
-  :root, :root[data-theme='light'] { --tinted: 100%; --glass-blur: none; }
+  :root, :is(:root, [data-theme='light'])[data-theme='light'] { --tinted: 100%; --glass-blur: none; }
 }
 
 /* the hero text sits across the fold, so it takes the strongest text colour */
@@ -308,7 +308,7 @@ input[type='radio']:checked { background: #fff; box-shadow: inset 0 0 0 7px var(
     radial-gradient(18% 24% at 62% 42%, rgb(120 200 185 / 0.12) 0%, transparent 70%),
     var(--ink);
 }
-:root[data-theme='light'] {
+:is(:root, [data-theme='light'])[data-theme='light'] {
   --glass: rgb(255 255 255 / 0.24);
   --glass-strong: rgb(255 255 255 / 0.38);
   --glass-sheen: linear-gradient(160deg, rgb(255 255 255 / 0.55) 0%, rgb(255 255 255 / 0.08) 32%, transparent 65%, rgb(255 255 255 / 0.28) 100%);
@@ -326,7 +326,7 @@ input[type='radio']:checked { background: #fff; box-shadow: inset 0 0 0 7px var(
   -webkit-backdrop-filter: blur(18px) saturate(180%);
   backdrop-filter: blur(18px) saturate(180%);
 }
-:root[data-theme='light'] :is(.nb__links, .theme-toggle:not(.rail__item), .nb__burger) { background: var(--glass-sheen), var(--glass-strong); }
+:is(:root, [data-theme='light'])[data-theme='light'] :is(.nb__links, .theme-toggle:not(.rail__item), .nb__burger) { background: var(--glass-sheen), var(--glass-strong); }
 .nb__link { color: var(--pearl); }
 .nb__link:hover, .nb__link[aria-current='true'], .nb__link[aria-expanded='true'] { background: var(--glass-strong); box-shadow: var(--glass-rim); }
 
@@ -336,7 +336,7 @@ input[type='radio']:checked { background: #fff; box-shadow: inset 0 0 0 7px var(
 .inbox__panel, .nb__mega, .nb__mobile, .ad-modal { background: var(--glass-sheen), color-mix(in srgb, var(--glass-solid) 68%, transparent); }
 .rail { background: var(--glass-sheen), color-mix(in srgb, var(--rail) 52%, transparent); box-shadow: var(--glass-rim), var(--glass-drop); }
 .app__window, .foot { background: var(--glass-sheen), var(--glass); }
-:root[data-theme='light'] :is(.rows, .bento__big, .bento__small) { background: var(--glass-sheen), rgb(62 68 76 / 0.68); }
+:is(:root, [data-theme='light'])[data-theme='light'] :is(.rows, .bento__big, .bento__small) { background: var(--glass-sheen), rgb(62 68 76 / 0.68); }
 
 /* a step clearer: thinner film and less blur, so more of what lies behind comes through */
 :root {
@@ -345,7 +345,7 @@ input[type='radio']:checked { background: #fff; box-shadow: inset 0 0 0 7px var(
   --glass-blur: blur(14px) saturate(190%) brightness(1.08);
   --glass-sheen: linear-gradient(160deg, rgb(255 255 255 / 0.09) 0%, rgb(255 255 255 / 0.012) 30%, transparent 65%, rgb(255 255 255 / 0.04) 100%);
 }
-:root[data-theme='light'] {
+:is(:root, [data-theme='light'])[data-theme='light'] {
   --glass: rgb(255 255 255 / 0.1);
   --glass-strong: rgb(255 255 255 / 0.18);
   --glass-sheen: linear-gradient(160deg, rgb(255 255 255 / 0.36) 0%, rgb(255 255 255 / 0.03) 32%, transparent 65%, rgb(255 255 255 / 0.16) 100%);
@@ -355,11 +355,11 @@ input[type='radio']:checked { background: #fff; box-shadow: inset 0 0 0 7px var(
 .auth .card { background: var(--glass-sheen), color-mix(in srgb, var(--ink) 20%, transparent); }
 .inbox__panel, .nb__mega, .nb__mobile, .ad-modal { background: var(--glass-sheen), color-mix(in srgb, var(--glass-solid) 52%, transparent); }
 .rail { background: var(--glass-sheen), color-mix(in srgb, var(--rail) 30%, transparent); }
-:root[data-theme='light'] :is(.rows, .bento__big, .bento__small) { background: var(--glass-sheen), rgb(55 61 69 / 0.6); }
+:is(:root, [data-theme='light'])[data-theme='light'] :is(.rows, .bento__big, .bento__small) { background: var(--glass-sheen), rgb(55 61 69 / 0.6); }
 
 
 @media (prefers-reduced-transparency: reduce) {
-  :root, :root[data-theme='light'] { --glass: var(--glass-solid); --glass-strong: var(--glass-solid); --glass-sheen: linear-gradient(transparent, transparent); --glass-blur: none; }
+  :root, :is(:root, [data-theme='light'])[data-theme='light'] { --glass: var(--glass-solid); --glass-strong: var(--glass-solid); --glass-sheen: linear-gradient(transparent, transparent); --glass-blur: none; }
   .ask__box, .auth .card, .rail, .nb__links { background: var(--glass-solid); -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
 
@@ -367,9 +367,9 @@ input[type='radio']:checked { background: #fff; box-shadow: inset 0 0 0 7px var(
    only the place you are in turns white */
 :root { --nav-shade: rgb(255 255 255 / 0.1); --nav-ink: rgb(255 255 255 / 0.9); --nav-on: linear-gradient(180deg, #ffffff 0%, #eceef0 100%); --nav-on-ink: #15191c;
   --nav-lift: inset 0 1px 0 #fff, 0 0 0 1px rgb(20 25 30 / 0.12), 0 6px 14px -6px rgb(0 0 0 / 0.5); }
-:root[data-theme='light'] { --nav-shade: rgb(45 50 57 / 0.58); --nav-ink: #ffffff; }
+:is(:root, [data-theme='light'])[data-theme='light'] { --nav-shade: rgb(45 50 57 / 0.58); --nav-ink: #ffffff; }
 
-.nb .nb__links, :root[data-theme='light'] .nb .nb__links { background: var(--glass-sheen), var(--nav-shade); padding: 5px; }
+.nb .nb__links, :is(:root, [data-theme='light'])[data-theme='light'] .nb .nb__links { background: var(--glass-sheen), var(--nav-shade); padding: 5px; }
 .nb .nb__links .nb__link { color: var(--nav-ink); background: transparent; box-shadow: none; }
 .nb .nb__links .nb__link:hover { background: rgb(255 255 255 / 0.16); }
 .nb .nb__links .nb__link:is([aria-current='true'], [aria-expanded='true']) { background: var(--nav-on); color: var(--nav-on-ink); box-shadow: var(--nav-lift); }
@@ -377,7 +377,7 @@ input[type='radio']:checked { background: #fff; box-shadow: inset 0 0 0 7px var(
 
 /* the same rule inside the app: side list, icon rail and tabs */
 .app .subnav .subnav__item:not(.active) { background: rgb(255 255 255 / 0.06); }
-:root[data-theme='light'] .app .subnav .subnav__item:not(.active) { background: rgb(45 50 57 / 0.1); }
+:is(:root, [data-theme='light'])[data-theme='light'] .app .subnav .subnav__item:not(.active) { background: rgb(45 50 57 / 0.1); }
 .app .subnav .subnav__item.active, .app .side .side__item[aria-current='true'],
 .app .rail .rail__item:is(.active, [aria-current='page']),
 .ad-tabs .ad-tabs__list .ad-tabs__tab[aria-selected='true'] { background: var(--nav-on); color: var(--nav-on-ink); border-color: transparent; box-shadow: var(--nav-lift); }
@@ -385,8 +385,8 @@ input[type='radio']:checked { background: #fff; box-shadow: inset 0 0 0 7px var(
 .ad-tabs .ad-tabs__list { background: var(--glass-sheen), var(--nav-shade); }
 .ad-tabs .ad-tabs__list .ad-tabs__tab:not([aria-selected='true']) { color: var(--nav-ink); }
 /* in the light theme the icon rail is shaded too, so its white icons stay visible */
-:root[data-theme='light'] .app .rail { --rail-ink: #ffffff; --rail-mute: #ffffff; background: var(--glass-sheen), var(--nav-shade); }
-:root[data-theme='light'] .app .rail .rail__item:not(.active, [aria-current='page']) { color: #fff; background: transparent; }
+:is(:root, [data-theme='light'])[data-theme='light'] .app .rail { --rail-ink: #ffffff; --rail-mute: #ffffff; background: var(--glass-sheen), var(--nav-shade); }
+:is(:root, [data-theme='light'])[data-theme='light'] .app .rail .rail__item:not(.active, [aria-current='page']) { color: #fff; background: transparent; }
 
 /* ================================================================ action buttons follow the navigation:
    the main action is the white one, every other button is shaded glass (destructive ones stay red) */
@@ -400,9 +400,9 @@ input[type='radio']:checked { background: #fff; box-shadow: inset 0 0 0 7px var(
 #root .ad-btn--remove:hover:not(:disabled) { background: rgb(255 69 58 / 0.78); color: #fff; }
 
 /* the light theme: white ground, emerald for everything that is shaded */
-:root[data-theme='light'] { --nav-shade: rgb(2 40 31 / 0.96); --nav-ink: #ffffff; --nav-on-ink: #07382b;
+:is(:root, [data-theme='light'])[data-theme='light'] { --nav-shade: rgb(2 40 31 / 0.96); --nav-ink: #ffffff; --nav-on-ink: #07382b;
   --nav-lift: inset 0 1px 0 #fff, 0 0 0 1.5px rgb(3 44 34 / 0.6), 0 6px 14px -6px rgb(6 60 45 / 0.45); }
-:root[data-theme='light'] :is(.rows, .bento__big, .bento__small) { background: var(--glass-sheen), rgb(2 34 26 / 0.97); }
+:is(:root, [data-theme='light'])[data-theme='light'] :is(.rows, .bento__big, .bento__small) { background: var(--glass-sheen), rgb(2 34 26 / 0.97); }
 
 /* the stacked example cards: the scroll motion also fades a card as it arrives, which would let the one behind show; it keeps moving and dimming only */
 .stack__item .proof { background: var(--glass-sheen), color-mix(in srgb, var(--glass-solid) 95%, transparent); opacity: 1 !important; }
@@ -529,3 +529,172 @@ input[type='radio']:checked { background: #fff; box-shadow: inset 0 0 0 7px var(
 #root .app .rail__pop-list li { display: flex; align-items: center; min-height: var(--ctl-sm); padding-inline: 12px; border-radius: 999px; font-size: 14px; color: var(--pearl); }
 #root .app .rail__pop-list li:hover { background: var(--tint); }
 @media (max-width: 860px) { #root .app .rail__pop { top: calc(100% + 10px); right: auto; left: 0; } }
+
+/* the top bar floats over a dark opening and a light band, so its capsules keep a deep emerald ground of their own */
+#root .nb .nb__links, #root .nb .nb__profile, #root .nb .nb__burger {
+  background: var(--glass-sheen), rgb(3 36 28 / 0.78);
+  color: #e9f4ef;
+  box-shadow: var(--glass-rim), 0 10px 24px -12px rgb(2 30 23 / 0.7);
+}
+#root .nb .nb__links .nb__link { color: #cfe6dd; }
+#root .nb .nb__links .nb__link:hover { background: rgb(255 255 255 / 0.12); }
+#root .nb .nb__links .nb__link:is([aria-current='true'], [aria-expanded='true']) { background: linear-gradient(180deg, #ffffff, #e4f3ed); color: #07382b; }
+
+/* ---------------------------------------------------------------- burgundy: what asks for attention (failed, low, errors) */
+#root :is(.ad-badge--failed, .credits--low, .turn__error, .ad-error) {
+  background: var(--wine-chip);
+  color: var(--wine-chip-ink);
+  box-shadow: inset 0 0 0 1px var(--wine-line);
+}
+
+/* ---------------------------------------------------------------- burgundy across the app screens (every role)
+   emerald stays the ground and the primary action; burgundy marks about a tenth: where you are, what each page
+   is called, what asks for attention, and what cannot be undone. #5d1e21 reads at 12.5:1 on white. */
+
+
+/* where you are: the active item's icon, and a dot before the active conversation */
+#root .app .subnav .subnav__item.active svg { color: var(--wine-text); }
+#root .app .side .side__item[aria-current='true'] { position: relative; padding-inline-start: 26px; }
+#root .app .side .side__item[aria-current='true']::before {
+  content: ''; position: absolute; inset-inline-start: 12px; top: 50%; width: 6px; height: 6px; margin-top: -3px;
+  background: var(--wine); border-radius: 50%;
+}
+@media (min-width: 861px) {
+  #root .app .rail .rail__item:is(.active, [aria-current='page']) { color: var(--wine); }
+}
+
+/* what cannot be undone: a deep burgundy plate with light lettering */
+#root .ad-btn--danger {
+  background: radial-gradient(120% 90% at 50% -20%, rgb(255 255 255 / 0.22) 0%, transparent 60%), var(--wine);
+  color: var(--wine-on);
+  box-shadow: var(--glass-rim), 0 12px 26px -14px rgb(60 10 14 / 0.75);
+}
+
+/* an allowance that has run out */
+.meter--empty { --fill: var(--wine); }
+
+/* chart tooltips: a small burgundy card, the image's swatch */
+.chart__col::after { background: var(--wine); color: var(--wine-on); }
+
+/* ================================================================ burgundy, spread through every screen
+   emerald is the ground (frames, the rail, the shaded capsules); burgundy is the ink of what you act on and
+   what names things: the main buttons and chosen tabs, the page and section titles, small labels, links,
+   the rings of fields and the lines that divide. #5d1e21 is 12.5:1 on white, #894747 is 6.9:1. */
+
+/* the white buttons and the chosen tab or link: burgundy lettering with a burgundy ring */
+:root { --nav-on-ink: #5d1e21; }
+:is(:root, [data-theme='light'])[data-theme='light'] {
+  --nav-on-ink: var(--wine);
+  --nav-lift: inset 0 1px 0 #fff, 0 0 0 1.5px var(--wine-line), 0 6px 14px -6px rgb(60 10 14 / 0.32);
+}
+#root .nb .nb__links .nb__link:is([aria-current='true'], [aria-expanded='true']) { color: var(--wine); }
+
+/* titles */
+#root .app :is(.ad-h2, .empty__title, .hand__title, .inbox__title, .sources__title),
+#root .band .sec__title, #root .login :is(h1, h2) { color: var(--wine-text); }
+#root .foot__h { color: var(--wine-text); }
+
+/* small labels, table heads and figures */
+#root .app :is(.side__title, .rail__pop-title, .an-stat__label, .meter__label) { color: var(--wine-soft); }
+#root .app .ad-table thead th { color: var(--wine-soft); border-bottom: 1px solid var(--wine-line); }
+#root .app .an-stat__value { color: var(--wine-text); }
+
+/* words you can follow */
+#root :is(.link-btn, .source__name, .ad-panel a:not(.ad-btn)) { color: var(--wine-text); }
+
+/* lines: the divider beside the list, and the ring of every field */
+#root .app .app__window > :is(.side, .subnav) { border-inline-end-color: var(--wine-line); }
+#root :is(.input, .composer__input, .ad-input, .ad-select, .ad-text) { box-shadow: inset 0 0 0 1px var(--wine-line), inset 0 2px 8px -4px rgb(0 0 0 / 0.18); }
+#root .app .an-stat + .an-stat { border-inline-start-color: var(--wine-line); }
+
+/* the question you asked: a pale burgundy bubble */
+#root .bubble { background: linear-gradient(180deg, #fbf3f3 0%, #f3e4e4 100%); color: #3c0b0f; box-shadow: inset 0 1px 0 #fff, 0 0 0 1px var(--wine-line), 0 8px 18px -12px rgb(60 10 14 / 0.35); }
+
+/* ================================================================ the admin: an emerald-to-white ground, white glass cards
+   with a hairline edge, and low green-grey shadows (the light theme's shade is a grey green, at low opacity) */
+:is(:root, [data-theme='light'])[data-theme='light'] { --shade: 46 74 64; }
+#root .app.app--admin .app__panel {
+  background: linear-gradient(155deg, #cfe9de 0%, #e3f3ec 34%, #f4faf7 66%, #ffffff 100%);
+  box-shadow: inset 0 0 0 1px rgb(21 66 48 / 0.08), 0 1px 0 #fff;
+}
+#root .app.app--admin .app__panel :is(.ad-card, .ad-scroll, .ad-table--plain, .an .ad-block, .ad-msgs li) {
+  background: rgb(255 255 255 / 0.64);
+  border: 1px solid rgb(21 66 48 / 0.1);
+  border-radius: 18px;
+  box-shadow: 0 1px 2px rgb(46 74 64 / 0.06), 0 16px 32px -20px rgb(46 74 64 / 0.24);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  backdrop-filter: blur(14px) saturate(140%);
+}
+#root .app.app--admin .an .ad-block { padding: 18px 20px; }
+
+/* the question: a pale emerald gradient, wherever a question is shown (the chat, the handoff summary) */
+#root :is(.bubble, .hand__summary) {
+  background: linear-gradient(180deg, #f0faf5 0%, #d8eee4 100%);
+  color: #0b3326;
+  box-shadow: inset 0 1px 0 #fff, 0 0 0 1px rgb(21 66 48 / 0.12), 0 8px 18px -12px rgb(46 74 64 / 0.35);
+}
+
+/* ================================================================ motion, every screen
+   presses answer at once and settle without a bounce; what arrives fades up a few pixels; nothing runs
+   longer than about a third of a second except a chart drawing itself. All of it stops for reduced motion. */
+:root { --ease-snap: cubic-bezier(0.23, 1, 0.32, 1); --spring: var(--ease-snap); }
+#root :is(button, a.ad-btn, .rail__item, .nb__link, .side__item, .subnav__item, .ad-tabs__tab, .an-range__btn) {
+  transition: transform 0.16s var(--ease-snap), background-color 0.2s, box-shadow 0.2s, color 0.15s, filter 0.2s, opacity 0.2s;
+}
+#root :is(button:not(:disabled, .scrim, .link-btn), a.ad-btn, .rail__item, .nb__link, .side__item, .subnav__item, .ad-tabs__tab):active { transform: scale(0.97); }
+
+@keyframes rise-in { from { opacity: 0; transform: translateY(6px); } }
+@keyframes pop-in { from { opacity: 0; transform: scale(0.96); } }
+#root .ad-main > * { animation: rise-in 0.28s var(--ease-snap) both; }
+#root .an-stats > * { animation: rise-in 0.32s var(--ease-snap) both; }
+#root .an-stats > :nth-child(2) { animation-delay: 40ms; }
+#root .an-stats > :nth-child(3) { animation-delay: 80ms; }
+#root .an-stats > :nth-child(4) { animation-delay: 120ms; }
+#root .thread .turn:last-child { animation: rise-in 0.26s var(--ease-snap) both; }
+#root :is(.ad-modal, .rail__pop, .inbox__panel) { animation: pop-in 0.18s var(--ease-snap) both; transform-origin: top right; }
+@media (prefers-reduced-motion: reduce) {
+  #root :is(.ad-main > *, .an-stats > *, .thread .turn:last-child, .ad-modal, .rail__pop, .inbox__panel) { animation: none; }
+  #root :is(button, a.ad-btn, .rail__item, .nb__link, .side__item, .subnav__item, .ad-tabs__tab):active { transform: none; }
+}
+/* a table inside an analysis pane is part of that pane, not a second card */
+#root .app.app--admin .an .ad-block :is(.ad-scroll, .ad-table--plain) { background: none; border: 0; border-radius: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+
+/* the icon rail, darker: deep emerald down to the palette's darkest (emerald 900) */
+@media (min-width: 861px) {
+  #root .app .rail {
+    background: linear-gradient(180deg, rgb(255 255 255 / 0.1) 0%, rgb(255 255 255 / 0) 30%), linear-gradient(180deg, #0a3f31 0%, #032619 100%);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.2), inset 0 0 0 1px rgb(255 255 255 / 0.06), 0 18px 34px -14px rgb(2 30 22 / 0.7), 0 4px 10px -4px rgb(2 30 22 / 0.45);
+  }
+}
+
+/* ================================================================ "this is the answer" cards: emerald carries the
+   conversation (department, question, the answer's key fact), burgundy marks the frame and the bookkeeping
+   (the hairline under the head, the credit count, the source) */
+#root .stack__item .proof {
+  border: 1px solid rgb(21 66 48 / 0.14);
+  box-shadow: inset 0 3px 0 -1px var(--wine), 0 1px 2px rgb(46 74 64 / 0.08), 0 24px 48px -26px rgb(46 74 64 / 0.4);
+}
+#root .proof .proof__head { border-bottom-color: var(--wine-line); }
+#root .proof .chip--dept { background: linear-gradient(180deg, #1d5a43 0%, #154230 100%); color: #ffffff; box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.18), 0 4px 10px -6px rgb(3 38 25 / 0.6); }
+#root .proof .chip--demo { border-color: var(--wine-line); color: var(--wine-soft); }
+#root .proof .proof__credits strong { color: var(--wine-text); }
+#root .proof .proof__question { background: linear-gradient(180deg, #f0faf5 0%, #d8eee4 100%); color: #0b3326; box-shadow: inset 0 1px 0 #fff, 0 0 0 1px rgb(21 66 48 / 0.12), 0 8px 18px -12px rgb(46 74 64 / 0.35); }
+#root .proof .proof__answer strong { color: #154230; }
+#root .proof .chip--source { background: var(--wine-chip); color: var(--wine-chip-ink); box-shadow: inset 0 0 0 1px var(--wine-line); }
+
+/* the FAQ: the open question turns burgundy, its text white */
+#root .faq .faq__item { transition: background-color 0.22s var(--ease-snap, ease-out), box-shadow 0.22s, border-color 0.22s; }
+#root .faq .faq__item[open] {
+  background: linear-gradient(180deg, #6b262a 0%, #5d1e21 100%);
+  border-color: rgb(60 11 15 / 0.6);
+  color: #ffffff;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.14), 0 18px 36px -18px rgb(60 11 15 / 0.55);
+}
+#root .faq .faq__item[open] summary { color: #ffffff; }
+#root .faq .faq__item[open] summary::after { color: #ffe0de; }
+#root .faq .faq__item[open] p { color: #ffffff; }
+#root .faq .faq__item[open] summary:focus-visible { outline-color: #ffe0de; }
+@media (prefers-reduced-motion: reduce) { #root .faq .faq__item { transition: none; } }
+
+/* the FAQ heading in emerald (the open question below it carries the burgundy) */
+#root #faq .sec__title { color: #154230; }

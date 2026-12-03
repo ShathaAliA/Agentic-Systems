@@ -6,12 +6,12 @@ import Chat from './pages/Chat'
 import Department from './pages/Department'
 import Landing from './pages/Landing'
 import Login from './pages/Login'
-import { LANDING_FREE, savedTheme, showTheme } from './theme'
+import { LANDING_FREE, showTheme } from './theme'
 
-/** Every page but the landing page is light; the landing page returns to the visitor's own choice. */
+/** Every page but the landing page is light; the landing page is dark, with a light band in its middle. */
 function RouteTheme() {
   const { pathname } = useLocation()
-  useLayoutEffect(() => { showTheme(LANDING_FREE.test(pathname) ? 'light' : savedTheme()) }, [pathname])
+  useLayoutEffect(() => { showTheme(LANDING_FREE.test(pathname) ? 'light' : 'dark') }, [pathname])
   return null
 }
 

@@ -17,10 +17,12 @@ interface Props {
   /** Employee areas: the administrator is taken to the admin boards instead. */
   employeesOnly?: boolean
   children: (me: Me) => ReactNode
+  /** An extra class on the frame, for an area with its own ground (the admin's). */
+  tone?: string
 }
 
 /** The frame shared by the signed-in management screens: icon rail, section list, content panel. */
-export default function Shell({ title, nav, allow, denied, employeesOnly, children }: Props) {
+export default function Shell({ title, nav, allow, denied, employeesOnly, children, tone }: Props) {
   const signedIn = Boolean(current())
   const [me, setMe] = useState<Me | null>(null)
   const [failed, setFailed] = useState(false)
@@ -44,7 +46,7 @@ export default function Shell({ title, nav, allow, denied, employeesOnly, childr
   }
 
   return (
-    <div className="app">
+    <div className={tone ? `app ${tone}` : 'app'}>
       <div className="app__window">
         <Rail me={me} />
         <aside className="subnav">

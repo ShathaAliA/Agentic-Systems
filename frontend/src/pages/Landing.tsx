@@ -123,7 +123,7 @@ function Example() {
 
   return (
     <section className="sec sec--narrow" id="example" aria-labelledby="example-title">
-      <h2 className="sec__title sec__title--center" id="example-title">هكذا تصلك الإجابة</h2>
+      <h2 className="sec__title sec__title--center" id="example-title">كذا، تلقى الجواب!</h2>
       <div className="stack" ref={root}>
         {EXAMPLES.map((x, i) => (
           <div className="stack__item" key={x.dept} style={{ top: `${96 + i * 18}px` }}>
@@ -192,10 +192,10 @@ export default function Landing() {
           <div className="hero__main">
             <h1 className="hero__title">
               {/* words rise one after another; split by word so the Arabic letters stay joined */}
-              {TITLE.split(' ').map((word, i) => (
+              {TITLE.split(' ').map((word, i, arr) => (
                 <Fragment key={i}>
                   {i > 0 && ' '}
-                  <span className="hero__word" style={{ animationDelay: `${i * 150}ms` }}>{word}</span>
+                  <span className={`hero__word${i === arr.length - 1 ? ' hero__word--wine' : ''}`} style={{ animationDelay: `${i * 150}ms` }}>{word}</span>
                 </Fragment>
               ))}
             </h1>
@@ -206,11 +206,14 @@ export default function Landing() {
           </div>
         </div>
 
-        <Example />
-        <Problem />
-        <Solution />
-        <Security />
-        <Faq />
+        {/* the middle of the page is light; the opening and the footer stay dark */}
+        <div className="band" data-theme="light">
+          <Example />
+          <Problem />
+          <Solution />
+          <Security />
+          <Faq />
+        </div>
       </main>
       <Footer />
     </div>

@@ -17,7 +17,7 @@
   --rail-active: var(--accent-tint);
   --selected: var(--accent-tint);
 }
-:root[data-theme='light'] {
+:is(:root, [data-theme='light'])[data-theme='light'] {
   --app-bg: var(--charcoal);
   --side: var(--ink);
   --rail: #03221b;
@@ -27,7 +27,7 @@
   --selected: var(--accent-tint);
 }
 /* soft, flat depth instead of the moulded surfaces */
-:root, :root[data-theme='light'] {
+:root, :is(:root, [data-theme='light'])[data-theme='light'] {
   --shadow-raised: 0 1px 2px rgb(var(--shade) / 0.12), 0 10px 28px -18px rgb(var(--shade) / 0.45);
   --shadow-key: 0 1px 2px rgb(var(--shade) / 0.18);
   --shadow-metal: 0 1px 2px rgb(var(--shade) / 0.3);

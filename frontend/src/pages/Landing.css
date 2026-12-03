@@ -208,3 +208,18 @@
 @keyframes hero-drop { from { opacity: 0; transform: translateY(-20px); } }
 @keyframes hero-sub { from { opacity: 0; transform: translateY(20px); } }
 @keyframes hero-fade { from { opacity: 0; } }
+
+/* the light band between the dark opening and the dark footer: it carries its own theme, ground and ink */
+.band { color: var(--pearl); background: var(--backdrop); padding-bottom: clamp(64px, 10vw, 112px); }
+.band .sec:first-child { padding-top: clamp(72px, 9vw, 120px); }
+
+/* the last word of the hero title carries the burgundy accent */
+.hero__word--wine {
+  padding: 0 0.22em 0.04em;
+  background: var(--wine);
+  color: var(--wine-on);
+  border-radius: 0.22em;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.1), 0 10px 24px -12px rgb(0 0 0 / 0.7);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}

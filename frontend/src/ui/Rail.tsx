@@ -51,8 +51,13 @@ export default function Rail({ me }: { me: Me | null }) {
     <div className="rail">
       <Link className="rail__logo" to="/" aria-label="الصفحة الرئيسية"><Mark /></Link>
       <nav className="rail__nav" aria-label="أقسام المنصة">
-        <Link className="rail__item" to="/" aria-label="الصفحة الرئيسية" title="الصفحة الرئيسية"><Icon name="home" /></Link>
-        <DepartmentsMenu />
+        {/* the administrator manages the platform from its boards only: no home or departments shortcuts */}
+        {!admin && (
+          <>
+            <Link className="rail__item" to="/" aria-label="الصفحة الرئيسية" title="الصفحة الرئيسية"><Icon name="home" /></Link>
+            <DepartmentsMenu />
+          </>
+        )}
         {areas.map((a) => (
           <NavLink key={a.to} to={a.to} className="rail__item" aria-label={a.label} title={a.label}>
             <Icon name={a.icon} />

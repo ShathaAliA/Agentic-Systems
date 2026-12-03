@@ -258,14 +258,14 @@
 .inbox__btn { position: relative; display: grid; place-items: center; width: 42px; height: 42px; background: var(--face-raised); color: var(--pearl-dim); border: 1px solid var(--edge); border-radius: 50%; box-shadow: var(--shadow-key); cursor: pointer; }
 .inbox__btn:hover { color: var(--pearl); filter: brightness(1.12); }
 .inbox__btn[aria-expanded='true'] { background: var(--face-well); box-shadow: var(--shadow-well); color: var(--on-accent); }
-.inbox__badge { position: absolute; top: -4px; inset-inline-start: -4px; min-width: 20px; height: 20px; padding: 0 5px; display: grid; place-items: center; background: var(--metal); color: var(--ink-on-metal); border-radius: 10px; font: 700 0.75rem var(--font-ui); box-shadow: var(--shadow-metal); }
+.inbox__badge { position: absolute; top: -4px; inset-inline-start: -4px; min-width: 20px; height: 20px; padding: 0 5px; display: grid; place-items: center; background: var(--wine); color: var(--wine-on); border-radius: 10px; font: 700 0.75rem var(--font-ui); box-shadow: 0 0 0 2px var(--ink); }
 .inbox__panel { position: absolute; top: calc(100% + 10px); inset-inline-end: 0; z-index: 30; width: min(360px, 90vw); max-height: 70svh; overflow-y: auto; padding: 14px; background: var(--face-panel); border: 1px solid var(--edge); border-radius: 18px; box-shadow: var(--shadow-raised), 0 24px 50px -20px rgb(var(--shade) / 0.9); }
 .inbox__title { margin: 0 4px 10px; font-size: 1rem; font-weight: 700; }
 .inbox__note { margin: 6px 4px; color: var(--pearl-mute); font-size: 0.9375rem; }
 .inbox__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .inbox__item { width: 100%; display: flex; gap: 12px; align-items: flex-start; padding: 12px; text-align: start; background: var(--face-raised); color: var(--pearl); border: 1px solid var(--edge); border-radius: 12px; box-shadow: var(--shadow-key); font: 400 0.9375rem var(--font-ui); cursor: pointer; }
 .inbox__item:hover { filter: brightness(1.1); }
-.inbox__dot { flex: none; width: 9px; height: 9px; margin-top: 7px; border-radius: 50%; background: var(--champagne); box-shadow: 0 0 8px rgb(var(--glow) / 0.7); }
+.inbox__dot { flex: none; width: 9px; height: 9px; margin-top: 7px; border-radius: 50%; background: var(--wine); }
 .inbox__text { display: flex; flex-direction: column; gap: 3px; }
 .inbox__line { font-weight: 600; }
 .inbox__time { color: var(--pearl-mute); font-size: 0.8125rem; }

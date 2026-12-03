@@ -10,7 +10,7 @@ const PROBLEMS = [
 export function Problem() {
   return (
     <section className="sec" id="problem" aria-labelledby="problem-title">
-      <h2 id="problem-title" className="sec__title sec__title--center">ما الذي تحلّه المنصة؟</h2>
+      <h2 id="problem-title" className="sec__title sec__title--center">إيش القضية اللي تحلها؟</h2>
       <ul className="rows">
         {PROBLEMS.map((p) => (
           <li key={p.t} className="rows__item">
@@ -26,7 +26,7 @@ export function Problem() {
 export function Solution() {
   return (
     <section className="sec" id="platform" aria-labelledby="solution-title">
-      <h2 id="solution-title" className="sec__title sec__title--center">ما تقدّمه لكل قسم</h2>
+      <h2 id="solution-title" className="sec__title sec__title--center">ايش تقدّم المنصة؟</h2>
       <div className="bento">
         <article className="bento__big">
           <h3 className="bento__title">إجابة من مستندات قسمك، مع مصدرها</h3>
@@ -36,10 +36,6 @@ export function Solution() {
             «تُمنح الإجازة السنوية ثلاثين يومًا لمن أتم خمس سنوات خدمة.»
             <span className="quote__cap">اقتباس توضيحي</span>
           </blockquote>
-        </article>
-        <article className="bento__small">
-          <h3 className="bento__title">رصيد أسئلة تحت السيطرة</h3>
-          <p className="bento__text">حدّ يومي وشهري لكل موظف وميزانية للشركة، ويظهر رصيدك قبل أن تسأل.</p>
         </article>
       </div>
     </section>
@@ -58,10 +54,7 @@ export function Security() {
   return (
     <section className="sec sec--split" id="security" aria-labelledby="security-title">
       <div className="sec__text">
-        <h2 id="security-title" className="sec__title">الأمان والتدقيق</h2>
-        <p className="sec__lead">
-          هذه هي الضوابط المطبّقة في المنصة اليوم.
-        </p>
+        <h2 id="security-title" className="sec__title">ضوابط المنصة</h2>
       </div>
       <dl className="specs">
         {SPECS.map(([t, d]) => (
@@ -114,9 +107,9 @@ export function Footer() {
         </div>
         <nav className="foot__col" aria-label="أقسام الصفحة">
           <h2 className="foot__h">الصفحة</h2>
-          <a href="#problem">ما نحلّه</a>
-          <a href="#platform">ما تقدّمه لكل قسم</a>
-          <a href="#security">الأمان والتدقيق</a>
+          <a href="#problem">القضية اللي تحلها</a>
+          <a href="#platform">ايش تقدّم المنصة</a>
+          <a href="#security">ضوابط المنصة</a>
           <a href="#faq">الأسئلة الشائعة</a>
         </nav>
       </div>

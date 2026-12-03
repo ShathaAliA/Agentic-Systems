@@ -69,10 +69,21 @@
   --shade: 0 0 0;                      /* colour of drop shadows, as r g b */
   --title-shadow: 0 -1px 0 rgb(0 0 0 / 0.85), 0 1px 0 rgb(255 255 255 / 0.1);
   --accent-edge: rgb(64 150 136 / 0.4);
+
+  /* deep burgundy #5d1e21: the one warm accent beside emerald, about a tenth of the colour on any screen —
+     what asks for attention (new, over, failed), small rules under titles, one word of the hero.
+     On dark grounds it is too dark to read as text (1.6:1), so there it is a fill under light lettering. */
+  --wine: #5d1e21;          /* fills: badges, markers, rules on light grounds */
+  --wine-on: #ffe0de;       /* lettering on a wine fill (10:1) */
+  --wine-text: #bc7675;     /* wine-coloured text and small marks on dark grounds (5.8:1) */
+  --wine-soft: #bc7675;     /* small labels */
+  --wine-chip: #5d1e21;     /* attention chips: wine fill... */
+  --wine-chip-ink: #ffe0de; /* ...with light lettering */
+  --wine-line: rgb(188 118 117 / 0.45);
 }
 
 /* Light theme: white and emerald. */
-:root[data-theme='light'] {
+:is(:root, [data-theme='light'])[data-theme='light'] {
   color-scheme: light;
   --ink: #f6faf8;
   --ink-raised: #ffffff;
@@ -119,16 +130,27 @@
   --title-shadow: 0 1px 0 #fff;
   --accent-edge: rgb(3 44 34 / 0.35);
   --ring-a: #bfe0d5; --ring-b: #10533f; --ring-c: #032c22;
+
+  --wine: #5d1e21;
+  --wine-on: #ffffff;
+  --wine-text: #5d1e21;     /* 12.5:1 on white */
+  --wine-soft: #894747;     /* small labels and table heads, 6.9:1 on white */
+  --wine-chip: #f5e6e6;
+  --wine-chip-ink: #5d1e21; /* 10.4:1 */
+  --wine-line: rgb(93 30 33 / 0.28);
 }
 
 /* Light theme: the cards of "what the platform solves" and "what it offers each department" are deep emerald with white lettering. */
-:root[data-theme='light'] :is(.rows, .bento__big, .bento__small) {
+:is(:root, [data-theme='light'])[data-theme='light'] :is(.rows, .bento__big, .bento__small) {
   --face-panel: linear-gradient(180deg, #08382d 0%, #031f19 100%);
   --face-well: #021a15;
   --pearl: #ffffff;
   --pearl-dim: #def1ea;
   --pearl-mute: #b4dccd;
   --on-accent: #ffffff;
+  --wine-text: #eea9a7;     /* on the deep emerald cards */
+  --wine-soft: #eea9a7;
+  --wine-line: rgb(238 169 167 / 0.4);
   --edge: rgb(25 28 32 / 0.35);
   --line-soft: rgb(255 255 255 / 0.16);
   --shadow-raised: inset 0 1px 0 rgb(255 255 255 / 0.28), inset 0 -1px 0 rgb(0 0 0 / 0.25), 0 0 0 4px rgb(60 65 70 / 0.1), 0 18px 30px -16px rgb(40 45 50 / 0.6);
