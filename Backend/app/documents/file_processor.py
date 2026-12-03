@@ -171,9 +171,9 @@ def validate_format(file_path, file_type):
         return {"is_valid": False, "status": "invalid_format", "file_type": file_type}
 
 
-def _ocr_image(path_or_image, lang="ara+eng"):
+def _ocr_image(path_or_image, lang="ara+eng", config=""):
     """OCR helper — accepts path or PIL image. Returns stripped text."""
-    return pytesseract.image_to_string(path_or_image, lang=lang).strip()
+    return pytesseract.image_to_string(path_or_image, lang=lang, config=config).strip()
 
 
 _ARABIC_LETTER = "ؠ-يٮ-ۓۺ-ۼ"
@@ -237,11 +237,32 @@ def _looks_garbled(text):
     return any(p.search(text) for p in _GARBLED_PATTERNS)
 
 
-def _ocr_page(page, dpi):
+def _ocr_page(page, dpi, config=""):
     import io
 
     pix = page.get_pixmap(dpi=dpi)
-    return _ocr_image(Image.open(io.BytesIO(pix.tobytes("png"))))
+    return _ocr_image(Image.open(io.BytesIO(pix.tobytes("png"))), config=config)
+
+
+# Page segmentation modes tried in turn when OCR returns clearly fewer words than the text layer holds:
+# automatic layout, then a single column of text of variable sizes, then a single uniform block.
+_FALLBACK_LAYOUTS = ("", "--psm 4", "--psm 6")
+_MIN_WORD_COVERAGE = 0.8
+
+
+def _ocr_garbled_page(page, text_layer):
+    """OCR a page whose text layer is unreliable. The text layer's letters may be wrong but its word count is not,
+    so it tells when OCR has dropped lines (Tesseract versions differ on small or light text); other layouts are
+    then tried and the most complete reading is kept."""
+    expected = len(text_layer.split())
+    best = ""
+    for config in _FALLBACK_LAYOUTS:
+        text = _ocr_page(page, OCR_FALLBACK_DPI, config)
+        if len(text.split()) > len(best.split()):
+            best = text
+        if len(best.split()) >= _MIN_WORD_COVERAGE * expected:
+            break
+    return best
 
 
 def _extract_pdf(path):
@@ -267,7 +288,7 @@ def _extract_pdf(path):
 
             if text and _looks_garbled(text):
                 try:
-                    ocr_text = _ocr_page(page, OCR_FALLBACK_DPI)
+                    ocr_text = _ocr_garbled_page(page, text)
                     if ocr_text:
                         text, method, images = ocr_text, "ocr_fallback", []
                     else:
