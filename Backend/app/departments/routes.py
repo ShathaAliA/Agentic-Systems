@@ -160,6 +160,27 @@ def my_department(user: User = Depends(get_current_user), session: Session = Dep
     return view(session, departments[0])
 
 
+class DepartmentName(BaseModel):
+    id: str
+    name: str
+
+
+@router.get("/me/departments", response_model=list[DepartmentName])
+def my_departments(user: User = Depends(get_current_user), session: Session = Depends(get_central_session)):
+    """The names of the departments one may work in, for labelling them. Same rule as the roles in /auth/me:
+    an active membership, a role in that department, and a department that is active and not archived."""
+    rows = session.execute(
+        select(Department.id, Department.name)
+        .join(DepartmentMembership, DepartmentMembership.department_id == Department.id)
+        .join(RoleAssignment, (RoleAssignment.department_id == Department.id) & (RoleAssignment.user_id == user.id))
+        .join(Role, (Role.id == RoleAssignment.role_id) & (Role.scope == "department"))
+        .where(DepartmentMembership.user_id == user.id, DepartmentMembership.status == "active",
+               Department.status == "active", Department.archived_at.is_(None))
+        .distinct().order_by(Department.name)
+    ).all()
+    return [DepartmentName(id=id, name=name) for id, name in rows]
+
+
 @router.post("/admin/departments/{department_id}/head", response_model=DepartmentView)
 def bind_head(department_id: str, body: HeadBinding, user: User = Depends(admin),
               session: Session = Depends(get_central_session)):

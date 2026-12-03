@@ -35,7 +35,7 @@ function DepartmentsPage() {
 
 export default function Admin() {
   return (
-    <Shell tone="app--admin" title="لوحة الأدمن" nav={NAV} allow={isAdmin} denied="لا تملك صلاحية الوصول إلى لوحة الأدمن">
+    <Shell tone="app--admin app--soft" title="لوحة الأدمن" nav={NAV} allow={isAdmin} denied="لا تملك صلاحية الوصول إلى لوحة الأدمن">
       {() => (
         <Routes>
           <Route index element={<Navigate to="/admin/departments" replace />} />

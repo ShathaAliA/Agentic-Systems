@@ -59,6 +59,10 @@ export interface StoredTurn {
 
 export const getMe = () => api<Me>('/auth/me')
 export const getUsage = () => api<Usage>('/me/usage')
+/** The names of the departments one may work in; empty if the server cannot say. */
+export const getMyDepartments = () =>
+  api<{ id: string; name: string }[]>('/me/departments').catch(() => [] as { id: string; name: string }[])
+
 export const getMyDepartmentName = () =>
   api<{ id: string; name: string }>('/me/department').catch(() => null)
 
@@ -73,6 +77,11 @@ export const createConversation = (departmentId: string, requestKey: string) =>
 
 export const listTurns = (conversationId: string) =>
   api<{ items: StoredTurn[] }>(`/api/conversations/${conversationId}/messages?limit=100`)
+
+/** A conversation's first question, used as its title in the list (null when it has none or it can't be shown). */
+export const firstQuestion = (conversationId: string) =>
+  api<{ items: StoredTurn[] }>(`/api/conversations/${conversationId}/messages?limit=1`)
+    .then(({ items }) => (items[0]?.content_status === 'available' ? items[0].question : null))
 
 /** The stored sequence of the turn that answered this request, reading the conversation page by page. */
 export async function findTurnSequence(conversationId: string, questionRequestId: string): Promise<number | null> {

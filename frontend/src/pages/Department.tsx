@@ -30,7 +30,7 @@ function Workspace({ me }: { me: Me }) {
 
 export default function Department() {
   return (
-    <Shell title="قسمي" nav={NAV} employeesOnly allow={(me) => Boolean(staffDepartment(me))} denied="هذه المساحة لرئيس القسم ونائبه">
+    <Shell tone="app--soft" title="قسمي" nav={NAV} employeesOnly allow={(me) => Boolean(staffDepartment(me))} denied="هذه المساحة لرئيس القسم ونائبه">
       {(me) => <Workspace me={me} />}
     </Shell>
   )

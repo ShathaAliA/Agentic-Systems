@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
+import { useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react'
 
 const MAX = 4000
 
@@ -17,9 +17,11 @@ interface Props {
   disabled: boolean
   blockedReason?: string
   onSend: (question: string) => void
+  /** A line under the field: what is left today, and where answers come from. */
+  note?: ReactNode
 }
 
-export default function Composer({ disabled, blockedReason, onSend }: Props) {
+export default function Composer({ disabled, blockedReason, onSend, note }: Props) {
   const [text, setText] = useState(takeDraft)
   const field = useRef<HTMLTextAreaElement>(null)
   const blocked = disabled || Boolean(blockedReason)
@@ -65,11 +67,11 @@ export default function Composer({ disabled, blockedReason, onSend }: Props) {
           }}
           onKeyDown={onKeyDown}
         />
-        <button className="composer__send" type="submit" disabled={blocked || !text.trim()}>
-          إرسال
+        <button className="composer__send" type="submit" disabled={blocked || !text.trim()} aria-label="إرسال">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6" /></svg>
         </button>
       </div>
-      <p className="composer__hint">Enter للإرسال · Shift + Enter لسطر جديد</p>
+      <p className="composer__hint">{note ?? 'Enter للإرسال · Shift + Enter لسطر جديد'}</p>
     </form>
   )
 }
