@@ -220,3 +220,42 @@ def test_real_http_routes_owner_only_validation_and_cache(context):
         assert client.get("/api/conversations?"+query,headers=headers["employee"]).status_code == 422
     assert client.get(f"/api/conversations/{identity}/messages?after=9223372036854775808",
                       headers=headers["employee"]).status_code == 422
+
+
+def test_rename_and_hide_add_label_rows_and_never_change_history(context):
+    service, central, _, _, runtime=context
+    identity=create(service)
+    request,cmd=result(service,central,identity)
+    service.append_completed(identity,request,cmd)
+    renamed=service.label(identity, title="  سياسة الإجازة  ")
+    assert renamed["title"] == "سياسة الإجازة" and renamed["hidden"] is False
+    hidden=service.label(identity, hidden=True)
+    assert hidden["title"] == "سياسة الإجازة" and hidden["hidden"] is True  # unsent fields keep their value
+    assert identity not in [c["conversation_id"] for c in service.list(100)["items"]]
+    assert service.get(identity)["hidden"] is True
+    assert service.messages(identity)["items"][0]["content_status"] == "available"  # turns are kept
+    assert service.label(identity, hidden=False, title=None)["title"] is None
+    assert identity in [c["conversation_id"] for c in service.list(100)["items"]]
+    other=ConversationService(store(runtime, user="admin"), central)
+    with pytest.raises(UsageError, match="not_found"): other.label(identity, hidden=True)
+    with pytest.raises(UsageError, match="invalid_conversation_label"): service.label(identity)
+    with pytest.raises(UsageError, match="invalid_conversation_label"): service.label(identity, title=" ")
+    with service.store.connection() as c:
+        assert c.scalar(text("SELECT count(*) FROM public.c06_conversation_labels WHERE conversation_id=:id"),
+                        {"id": identity}) == 3
+    for statement in ("UPDATE public.c06_conversation_labels SET hidden=false",
+                      "DELETE FROM public.c06_conversation_labels", "DELETE FROM public.c06_conversations"):
+        with pytest.raises(UsageError):
+            with service.store.connection() as c: c.execute(text(statement))
+
+
+def test_hidden_conversations_are_skipped_by_keyset_pages(context):
+    service, *_=context
+    ids=[create(service) for _ in range(3)]
+    service.label(ids[1], hidden=True)
+    first=service.list(1)
+    seen=[c["conversation_id"] for c in first["items"]]
+    after=first["next_cursor"]
+    while after:
+        page=service.list(1, after); seen += [c["conversation_id"] for c in page["items"]]; after=page["next_cursor"]
+    assert ids[1] not in seen and ids[0] in seen and ids[2] in seen

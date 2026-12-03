@@ -81,7 +81,7 @@ class PostgresResultStore:
                 if identity != [(self.database, "conversation_results", 1)]:
                     raise UsageError(503, "result_store_identity_invalid")
                 sealed = conn.execute(text("""
-                    SELECT (SELECT version_num FROM public.c06_store_version)='c06_0005'
+                    SELECT (SELECT version_num FROM public.c06_store_version)='c06_0006'
                       AND NOT has_any_column_privilege(current_user,'public.c06_result_sources','INSERT')
                       AND NOT has_schema_privilege(current_user,'public','CREATE')
                       AND NOT EXISTS (SELECT 1 FROM pg_catalog.pg_class t
@@ -89,7 +89,7 @@ class PostgresResultStore:
                         WHERE n.nspname='public' AND t.relname IN
                           ('c06_results','c06_result_sources','c06_conversations','c06_turns',
                            'c06_question_intents','c06_handoffs','c06_handoff_events','c06_handoff_messages',
-                           'c06_handoff_reads','c06_handoff_access_log')
+                           'c06_handoff_reads','c06_handoff_access_log','c06_conversation_labels')
                         AND pg_has_role(current_user,t.relowner,'MEMBER'))
                       AND EXISTS (SELECT 1 FROM pg_catalog.pg_proc p
                         JOIN pg_catalog.pg_namespace n ON n.oid=p.pronamespace

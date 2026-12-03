@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.auth.dependencies import get_current_user, get_central_session
-from app.conversation_store.conversations import ConversationService
+from app.conversation_store.conversations import UNSET, ConversationService
 from app.conversation_store.authorization import ConversationResultStoreFactory
 from app.usage.service import UsageError
 
@@ -23,6 +23,21 @@ class ConversationCreate(BaseModel):
     def scope(self):
         if len(set(self.department_ids)) != len(self.department_ids) or (self.mode == "department" and len(self.department_ids) != 1):
             raise ValueError("Invalid conversation scope")
+        return self
+
+
+class ConversationLabel(BaseModel):
+    """Only the fields sent change. title=null clears the title; hidden=true takes it off the list."""
+    model_config = ConfigDict(extra="forbid", strict=True)
+    title: Annotated[str, Field(min_length=1, max_length=120)] | None = None
+    hidden: bool | None = None
+
+    @model_validator(mode="after")
+    def something(self):
+        if not self.model_fields_set or ("hidden" in self.model_fields_set and self.hidden is None):
+            raise ValueError("Nothing to change")
+        if self.title is not None and not self.title.strip():
+            raise ValueError("Empty title")
         return self
 
 
@@ -56,6 +71,14 @@ def listing(limit: int = Query(20, ge=1, le=100), after: UUID | None = None, ser
 @router.get("/{conversation_id}")
 def get(conversation_id: UUID, service=Depends(conversation_service)):
     return perform(lambda: service.get(str(conversation_id)))
+
+
+@router.patch("/{conversation_id}")
+def relabel(conversation_id: UUID, body: ConversationLabel, service=Depends(conversation_service)):
+    sent = body.model_fields_set
+    return perform(lambda: service.label(str(conversation_id),
+                                         title=body.title if "title" in sent else UNSET,
+                                         hidden=body.hidden if "hidden" in sent else UNSET))
 
 
 @router.get("/{conversation_id}/messages")

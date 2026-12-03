@@ -1,7 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import {
-  ask, createConversation, findTurnSequence, firstQuestion, getMe, getMyDepartments, getUsage, listConversations, listTurns,
+  ask, createConversation, findTurnSequence, labelConversation, firstQuestion, getMe, getMyDepartments, getUsage, listConversations, listTurns,
   type Answer, type Conversation, type Me, type Usage,
 } from '../api/chat'
 import { createHandoff } from '../api/handoffs'
@@ -127,6 +127,18 @@ export default function Chat() {
     } finally {
       setLoadingThread(false)
     }
+  }
+
+  async function renameConversation(id: string, title: string) {
+    const updated = await labelConversation(id, { title: title.trim() || null })
+    setConversations((list) => list.map((c) => (c.conversation_id === id ? { ...c, title: updated.title } : c)))
+  }
+
+  async function hideConversation(id: string) {
+    await labelConversation(id, { hidden: true })
+    setConversations((list) => list.filter((c) => c.conversation_id !== id))
+    if (favourites.ids.includes(id)) favourites.toggle(id)
+    if (id === activeId) newConversation()
   }
 
   function newConversation() {
@@ -291,6 +303,8 @@ export default function Chat() {
         departmentId={departmentId}
         onDepartment={chooseDepartment}
         onToggleFavourite={favourites.toggle}
+        onRename={renameConversation}
+        onHide={hideConversation}
         activeId={activeId}
         open={menuOpen}
         usage={usage}

@@ -996,3 +996,48 @@ input[type='radio']:checked { background: #fff; box-shadow: inset 0 0 0 7px var(
 /* chat: the sign-in page's moving background shows around the window */
 #root .app.app--world { background: transparent; }
 #root .app.app--world > .gradient-bg { position: absolute; inset: 0; z-index: -1; }
+
+/* ================================================================ conversation list: search, row menu, rename */
+#root .side__search { display: flex; align-items: center; gap: 8px; height: 38px; margin: 10px 0 6px; padding-inline: 12px;
+  background: #fff; border-radius: 10px; box-shadow: 0 0 0 1px rgb(21 66 48 / 0.1); color: #8a9590; }
+#root .side__search:focus-within { box-shadow: 0 0 0 2px rgb(21 66 48 / 0.35); color: #154230; }
+.side__search svg { width: 16px; height: 16px; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+#root .side__search-input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: transparent; box-shadow: none;
+  padding: 0; font: inherit; font-size: 0.875rem; color: #2c3833; }
+.side__search-input::placeholder { color: #8a9590; }
+.side__search-input::-webkit-search-cancel-button { cursor: pointer; }
+
+.side__row { flex-wrap: wrap; }
+.side__more { display: contents; }
+#root .side__more-btn { flex: 0 0 30px; width: 30px; height: 32px; padding: 0; display: grid; place-items: center; border: 0; border-radius: 8px;
+  background: transparent; color: #8a9590; cursor: pointer; box-shadow: none; opacity: 0; transition: opacity 0.15s, color 0.15s, background-color 0.15s; }
+.side__row:is(:hover, :focus-within) .side__more-btn, #root .side__more-btn[aria-expanded='true'] { opacity: 1; }
+#root .side__more-btn:hover, #root .side__more-btn[aria-expanded='true'] { color: #154230; background: rgb(21 66 48 / 0.07); }
+.side__more-btn svg { width: 16px; height: 16px; fill: currentColor; }
+@media (hover: none) { #root .side__more-btn { opacity: 1; } }
+
+/* the menu opens in the list itself, under its row, so a scrolling list never clips it */
+.side__more-menu { flex: 1 0 100%; margin: 4px 0 6px; padding: 6px; background: #fff; border-radius: 12px;
+  box-shadow: 0 0 0 1px rgb(21 66 48 / 0.08), 0 12px 26px -16px rgb(46 74 64 / 0.5); animation: rise-in 0.18s var(--ease-snap) both; }
+#root .side__more-item { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 38px; padding: 0 10px; border: 0; border-radius: 8px;
+  background: transparent; box-shadow: none; color: #2c3833; font: inherit; font-size: 0.875rem; text-align: start; cursor: pointer; }
+#root .side__more-item:hover, #root .side__more-item:focus-visible { background: #eef5f1; color: #154230; outline: none; }
+#root .side__more-item--danger { color: var(--wine); }
+#root .side__more-item--danger:hover, #root .side__more-item--danger:focus-visible { background: #f8ecec; color: var(--wine); }
+.side__more-item svg { width: 16px; height: 16px; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.side__confirm { padding: 6px 6px 4px; }
+.side__confirm p { margin: 0 0 10px; font-size: 0.8125rem; line-height: 1.6; color: #4f5b56; }
+#root .side__confirm .side__confirm-error { color: var(--wine); margin-top: -4px; }
+.side__confirm-row { display: flex; gap: 8px; }
+#root .side__confirm-yes, #root .side__confirm-no { flex: 1; height: 34px; padding: 0 12px; border: 0; border-radius: 8px; font: inherit;
+  font-size: 0.8125rem; font-weight: 600; cursor: pointer; box-shadow: none; }
+#root .side__confirm-yes { background: var(--wine); color: #fff; }
+#root .side__confirm-yes:hover:not(:disabled) { background: #4a1316; }
+#root .side__confirm-no { background: #eef2f0; color: #2c3833; }
+#root .side__confirm-no:hover:not(:disabled) { background: #e3e9e6; }
+
+.side__rename { display: flex; flex-direction: column; gap: 4px; width: 100%; }
+#root .side__rename-input { width: 100%; height: 36px; padding: 0 10px; border: 0; border-radius: 10px; background: #fff; outline: 0;
+  box-shadow: 0 0 0 2px rgb(21 66 48 / 0.4); font: inherit; font-size: 14px; color: #154230; }
+.side__rename-error { font-size: 0.75rem; color: var(--wine); padding-inline: 4px; }
+@media (prefers-reduced-motion: reduce) { .side__more-menu { animation: none; } }

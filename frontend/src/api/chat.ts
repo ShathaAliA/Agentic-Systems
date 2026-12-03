@@ -18,6 +18,9 @@ export interface Conversation {
   mode: 'department' | 'orchestrator'
   department_ids: string[]
   created_at: string
+  /** The owner's own name for it; null until renamed. */
+  title?: string | null
+  hidden?: boolean
 }
 
 export type SourceLocation =
@@ -74,6 +77,10 @@ export const createConversation = (departmentId: string, requestKey: string) =>
     method: 'POST',
     body: JSON.stringify({ request_key: requestKey, mode: 'department', department_ids: [departmentId] }),
   })
+
+/** Rename (title=null clears it) or hide a conversation. Hiding takes it off the list; its history is kept. */
+export const labelConversation = (id: string, change: { title?: string | null; hidden?: boolean }) =>
+  api<Conversation>(`/api/conversations/${id}`, { method: 'PATCH', body: JSON.stringify(change) })
 
 export const listTurns = (conversationId: string) =>
   api<{ items: StoredTurn[] }>(`/api/conversations/${conversationId}/messages?limit=100`)

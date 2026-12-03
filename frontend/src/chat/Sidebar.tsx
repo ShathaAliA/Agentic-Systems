@@ -19,6 +19,10 @@ interface Props {
   open: boolean
   usage: Usage | null
   onToggleFavourite: (id: string) => void
+  /** Renames one's own conversation; an empty name goes back to its first question. */
+  onRename: (id: string, title: string) => Promise<void>
+  /** Takes a conversation off the list; the server keeps its history for audit. */
+  onHide: (id: string) => Promise<void>
   onSelect: (id: string) => void
   onClose: () => void
 }
@@ -76,13 +80,100 @@ function DepartmentPicker({ departments, value, onChange }: { departments: { id:
 
 const STAR = 'M12 3.8l2.5 5.1 5.6.8-4 3.9.9 5.6-5-2.6-5 2.6.9-5.6-4-3.9 5.6-.8z'
 
+/** A row's small menu: rename, or remove from the list (after a second, explicit confirmation). */
+function RowMenu({ title, onRename, onHide }: { title: string; onRename: () => void; onHide: () => Promise<void> }) {
+  const [open, setOpen] = useState(false)
+  const [confirm, setConfirm] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [failed, setFailed] = useState(false)
+  const root = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const onDown = (e: MouseEvent) => { if (root.current && !root.current.contains(e.target as Node)) close() }
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') close() }
+    document.addEventListener('mousedown', onDown)
+    document.addEventListener('keydown', onKey)
+    return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey) }
+  }, [open])
+  function close() { setOpen(false); setConfirm(false); setFailed(false) }
+  async function hide() {
+    setBusy(true); setFailed(false)
+    try { await onHide() } catch { setFailed(true); setBusy(false) }
+  }
+  return (
+    <div className="side__more" ref={root}>
+      <button type="button" className="side__more-btn" aria-haspopup="menu" aria-expanded={open} aria-label={`خيارات «${title}»`} onClick={() => (open ? close() : setOpen(true))}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="1.6" /><circle cx="12" cy="12" r="1.6" /><circle cx="18" cy="12" r="1.6" /></svg>
+      </button>
+      {open && (
+        <div className="side__more-menu" role="menu">
+          {!confirm ? (
+            <>
+              <button type="button" role="menuitem" className="side__more-item" onClick={() => { close(); onRename() }}>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4" /></svg>إعادة التسمية
+              </button>
+              <button type="button" role="menuitem" className="side__more-item side__more-item--danger" onClick={() => setConfirm(true)}>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12" /></svg>حذف من القائمة
+              </button>
+            </>
+          ) : (
+            <div className="side__confirm" role="alertdialog" aria-label="تأكيد الحذف">
+              <p>تُحذف من قائمتك، ويبقى سجلها محفوظًا للتدقيق.</p>
+              {failed && <p className="side__confirm-error" role="alert">تعذّر الحذف. حاول مرة أخرى.</p>}
+              <div className="side__confirm-row">
+                <button type="button" className="side__confirm-yes" disabled={busy} onClick={() => void hide()}>{busy ? 'جارٍ الحذف…' : 'حذف'}</button>
+                <button type="button" className="side__confirm-no" disabled={busy} onClick={close}>إلغاء</button>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
+
+/** The name field that replaces a row while it is being renamed: Enter saves, Escape cancels. */
+function RenameField({ initial, onSave, onCancel }: { initial: string; onSave: (title: string) => Promise<void>; onCancel: () => void }) {
+  const [value, setValue] = useState(initial)
+  const [busy, setBusy] = useState(false)
+  const [failed, setFailed] = useState(false)
+  async function save() {
+    if (busy) return
+    if (value.trim() === initial.trim()) { onCancel(); return }
+    setBusy(true); setFailed(false)
+    try { await onSave(value) } catch { setFailed(true); setBusy(false) }
+  }
+  return (
+    <form className="side__rename" onSubmit={(e) => { e.preventDefault(); void save() }}>
+      <input
+        className="side__rename-input"
+        aria-label="اسم المحادثة"
+        maxLength={120}
+        value={value}
+        disabled={busy}
+        autoFocus
+        onFocus={(e) => e.currentTarget.select()}
+        onChange={(e) => setValue(e.target.value)}
+        onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); onCancel() } }}
+        onBlur={() => void save()}
+      />
+      {failed && <span className="side__rename-error" role="alert">تعذّر الحفظ</span>}
+    </form>
+  )
+}
+
 export default function Sidebar({
-  conversations, titles, favourites, departments, departmentId, onDepartment, activeId, open, usage, onToggleFavourite, onSelect, onClose,
+  conversations, titles, favourites, departments, departmentId, onDepartment, activeId, open, usage, onToggleFavourite, onRename, onHide, onSelect, onClose,
 }: Props) {
   const [tab, setTab] = useState<Tab>('all')
+  const [query, setQuery] = useState('')
+  const [renaming, setRenaming] = useState<string | null>(null)
+  const nameOf = (c: Conversation) => c.title || titles[c.conversation_id] || fmtWhen(c.created_at)
   // The API lists oldest first; people expect the newest on top.
   const all = [...conversations].reverse()
-  const items = tab === 'all' ? all : all.filter((c) => favourites.includes(c.conversation_id))
+  const inTab = tab === 'all' ? all : all.filter((c) => favourites.includes(c.conversation_id))
+  const needle = query.trim().toLowerCase()
+  const items = needle ? inTab.filter((c) => nameOf(c).toLowerCase().includes(needle)) : inTab
   const tabs: { id: Tab; label: string }[] = [{ id: 'all', label: 'الكل' }, { id: 'fav', label: 'المفضلة' }]
 
   return (
@@ -114,17 +205,31 @@ export default function Sidebar({
             </button>
           ))}
         </div>
+        <label className="side__search">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4 4" /></svg>
+          <span className="visually-hidden">ابحث في محادثاتك</span>
+          <input type="search" className="side__search-input" placeholder="ابحث في محادثاتك" value={query} onChange={(e) => setQuery(e.target.value)} />
+        </label>
         <div id="side-panel" role="tabpanel" aria-labelledby={`side-tab-${tab}`} className="side__panel">
           {items.length === 0 ? (
             <p className="side__empty">
-              {tab === 'all' ? 'لا توجد محادثات بعد.' : 'لا محادثات مفضلة بعد. علّم محادثة بالنجمة، أو قيّم إجابة بأنها مفيدة.'}
+              {needle ? `لا توجد محادثة باسم «${query.trim()}».`
+                : tab === 'all' ? 'لا توجد محادثات بعد.' : 'لا محادثات مفضلة بعد. علّم محادثة بالنجمة، أو قيّم إجابة بأنها مفيدة.'}
             </p>
           ) : (
             <ul className="side__list">
               {items.map((c) => {
                 const id = c.conversation_id
-                const title = titles[id] || fmtWhen(c.created_at)
+                const title = nameOf(c)
                 const starred = favourites.includes(id)
+                if (renaming === id) {
+                  return (
+                    <li key={id} className="side__row side__row--editing">
+                      <RenameField initial={title} onCancel={() => setRenaming(null)}
+                        onSave={async (next) => { await onRename(id, next); setRenaming(null) }} />
+                    </li>
+                  )
+                }
                 return (
                   <li key={id} className="side__row">
                     <button
@@ -145,6 +250,7 @@ export default function Sidebar({
                     >
                       <svg viewBox="0 0 24 24" aria-hidden="true"><path d={STAR} /></svg>
                     </button>
+                    <RowMenu title={title} onRename={() => setRenaming(id)} onHide={() => onHide(id)} />
                   </li>
                 )
               })}
