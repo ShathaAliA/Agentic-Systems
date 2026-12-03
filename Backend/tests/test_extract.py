@@ -10,7 +10,8 @@ from app.documents.file_processor import process_file
 POC_DIR = BACKEND.parent / "poc" / "phase1" / "documents"
 
 EXPECTED = {
-    "D1-v1.pdf": {"status": "accepted", "min_len": 100},
+    # Broken glyph map: read by OCR (89 clean characters; the old text layer was padded with spaces).
+    "D1-v1.pdf": {"status": "accepted", "min_len": 80},
     "D1-v2.pdf": {"status": "accepted", "min_len": 100},
     "D2.pdf": {"status": "accepted", "min_len": 50},   # scanned (OCR)
     "D3.xlsx": {"status": "accepted", "min_len": 30},
