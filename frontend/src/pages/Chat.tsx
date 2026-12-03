@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import {
   ask, createConversation, findTurnSequence, firstQuestion, getMe, getMyDepartments, getUsage, listConversations, listTurns,
@@ -8,6 +8,9 @@ import { createHandoff } from '../api/handoffs'
 import { current } from '../auth/session'
 import { isAdmin } from '../ui/labels'
 import Rail from '../ui/Rail'
+
+// the same moving silk as the sign-in page, behind the chat window
+const GradientBackground = lazy(() => import('../components/GradientBackground'))
 import Composer from '../chat/Composer'
 import { askErrorMessage, fmtNumber } from '../chat/format'
 import { useFavourites } from '../chat/local'
@@ -229,7 +232,8 @@ export default function Chat() {
   )
 
   return (
-    <div className="app">
+    <div className="app app--world app--world-dark world-bg">
+      <Suspense fallback={null}><GradientBackground tone="dark" /></Suspense>
       <div className={`app__window app__window--chat${panelOpen ? '' : ' app__window--nopanel'}`}>
       <Rail me={me} onNew={newConversation} />
       {menuOpen && <button type="button" className="scrim" aria-label="إغلاق القائمة" onClick={() => setMenuOpen(false)} />}

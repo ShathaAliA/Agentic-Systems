@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useState, type ReactNode } from 'react'
+import { Fragment, lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
 import { Link, NavLink, Navigate } from 'react-router-dom'
 import { getMe, type Me } from '../api/chat'
 import { current } from '../auth/session'
@@ -6,6 +6,9 @@ import '../pages/Admin.css'
 import { Icon, type IconName } from './icons'
 import { isAdmin } from './labels'
 import Rail from './Rail'
+
+// the sign-in page's moving silk, behind every signed-in screen
+const GradientBackground = lazy(() => import('../components/GradientBackground'))
 
 interface Props {
   title: string
@@ -46,7 +49,8 @@ export default function Shell({ title, nav, allow, denied, employeesOnly, childr
   }
 
   return (
-    <div className={tone ? `app ${tone}` : 'app'}>
+    <div className={`app app--world app--world-dark world-bg${tone ? ` ${tone}` : ''}`}>
+      <Suspense fallback={null}><GradientBackground tone="dark" /></Suspense>
       <div className="app__window">
         <Rail me={me} />
         <aside className="subnav">

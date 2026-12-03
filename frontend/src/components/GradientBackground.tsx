@@ -94,9 +94,11 @@ const PALETTES: Record<'dark' | 'light', Palette> = {
 
 const STILL_AT = 6 // seconds into the motion that the reduced-motion frame shows
 
-export default function GradientBackground() {
+/** `tone` fixes the palette regardless of the page's theme (the chat takes the landing's dark emerald). */
+export default function GradientBackground({ tone }: { tone?: 'dark' | 'light' } = {}) {
   const canvas = useRef<HTMLCanvasElement>(null)
-  const theme = useTheme()
+  const pageTheme = useTheme()
+  const theme = tone ?? pageTheme
 
   useEffect(() => {
     const el = canvas.current

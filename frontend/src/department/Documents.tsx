@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { listDocuments, uploadDocument } from '../api/department'
 import { fmtNumber, fmtWhen } from '../chat/format'
 import { useAction, useLoad } from '../ui/hooks'
-import { Badge, Panel, Result, Status, Table } from '../ui/kit'
+import { Badge, Panel, Result, Status, Table, FilePicker } from '../ui/kit'
 import { DOC_STATUS } from '../ui/labels'
 
 export default function Documents({ departmentId }: { departmentId: string }) {
@@ -27,7 +27,7 @@ export default function Documents({ departmentId }: { departmentId: string }) {
     <Panel title="مستندات القسم">
       <form className="ad-card" onSubmit={submit}>
         <label className="ad-field">ملف جديد (حتى ٢٠ ميجابايت)
-          <input className="ad-input" type="file" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+          <FilePicker file={file} onChange={setFile} />
         </label>
         <Result error={tooBig ? 'حجم الملف يتجاوز ٢٠ ميجابايت.' : upload.error} />
         <div className="ad-actions">
