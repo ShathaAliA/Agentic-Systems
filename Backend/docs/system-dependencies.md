@@ -13,6 +13,10 @@
   page is read with OCR at 300 dpi instead. Each extracted page records its
   `extraction_method`: `text`, `ocr` (scanned), `text+ocr` (text plus images) or
   `ocr_fallback`. The reviewer's correction step before publishing stays in place.
+  OCR completeness depends on the Tesseract build and Arabic model: the project image
+  reads the sample PDFs D1-v1 and D6 completely, while Ubuntu 24.04's packages (used
+  by the CI host) drop their footer line and misread a word. Use the image's
+  Tesseract for real documents.
 
 pgvector is an untrusted extension. A separate DBA/bootstrap identity must install
 it in each NEW tenant database before owner-scoped migrations; never grant the API

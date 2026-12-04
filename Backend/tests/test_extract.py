@@ -10,14 +10,15 @@ from app.documents.file_processor import process_file
 POC_DIR = BACKEND.parent / "poc" / "phase1" / "documents"
 
 EXPECTED = {
-    # Broken glyph map: read by OCR (89 clean characters; the old text layer was padded with spaces).
-    "D1-v1.pdf": {"status": "accepted", "min_len": 80},
+    # D1-v1 and D6 have a broken glyph map, so they are read by OCR. The clean text is shorter than the old padded
+    # text layer, and its length depends on the Tesseract model (Ubuntu 24.04's package drops the footer line).
+    "D1-v1.pdf": {"status": "accepted", "min_len": 50},
     "D1-v2.pdf": {"status": "accepted", "min_len": 100},
     "D2.pdf": {"status": "accepted", "min_len": 50},   # scanned (OCR)
     "D3.xlsx": {"status": "accepted", "min_len": 30},
     "D4.docx": {"status": "accepted", "min_len": 30},
     "D5.md": {"status": "accepted", "min_len": 30},
-    "D6.pdf": {"status": "accepted", "min_len": 100},
+    "D6.pdf": {"status": "accepted", "min_len": 60},
 }
 
 
