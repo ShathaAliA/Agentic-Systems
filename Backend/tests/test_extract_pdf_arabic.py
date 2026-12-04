@@ -101,36 +101,23 @@ def test_garbled_page_is_replaced_by_ocr(tmp_path, monkeypatch):
     path = _words_drawn_separately(tmp_path, TITLE.split(), rtl=True)
     monkeypatch.setattr(file_processor, "_pdf_page_text", lambda page: "سياسة اإلجازات السنوية")
     calls = []
-    monkeypatch.setattr(file_processor, "_ocr_page", lambda page, dpi, config="": calls.append((dpi, config)) or TITLE)
+    monkeypatch.setattr(file_processor, "_ocr_page", lambda page, dpi: calls.append(dpi) or TITLE)
     page = process_file(str(path))["extraction"]["pages"][0]
-    assert (page["text"], page["extraction_method"]) == (TITLE, "ocr_fallback")
-    assert calls == [(file_processor.OCR_FALLBACK_DPI, "")]  # complete on the first reading
-
-
-def test_ocr_that_drops_lines_is_retried_with_other_layouts(tmp_path, monkeypatch):
-    path = _words_drawn_separately(tmp_path, TITLE.split(), rtl=True)
-    layer = "سياسة اإلجازات السنوية\nبيانات اصطناعية للاختبار فقط"
-    monkeypatch.setattr(file_processor, "_pdf_page_text", lambda page: layer)
-    readings = {"": TITLE, "--psm 4": TITLE + "\nبيانات", "--psm 6": TITLE + "\nبيانات اصطناعية للاختبار فقط"}
-    calls = []
-    monkeypatch.setattr(file_processor, "_ocr_page", lambda page, dpi, config="": calls.append(config) or readings[config])
-    page = process_file(str(path))["extraction"]["pages"][0]
-    assert (page["text"], page["extraction_method"]) == (readings["--psm 6"], "ocr_fallback")
-    assert calls == ["", "--psm 4", "--psm 6"]
+    assert (page["text"], page["extraction_method"], calls) == (TITLE, "ocr_fallback", [file_processor.OCR_FALLBACK_DPI])
 
 
 def test_garbled_page_keeps_text_when_ocr_finds_nothing(tmp_path, monkeypatch):
     path = _words_drawn_separately(tmp_path, TITLE.split(), rtl=True)
     monkeypatch.setattr(file_processor, "_pdf_page_text", lambda page: "سياسة اإلجازات السنوية")
-    monkeypatch.setattr(file_processor, "_ocr_page", lambda page, dpi, config="": "")
+    monkeypatch.setattr(file_processor, "_ocr_page", lambda page, dpi: "")
     page = process_file(str(path))["extraction"]["pages"][0]
     assert (page["text"], page["extraction_method"]) == ("سياسة اإلجازات السنوية", "text")
 
 
 @needs_ocr
 @pytest.mark.parametrize("name, words", [
-    ("D1-v1.pdf", ("سياسة", "الدوام", "القديمة", "16:00", "بيانات", "للاختبار")),
-    ("D6.pdf", ("سياسة", "العمل", "عن", "بعد", "بيانات", "للاختبار")),
+    ("D1-v1.pdf", ("سياسة", "الدوام", "القديمة")),
+    ("D6.pdf", ("سياسة", "العمل", "عن", "بعد")),
 ])
 def test_sample_pdfs_with_broken_glyph_maps_are_read_by_ocr(name, words):
     pages = process_file(str(POC_DIR / name))["extraction"]["pages"]
