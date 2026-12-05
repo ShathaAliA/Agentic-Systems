@@ -1,0 +1,32 @@
+.an { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+.an-finding { margin: 0; }
+
+/* four figures, each on its own pane: label, value, then the change against the stretch before */
+.an-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.an-stat { display: flex; flex-direction: column; gap: 8px; padding: 18px 20px; min-width: 0; }
+.an-stat__label { font-size: 13px; font-weight: 500; color: var(--pearl-dim); }
+.an-stat__value { font-size: 28px; font-weight: 600; line-height: 1.2; color: var(--pearl); font-variant-numeric: tabular-nums; }
+.an-stat__foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 22px; }
+.an-stat__note { font-size: 12px; color: var(--pearl-mute); }
+
+.an-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; align-items: stretch; }
+.an-row--wide { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+.an .ad-block { min-width: 0; margin-top: 0; }
+
+.an-budget { display: flex; flex-direction: column; gap: 16px; }
+.an-kv { margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 16px; }
+.an-kv div { display: flex; flex-direction: column; gap: 2px; }
+.an-kv dt { font-size: 12px; color: var(--pearl-mute); }
+.an-kv dd { margin: 0; font-size: 15px; font-weight: 600; color: var(--pearl); font-variant-numeric: tabular-nums; }
+.an-budget__over { margin: 0; font-size: 14px; font-weight: 600; color: var(--wine-text, #5d1e21); }
+
+/* the period switch: a quiet capsule whose chosen option is the white one */
+.an-range { display: inline-flex; gap: 2px; padding: 4px; background: var(--glass-sheen), var(--nav-shade, rgb(5 66 51 / 0.9)); border-radius: 999px; box-shadow: var(--glass-rim); }
+.an-range__btn { min-height: 32px; padding: 0 14px; background: transparent; color: var(--nav-ink, #fff); border: 0; border-radius: 999px; font: 500 14px var(--font-ui); cursor: pointer; transition: background-color 0.2s, color 0.2s; }
+.an-range__btn[aria-pressed='true'] { background: var(--nav-on, #fff); color: var(--nav-on-ink, #07382b); box-shadow: var(--nav-lift, none); }
+.an-range__btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+@media (max-width: 1100px) {
+  .an-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .an-row, .an-row--wide { grid-template-columns: minmax(0, 1fr); }
+}

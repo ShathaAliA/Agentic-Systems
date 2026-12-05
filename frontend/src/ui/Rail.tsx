@@ -2,12 +2,12 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
 import type { Me } from '../api/chat'
 import { logout } from '../auth/session'
-import { DEPARTMENTS } from '../landing/departments'
 import { Icon, Mark, type IconName } from './icons'
 import { isAdmin, staffDepartment } from './labels'
 
-/** The company's departments, opened from the rail; closes on an outside click or Escape. */
-function DepartmentsMenu() {
+/** The person's initial at the foot of the rail; it opens their name, their account and sign-out. */
+function AccountMenu({ me, admin }: { me: Me | null; admin: boolean }) {
+  const navigate = useNavigate()
   const [open, setOpen] = useState(false)
   const root = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -18,16 +18,36 @@ function DepartmentsMenu() {
     document.addEventListener('keydown', onKey)
     return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey) }
   }, [open])
+  const name = me?.name ?? ''
   return (
-    <div className="rail__menu" ref={root}>
-      <button type="button" className={`rail__item${open ? ' active' : ''}`} aria-label="الأقسام" title="الأقسام" aria-expanded={open} aria-controls="rail-departments" onClick={() => setOpen((v) => !v)}>
-        <Icon name="building" />
+    <div className="rail__menu rail__menu--end" ref={root}>
+      <button
+        type="button"
+        className="rail__avatar"
+        aria-label={name ? `حسابي: ${name}` : 'حسابي'}
+        aria-expanded={open}
+        aria-controls="rail-account"
+        onClick={() => setOpen((v) => !v)}
+      >
+        {name.trim().charAt(0) || '؟'}
       </button>
       {open && (
-        <div id="rail-departments" className="rail__pop" role="region" aria-label="أقسام الشركة">
-          <h2 className="rail__pop-title">أقسام الشركة</h2>
+        <div id="rail-account" className="rail__pop rail__pop--up" role="region" aria-label="حسابي">
+          <p className="rail__pop-title">{name}</p>
           <ul className="rail__pop-list">
-            {DEPARTMENTS.map((d) => <li key={d.id}>{d.name}</li>)}
+            {!admin && <li><Link className="rail__pop-link" to="/account" onClick={() => setOpen(false)}>حسابي</Link></li>}
+            <li>
+              <button
+                type="button"
+                className="rail__pop-link"
+                onClick={async () => {
+                  await logout()
+                  navigate('/login', { replace: true })
+                }}
+              >
+                خروج
+              </button>
+            </li>
           </ul>
         </div>
       )}
@@ -35,9 +55,8 @@ function DepartmentsMenu() {
   )
 }
 
-/** The black icon rail: the areas this person may open, then theme and sign-out. */
-export default function Rail({ me }: { me: Me | null }) {
-  const navigate = useNavigate()
+/** The icon rail: the areas this person may open, then their account. On the chat it starts with a new conversation. */
+export default function Rail({ me, onNew }: { me: Me | null; onNew?: () => void }) {
   // The administrator manages the platform and does not use it: no chat, questions or personal pages.
   const admin = Boolean(me && isAdmin(me))
   const areas: { to: string; label: string; icon: IconName }[] = admin
@@ -49,10 +68,16 @@ export default function Rail({ me }: { me: Me | null }) {
       ]
   return (
     <div className="rail">
-      <Link className="rail__logo" to="/" aria-label="الصفحة الرئيسية"><Mark /></Link>
+      {onNew ? (
+        <button type="button" className="rail__new" aria-label="محادثة جديدة" title="محادثة جديدة" onClick={onNew}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+        </button>
+      ) : (
+        <Link className="rail__logo" to="/" aria-label="الصفحة الرئيسية"><Mark /></Link>
+      )}
       <nav className="rail__nav" aria-label="أقسام المنصة">
-        <Link className="rail__item" to="/" aria-label="الصفحة الرئيسية" title="الصفحة الرئيسية"><Icon name="home" /></Link>
-        <DepartmentsMenu />
+        {/* the administrator manages the platform from its boards only: no home shortcut */}
+        {!admin && <Link className="rail__item" to="/" aria-label="الصفحة الرئيسية" title="الصفحة الرئيسية"><Icon name="home" /></Link>}
         {areas.map((a) => (
           <NavLink key={a.to} to={a.to} className="rail__item" aria-label={a.label} title={a.label}>
             <Icon name={a.icon} />
@@ -60,18 +85,7 @@ export default function Rail({ me }: { me: Me | null }) {
         ))}
       </nav>
       <div className="rail__end">
-        <button
-          type="button"
-          className="rail__item"
-          aria-label="خروج"
-          title="خروج"
-          onClick={async () => {
-            await logout()
-            navigate('/login', { replace: true })
-          }}
-        >
-          <Icon name="logout" />
-        </button>
+        <AccountMenu me={me} admin={admin} />
       </div>
     </div>
   )

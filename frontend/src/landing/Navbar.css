@@ -203,3 +203,5 @@
 .nb__mobile-h { padding: 10px 14px 4px; color: var(--pearl-mute); font-size: 0.8125rem; font-weight: 500; }
 .nb__mobile-dept { padding: 10px 14px; color: var(--pearl-dim); text-decoration: none; border-radius: 12px; font-size: 1.0625rem; }
 .nb__mobile-dept:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+
+.nb__profile { text-decoration: none; }

@@ -17,9 +17,10 @@ interface Props {
   departmentName: string
   onRetry: (key: string) => void
   onHandoff: (data: AnswerData, summary: string) => Promise<void>
+  onLike?: (conversationId: string) => void
 }
 
-export default function Thread({ turns, loading, departmentName, onRetry, onHandoff }: Props) {
+export default function Thread({ turns, loading, departmentName, onRetry, onHandoff, onLike }: Props) {
   const end = useRef<HTMLDivElement>(null)
   useEffect(() => {
     end.current?.scrollIntoView({ block: 'end', behavior: 'smooth' })
@@ -42,7 +43,7 @@ export default function Thread({ turns, loading, departmentName, onRetry, onHand
         <section key={t.key} className="turn">
           <p className="bubble">{t.question}</p>
           {t.state === 'pending' && <p className="pending" role="status">جارٍ البحث في مستندات القسم…</p>}
-          {t.state === 'done' && t.response && <Answer data={t.response} question={t.question} departmentName={departmentName} onHandoff={onHandoff} />}
+          {t.state === 'done' && t.response && <Answer data={t.response} question={t.question} departmentName={departmentName} onHandoff={onHandoff} onLike={onLike} />}
           {t.state === 'unavailable' && <p className="turn__note">{t.note}</p>}
           {t.state === 'error' && (
             <div className="turn__error" role="alert">

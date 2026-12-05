@@ -42,7 +42,7 @@
 .faq__item[open] { background: var(--face-well); box-shadow: var(--shadow-well); }
 .faq__item summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 16px; min-height: 60px; padding: 14px 22px; font-weight: 600; font-size: 1.0625rem; border-radius: 16px; }
 .faq__item summary::-webkit-details-marker { display: none; }
-.faq__item summary::after { content: '+'; font-size: 1.5rem; line-height: 1; color: var(--champagne); transition: transform 0.3s var(--ease-out); }
+.faq__item summary::after { content: '+'; font-size: 1.5rem; line-height: 1; color: var(--wine-text); transition: transform 0.3s var(--ease-out); }
 .faq__item[open] summary::after { transform: rotate(45deg); }
 .faq__item summary:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .faq__item p { padding: 0 22px 20px; color: var(--pearl-dim); line-height: 1.9; max-width: 62ch; }
@@ -82,3 +82,6 @@
 .foot__bar a { color: var(--pearl-dim); text-decoration: none; }
 @media (max-width: 860px) { .foot__grid { grid-template-columns: 1fr 1fr; } .foot__brand { grid-column: 1 / -1; } }
 @media (max-width: 480px) { .foot__grid { grid-template-columns: 1fr; } }
+
+/* one plate left in the offer section: a single centred column rather than half a row */
+.bento { grid-template-columns: minmax(0, 820px); justify-content: center; }

@@ -6,7 +6,7 @@ import {
 } from '../api/department'
 import { fmtNumber } from '../chat/format'
 import { useAction, useLoad } from '../ui/hooks'
-import { Badge, Block, Confirm, Panel, Result, Status, Table } from '../ui/kit'
+import { Badge, Block, Confirm, Panel, Result, Status, Table, FilePicker } from '../ui/kit'
 import { DOC_STATUS, shortId } from '../ui/labels'
 
 export default function DocumentDetail({ departmentId, departmentName }: { departmentId: string; departmentName: string }) {
@@ -130,7 +130,7 @@ export default function DocumentDetail({ departmentId, departmentName }: { depar
           </form>
           <form className="ad-row" onSubmit={submit(() => replaceDocument(departmentId, id, version, file!), 'استُبدل الملف، والإصدار الجديد بانتظار المراجعة.')}>
             <label className="ad-field">استبدال الملف
-              <input className="ad-input" type="file" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+              <FilePicker file={file} onChange={setFile} />
             </label>
             <button type="submit" className="ad-btn ad-btn--ghost" disabled={action.busy || !file}>استبدال</button>
           </form>

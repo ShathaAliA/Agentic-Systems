@@ -63,6 +63,7 @@ export const saveUsagePolicy = (policy: Omit<UsagePolicy, 'version'>, expectedVe
 export const usagePolicyHistory = () => api<PolicyEvent[]>('/admin/usage/policy/history?limit=100')
 export const ledger = (userId: string) =>
   api<LedgerEntry[]>(`/admin/usage/ledger?limit=100${userId ? `&user_id=${userId}` : ''}`)
+export const ledgerPage = (offset: number) => api<LedgerEntry[]>(`/admin/usage/ledger?limit=100&offset=${offset}`)
 export const unresolved = () => api<UsageRequestRow[]>('/admin/usage/unresolved?limit=100')
 
 export interface HandoffPolicy { open_cap: number; version: number; default: boolean }

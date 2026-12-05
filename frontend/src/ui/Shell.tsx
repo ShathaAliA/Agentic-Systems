@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useState, type ReactNode } from 'react'
+import { Fragment, lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
 import { Link, NavLink, Navigate } from 'react-router-dom'
 import { getMe, type Me } from '../api/chat'
 import { current } from '../auth/session'
@@ -6,6 +6,9 @@ import '../pages/Admin.css'
 import { Icon, type IconName } from './icons'
 import { isAdmin } from './labels'
 import Rail from './Rail'
+
+// the sign-in page's moving silk, behind every signed-in screen
+const GradientBackground = lazy(() => import('../components/GradientBackground'))
 
 interface Props {
   title: string
@@ -17,10 +20,12 @@ interface Props {
   /** Employee areas: the administrator is taken to the admin boards instead. */
   employeesOnly?: boolean
   children: (me: Me) => ReactNode
+  /** An extra class on the frame, for an area with its own ground (the admin's). */
+  tone?: string
 }
 
 /** The frame shared by the signed-in management screens: icon rail, section list, content panel. */
-export default function Shell({ title, nav, allow, denied, employeesOnly, children }: Props) {
+export default function Shell({ title, nav, allow, denied, employeesOnly, children, tone }: Props) {
   const signedIn = Boolean(current())
   const [me, setMe] = useState<Me | null>(null)
   const [failed, setFailed] = useState(false)
@@ -44,7 +49,8 @@ export default function Shell({ title, nav, allow, denied, employeesOnly, childr
   }
 
   return (
-    <div className="app">
+    <div className={`app app--world app--world-dark world-bg${tone ? ` ${tone}` : ''}`}>
+      <Suspense fallback={null}><GradientBackground tone="dark" /></Suspense>
       <div className="app__window">
         <Rail me={me} />
         <aside className="subnav">

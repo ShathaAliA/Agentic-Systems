@@ -294,3 +294,15 @@ def test_explicit_development_seed_is_idempotent_and_reconcilable(monkeypatch):
         s.commit()
         assert s.scalar(select(CreationGrant.head_user_id).where(CreationGrant.department_id == hr.id)) == head.id
     engine.dispose()
+
+
+def test_my_departments_names_only_the_departments_one_may_work_in(departments):
+    client, engine, headers = departments
+    result = client.get("/me/departments", headers=headers["employee"])
+    assert result.status_code == 200
+    assert result.json() == [{"id": "hr", "name": "HR"}]
+    assert result.headers["cache-control"] == "no-store"
+    assert client.get("/me/departments", headers=headers["outsider"]).json() == []
+    assert client.get("/me/departments").status_code == 401
+    client.post("/admin/departments/hr/archive", headers=headers["admin"])
+    assert client.get("/me/departments", headers=headers["employee"]).json() == []

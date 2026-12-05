@@ -95,7 +95,7 @@
 }
 .ad-badge--active { color: var(--pearl); }
 .ad-badge--inactive, .ad-badge--archived { color: var(--pearl-mute); border-style: dashed; }
-.ad-badge--failed { background: var(--accent-tint); color: var(--on-accent); border-color: var(--accent-edge); }
+.ad-badge--failed { background: var(--wine-chip); color: var(--wine-chip-ink); border-color: var(--wine-line); }
 
 /* controls */
 .ad-btn {

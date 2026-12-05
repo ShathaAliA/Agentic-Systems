@@ -1,6 +1,5 @@
-// Sets the theme before the page paints, so there is no flash. Only the landing page honours the saved choice;
-// every other page is light. Kept as a file (not inline) so the page's content-security policy can stay strict.
+// Sets the theme before the page paints, so there is no flash. The app pages are light; the landing page keeps
+// the dark look. Kept as a file (not inline) so the page's content-security policy can stay strict.
 try {
-  var app = /^\/(login|app|admin|department|account)(\/|$)/.test(location.pathname)
-  if (app || localStorage.getItem('ai-platform.theme') === 'light') document.documentElement.dataset.theme = 'light'
-} catch (e) { /* storage blocked: the default theme stays */ }
+  if (/^\/(login|app|admin|department|account)(\/|$)/.test(location.pathname)) document.documentElement.dataset.theme = 'light'
+} catch (e) { /* the default theme stays */ }

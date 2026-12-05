@@ -72,3 +72,20 @@ export function Confirm({ open, title, confirm, busy, error, danger, onConfirm, 
     </Modal>
   )
 }
+
+/**
+ * A file field in Arabic: the browser's own picker writes its labels in the browser's language, so the real input is
+ * hidden and a button and the chosen name stand in for it. Place it inside the field's <label>, which opens the picker.
+ */
+export function FilePicker({ file, onChange }: { file: File | null; onChange: (file: File | null) => void }) {
+  return (
+    <span className="file">
+      <input className="file__input visually-hidden" type="file" onChange={(e) => onChange(e.target.files?.[0] ?? null)} />
+      <span className="file__btn" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M5 20h14" /></svg>
+        اختر ملفًا
+      </span>
+      <span className={`file__name${file ? '' : ' file__name--empty'}`}>{file ? file.name : 'لم يُختر ملف'}</span>
+    </span>
+  )
+}

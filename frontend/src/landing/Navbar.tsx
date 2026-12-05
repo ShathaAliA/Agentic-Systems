@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import ThemeToggle from '../components/ThemeToggle'
+import { Link } from 'react-router-dom'
+import { Icon } from '../ui/icons'
+import '../components/ThemeToggle.css' // the round icon button style the profile link shares
 import { DEPARTMENTS } from './departments'
 import './Navbar.css'
 
@@ -81,7 +83,10 @@ export default function Navbar() {
         </nav>
 
         <div className="nb__end">
-          <ThemeToggle />
+          {/* the way back into the app: the chat when signed in, the sign-in page first when not */}
+          <Link className="theme-toggle nb__profile" to="/app" aria-label="الملف الشخصي والمحادثة" title="الملف الشخصي">
+            <Icon name="account" />
+          </Link>
           <button
             type="button"
             className="nb__burger"

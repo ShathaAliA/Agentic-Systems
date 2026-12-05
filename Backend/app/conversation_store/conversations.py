@@ -13,6 +13,14 @@ from app.usage.service import UsageError
 from app.conversation_store.postgres import canonical
 
 
+UNSET = object()  # a label field the caller did not send: keeps its current value
+
+# A conversation with its newest label (title, hidden); a conversation never labelled is untitled and shown.
+LABELLED = """SELECT c.*, l.title, COALESCE(l.hidden,false) AS hidden FROM public.c06_conversations c
+    LEFT JOIN LATERAL (SELECT title, hidden FROM public.c06_conversation_labels
+        WHERE conversation_id=c.id AND owner_id=c.owner_id ORDER BY created_at DESC, id DESC LIMIT 1) l ON true"""
+
+
 class ConversationService:
     def __init__(self, store, central_engine):
         self.store, self.central = store, central_engine
@@ -32,7 +40,35 @@ class ConversationService:
     @staticmethod
     def metadata(row):
         return dict(conversation_id=str(row["id"]), mode=row["mode"],
-                    department_ids=row["departments"], created_at=row["created_at"])
+                    department_ids=row["departments"], created_at=row["created_at"],
+                    title=row.get("title"), hidden=bool(row.get("hidden", False)))
+
+    def labelled(self, c, identity):
+        row = c.execute(text(LABELLED + " WHERE c.id=:id AND c.owner_id=:owner"),
+                        dict(id=identity, owner=self.store.user_id)).mappings().one_or_none()
+        if row is None: raise UsageError(404, "conversation_not_found")
+        return row
+
+    def label(self, identity, title=UNSET, hidden=UNSET):
+        """Rename and/or hide one's own conversation by inserting a new label row; history is never changed.
+        Hiding takes it off the list only: its turns, results and handoffs are kept."""
+        self.require_active()
+        if title is UNSET and hidden is UNSET: raise UsageError(422, "invalid_conversation_label")
+        if title is not UNSET and title is not None:
+            if type(title) is not str or not 1 <= len(title.strip()) <= 120: raise UsageError(422, "invalid_conversation_label")
+            title = title.strip()
+        if hidden is not UNSET and type(hidden) is not bool: raise UsageError(422, "invalid_conversation_label")
+        with self.store.connection() as c:
+            self.owned(c, identity)
+            # One writer at a time per conversation, so "newest row wins" is well ordered.
+            c.execute(text("SELECT pg_advisory_xact_lock(hashtextextended(:id,0))"), {"id": str(identity)})
+            current = self.labelled(c, identity)
+            c.execute(text("""INSERT INTO public.c06_conversation_labels(id,conversation_id,owner_id,title,hidden)
+                VALUES(CAST(:id AS uuid),CAST(:conversation AS uuid),:owner,:title,:hidden)"""),
+                dict(id=str(uuid4()), conversation=str(identity), owner=self.store.user_id,
+                     title=current["title"] if title is UNSET else title,
+                     hidden=current["hidden"] if hidden is UNSET else hidden))
+            return self.metadata(self.labelled(c, identity))
 
     def owned(self, c, identity):
         row = c.execute(text("SELECT * FROM public.c06_conversations WHERE id=:id AND owner_id=:owner"),
@@ -65,7 +101,7 @@ class ConversationService:
     def get(self, identity):
         self.require_active()
         with self.store.connection() as c:
-            return self.metadata(self.owned(c, identity))
+            return self.metadata(self.labelled(c, identity))
 
     def list(self, limit=20, after=None):
         self.require_active()
@@ -77,8 +113,9 @@ class ConversationService:
                 cursor = self.owned(c, after)  # Never use another owner's cursor row.
                 condition = " AND (created_at,id)>(:time,CAST(:id AS uuid))"
                 params.update(time=cursor["created_at"], id=after)
-            rows = c.execute(text("SELECT * FROM public.c06_conversations WHERE owner_id=:owner" +
-                                  condition + " ORDER BY created_at,id LIMIT :limit"), params).mappings().all()
+            condition = condition.replace("(created_at,id)", "(c.created_at,c.id)")
+            rows = c.execute(text(LABELLED + " WHERE c.owner_id=:owner AND NOT COALESCE(l.hidden,false)" +
+                                  condition + " ORDER BY c.created_at,c.id LIMIT :limit"), params).mappings().all()
             return dict(items=[self.metadata(r) for r in rows[:limit]],
                         next_cursor=str(rows[limit-1]["id"]) if len(rows) > limit else None)
 

@@ -3,9 +3,12 @@
     python sandbox/sandbox.py setup    create the private virtualenv and install packages
     python sandbox/sandbox.py up       start a dedicated PostgreSQL (pgvector) container and build the databases
     python sandbox/sandbox.py serve    run the API on 127.0.0.1:8000 with stand-ins for the AI models
+    python sandbox/sandbox.py serve-live  the same, but answers come from OpenAI (key in
+                                          .local/sandbox/current/private/openai-key.txt; synthetic documents only)
     python sandbox/sandbox.py seed     (API running) set the usage policy and publish sample documents
     python sandbox/sandbox.py check    (API running) verify what each persona can and cannot do
     python sandbox/sandbox.py provision  activate departments created from the admin screens
+    python sandbox/sandbox.py migrate  bring an existing environment's conversation store to the latest migration
     python sandbox/sandbox.py down     stop the container (its data is kept)
     python sandbox/sandbox.py new      set the current environment aside so the next `up` starts fresh
 
@@ -29,9 +32,10 @@ VENV_PYTHON = VENV / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
 # Same pinned image as poc/phase2/compose.yml.
 IMAGE = "pgvector/pgvector:pg17@sha256:7d0a41464797aeb9862dfdc0bbf1526b82cfd324cdd8036df19e3545f4a9ccb8"
 DB_PORT = 55432
-API = "http://127.0.0.1:8000"
+API_PORT = int(os.environ.get("SANDBOX_API_PORT", "8000"))  # another port lets a new API run beside an old one
+API = f"http://127.0.0.1:{API_PORT}"
 CENTRAL = "sandbox_central"
-EXTRA_PACKAGES = ["pgvector==0.5.1", "python-multipart==0.0.33", "openpyxl", "magika", "pymupdf", "pillow",
+EXTRA_PACKAGES = ["openai", "pgvector==0.5.1", "python-multipart==0.0.33", "openpyxl", "magika", "pymupdf", "pillow",
                   "python-docx", "python-pptx", "pytesseract"]
 
 PERSONAS = {
@@ -238,9 +242,7 @@ def bootstrap(info):
         c.execute("GRANT CONNECT ON DATABASE sandbox_results TO sandbox_results_api")
         c.execute("REVOKE CREATE ON SCHEMA public FROM PUBLIC")
         c.execute("GRANT USAGE ON SCHEMA public TO sandbox_results_api")
-        c.execute("GRANT SELECT ON c06_store_identity,c06_store_version,c06_result_sources TO sandbox_results_api")
-        c.execute("GRANT SELECT,INSERT ON c06_results,c06_conversations,c06_turns,c06_question_intents,c06_handoffs,"
-                  "c06_handoff_events,c06_handoff_messages,c06_handoff_reads,c06_handoff_access_log TO sandbox_results_api")
+        grant_results(c)
     write("private/results-url.json", {"url": text_url(url("sandbox_results_api", store_password, store))})
 
     say("4/5 departments, each in its own database")
@@ -276,6 +278,44 @@ def bootstrap(info):
         c.execute("REVOKE INSERT,UPDATE,DELETE ON auth_development_credentials FROM sandbox_api")
     write("private/api-url.json", {"url": text_url(url("sandbox_api", api_password, CENTRAL))})
     admin.dispose()
+
+
+RESULT_TABLES = ("c06_results,c06_conversations,c06_turns,c06_question_intents,c06_handoffs,c06_handoff_events,"
+                 "c06_handoff_messages,c06_handoff_reads,c06_handoff_access_log,c06_conversation_labels")
+
+
+def grant_results(c):
+    """The API's rights on the conversation store: read and insert only. Safe to repeat."""
+    c.execute("GRANT SELECT ON c06_store_identity,c06_store_version,c06_result_sources TO sandbox_results_api")
+    c.execute(f"GRANT SELECT,INSERT ON {RESULT_TABLES} TO sandbox_results_api")
+
+
+def migrate():
+    """Bring an existing environment's conversation store up to the latest migration, then re-grant."""
+    in_venv()
+    backend_imports()
+    from alembic import command
+    from alembic.config import Config
+    import psycopg
+    from sqlalchemy import create_engine
+    info = read("info.json")
+    if not info["ready"]:
+        raise SystemExit("Run `up` first")
+    start_container(info)
+    wait_for_database(info)
+    store, owner = "sandbox_results", "sandbox_results_owner"
+    store_admin = create_engine(url("sandbox_admin", info["admin_password"], store), hide_parameters=True)
+    config = Config(str(BACKEND / "result_store_alembic.ini"))
+    config.set_main_option("script_location", str(BACKEND / "result_store_alembic"))
+    with store_admin.begin() as c:
+        c.exec_driver_sql(f'SET LOCAL ROLE "{owner}"')
+        config.attributes.update(connection=c, expected_database=store, store_migration_approved=True)
+        command.upgrade(config, "head")
+    store_admin.dispose()
+    with psycopg.connect(host="127.0.0.1", port=DB_PORT, user="sandbox_admin", password=info["admin_password"],
+                         dbname=store, autocommit=True) as c:
+        grant_results(c)
+    say("Conversation store migrated. Restart `serve` to use it.")
 
 
 def provision_pending(info):
@@ -323,7 +363,20 @@ def provision():
 
 # ---------------------------------------------------------------- API with stand-in models
 
-def serve():
+# The real model for `serve-live`, with its list prices in micro-USD per million tokens (input, cached input,
+# output). Change both together if you change the model.
+LIVE_MODEL = "gpt-4o-mini"
+LIVE_PRICES = ("150000", "75000", "600000")
+LIVE_KEY_FILE = "private/openai-key.txt"
+
+
+def serve_live():
+    """`serve`, but answers are written by a real OpenAI model. The key is read from a private file, never
+    from the repository; the document search stays the sandbox's own. Synthetic documents only."""
+    serve(live=True)
+
+
+def serve(live=False):
     in_venv()
     info = read("info.json")
     if not info["ready"]:
@@ -343,16 +396,37 @@ def serve():
         "LLM_INPUT_MICRO_USD_PER_MILLION": "150000", "LLM_OUTPUT_MICRO_USD_PER_MILLION": "600000",
     })
     os.environ.pop("OPENAI_API_KEY", None)
+    os.environ.pop("LLM_CACHED_INPUT_MICRO_USD_PER_MILLION", None)
+    if live:
+        key_file = STATE / LIVE_KEY_FILE
+        key = key_file.read_text(encoding="utf-8").strip() if key_file.exists() else ""
+        if not key.startswith("sk-"):
+            raise SystemExit(f"Put your OpenAI key, on one line, in {key_file} (it is never committed), then run again.")
+        try:
+            import openai  # noqa: F401
+        except ImportError:
+            raise SystemExit("The openai package is missing: run `python sandbox/sandbox.py setup` first.")
+        input_rate, cached_rate, output_rate = LIVE_PRICES
+        os.environ.update({"OPENAI_API_KEY": key, "LLM_MODEL": LIVE_MODEL,
+                           "LLM_PRICING_REVISION": f"openai-list:{LIVE_MODEL}",
+                           "LLM_INPUT_MICRO_USD_PER_MILLION": input_rate,
+                           "LLM_CACHED_INPUT_MICRO_USD_PER_MILLION": cached_rate,
+                           "LLM_OUTPUT_MICRO_USD_PER_MILLION": output_rate})
+        del key
     backend_imports()
     work = STATE / "work"  # uploaded files are stored relative to the working directory
     work.mkdir(parents=True, exist_ok=True)
     os.chdir(work)
     import stand_ins
-    stand_ins.install()
+    stand_ins.install(real_answers=live)
     import uvicorn
     from app.main import app
-    say(f"API on {API} (stand-in models, synthetic data). Ctrl+C stops it.")
-    uvicorn.run(app, host="127.0.0.1", port=8000, proxy_headers=False)
+    if live:
+        say(f"API on {API}: answers from OpenAI {LIVE_MODEL} (charged to your key), sandbox search, synthetic "
+            "documents only. Ctrl+C stops it.")
+    else:
+        say(f"API on {API} (stand-in models, synthetic data). Ctrl+C stops it.")
+    uvicorn.run(app, host="127.0.0.1", port=API_PORT, proxy_headers=False)
 
 
 # ---------------------------------------------------------------- lifecycle
@@ -387,8 +461,8 @@ def check():
     scenarios.check()
 
 
-COMMANDS = {"setup": setup, "up": up, "serve": serve, "seed": seed, "check": check,
-            "provision": provision, "down": down, "new": new}
+COMMANDS = {"setup": setup, "up": up, "serve": serve, "serve-live": serve_live, "seed": seed, "check": check,
+            "provision": provision, "migrate": migrate, "down": down, "new": new}
 
 if __name__ == "__main__":
     if len(sys.argv) != 2 or sys.argv[1] not in COMMANDS:
