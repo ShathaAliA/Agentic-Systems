@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Icon } from '../ui/icons'
 import '../components/ThemeToggle.css' // the round icon button style the profile link shares
-import { DEPARTMENTS } from './departments'
+import { carryDepartment, DEPARTMENTS } from './departments'
 import './Navbar.css'
 
 const LINKS = [
@@ -104,13 +104,16 @@ export default function Navbar() {
         <ul className="nb__list">
           {DEPARTMENTS.map((d, i) => (
             <li key={d.id}>
-              <span
+              <Link
+                to="/app"
                 className="nb__item"
                 aria-current={i === active ? 'true' : undefined}
                 onMouseEnter={() => setActive(i)}
+                onFocus={() => setActive(i)}
+                onClick={() => { carryDepartment(d.name); close() }}
               >
                 {d.name}
-              </span>
+              </Link>
             </li>
           ))}
         </ul>
@@ -121,7 +124,11 @@ export default function Navbar() {
             </div>
             <ul className="pv__rows">
               {dept.samples.map((r) => (
-                <li key={r}><span className="pv__dot" />{r}</li>
+                <li key={r}>
+                  <Link to="/app" className="pv__ask" onClick={() => { carryDepartment(dept.name, r); close() }}>
+                    <span className="pv__dot" />{r}
+                  </Link>
+                </li>
               ))}
             </ul>
           </div>
@@ -131,7 +138,7 @@ export default function Navbar() {
       <div id="mobile-menu" className="nb__mobile" hidden={!menu}>
         <span className="nb__mobile-h">الأقسام</span>
         {DEPARTMENTS.map((d) => (
-          <span key={d.id} className="nb__mobile-dept">{d.name}</span>
+          <Link key={d.id} to="/app" className="nb__mobile-dept" onClick={() => { carryDepartment(d.name); close() }}>{d.name}</Link>
         ))}
         <span className="nb__mobile-h">الصفحة</span>
         {LINKS.map((l) => (

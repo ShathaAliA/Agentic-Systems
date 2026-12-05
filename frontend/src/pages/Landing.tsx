@@ -1,14 +1,13 @@
 import { Fragment, lazy, Suspense, useEffect, useRef, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Navbar from '../landing/Navbar'
+import { DEPT_KEY, DRAFT_KEY } from '../landing/departments'
 import { Icon } from '../ui/icons'
 import { fmtNumber } from '../chat/format'
 import { Faq, Footer, Problem, Security, Solution } from '../landing/Sections'
 import './Landing.css'
 
 const GradientBackground = lazy(() => import('../components/GradientBackground'))
-
-const DRAFT_KEY = 'ai-platform.draft'
 
 /** The question box: a glowing bronze edge circles it. Sending carries the question to the sign-in. */
 function AskBox() {
@@ -19,7 +18,8 @@ function AskBox() {
     e.preventDefault()
     const q = text.trim()
     if (!q) return
-    try { sessionStorage.setItem(DRAFT_KEY, q) } catch { /* storage blocked: the question is simply not carried over */ }
+    // no department chosen here: the assistant routes the question after sign-in
+    try { sessionStorage.setItem(DRAFT_KEY, q); sessionStorage.removeItem(DEPT_KEY) } catch { /* storage blocked: the question is simply not carried over */ }
     navigate('/login')
   }
 

@@ -153,6 +153,9 @@
 }
 .pv__rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.65em; font-size: 0.92em; color: var(--pearl-dim); }
 .pv__rows li { display: flex; align-items: center; gap: 0.65em; }
+.pv__ask { display: flex; align-items: center; gap: 0.65em; margin: -0.3em -0.5em; padding: 0.3em 0.5em; border-radius: 0.6em; color: inherit; text-decoration: none; transition: color 0.15s, background-color 0.15s; }
+.pv__ask:hover { color: var(--pearl); background: var(--face-raised); }
+.pv__ask:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .pv__dot { width: 10px; height: 10px; border-radius: 50%; background: var(--metal); box-shadow: 0 0 0 1px var(--metal-edge); flex: none; }
 .nb__preview-text { color: var(--pearl-dim); font-size: 0.95em; line-height: 1.8; }
 

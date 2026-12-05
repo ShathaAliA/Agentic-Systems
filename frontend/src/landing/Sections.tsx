@@ -1,4 +1,5 @@
-import { DEPARTMENTS } from './departments'
+import { Link } from 'react-router-dom'
+import { carryDepartment, DEPARTMENTS } from './departments'
 import './Sections.css'
 
 const PROBLEMS = [
@@ -102,7 +103,7 @@ export function Footer() {
         <div className="foot__col">
           <h2 className="foot__h">الأقسام</h2>
           {DEPARTMENTS.map((d) => (
-            <span key={d.id}>{d.name}</span>
+            <Link key={d.id} to="/app" onClick={() => carryDepartment(d.name)}>{d.name}</Link>
           ))}
         </div>
         <nav className="foot__col" aria-label="أقسام الصفحة">

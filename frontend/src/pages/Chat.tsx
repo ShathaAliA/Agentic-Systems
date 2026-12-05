@@ -12,6 +12,7 @@ import Rail from '../ui/Rail'
 // the same moving silk as the sign-in page, behind the chat window
 const GradientBackground = lazy(() => import('../components/GradientBackground'))
 import Modal from '../admin/Modal'
+import { DEPT_KEY, DRAFT_KEY } from '../landing/departments'
 import Composer from '../chat/Composer'
 import { askErrorMessage } from '../chat/format'
 import { useArchived, useFavourites } from '../chat/local'
@@ -22,6 +23,19 @@ import Thread, { type Turn } from '../chat/Thread'
 import './Chat.css'
 
 const uid = () => crypto.randomUUID()
+
+/** Read a value the landing page left for the chat, once. */
+function takeCarried(key: string) {
+  try {
+    const value = sessionStorage.getItem(key) ?? ''
+    sessionStorage.removeItem(key)
+    return value.trim()
+  } catch { return '' }
+}
+
+/** Department names from the public landing page are matched loosely: spacing, tatweel and letter variants. */
+const sameName = (name: string) => name.normalize('NFKC').replace(/ـ/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه')
+  .replace(/ى/g, 'ي').replace(/\s+/g, ' ').trim()
 
 export default function Chat() {
   const navigate = useNavigate()
@@ -61,15 +75,13 @@ export default function Chat() {
     const ids = [...new Set(me?.roles.filter((r) => r.scope === 'department' && r.department_id).map((r) => r.department_id as string) ?? [])]
     return ids.map((id, i) => ({ id, name: deptNames[id] ?? (ids.length > 1 ? `قسمك ${i + 1}` : 'قسمك'), home: true }))
   }, [me, deptNames, askable])
-  // A question typed on the landing page goes to the assistant first, which picks the department to ask. A dialog
-  // then offers to go ahead (ask that department now) or decline (keep the question in the field to send elsewhere).
-  const [landingQuestion] = useState(() => {
-    try {
-      const q = sessionStorage.getItem('ai-platform.draft') ?? ''
-      sessionStorage.removeItem('ai-platform.draft')
-      return q.trim()
-    } catch { return '' }
-  })
+  // Carried once from the landing page. A department chosen there opens its assistant directly, with any sample
+  // question waiting in the field. A question typed there with no department goes to the assistant first, which
+  // picks the department; a dialog then offers to go ahead (ask it now) or decline (keep it in the field).
+  // Taken only once signed in: before that this page redirects to sign-in, which must not lose them.
+  const [landingQuestion] = useState(() => (signedIn ? takeCarried(DRAFT_KEY) : ''))
+  const [landingDept] = useState(() => (signedIn ? takeCarried(DEPT_KEY) : ''))
+  const [missingDept, setMissingDept] = useState<string | null>(null)
   const [routed, setRouted] = useState<Routed | null>(null)
   const [draft, setDraft] = useState({ text: '', key: 0 }) // remounting the composer puts a question back in it
   const departmentId = departments.some((d) => d.id === chosenDept) ? chosenDept : departments[0]?.id ?? null
@@ -81,7 +93,7 @@ export default function Chat() {
     if (!signedIn) return
     let alive = true
     Promise.all([getMe(), getUsage().catch(() => null), listConversations(), getMyDepartments(), getAskableDepartments(),
-      landingQuestion ? routeQuestion(landingQuestion) : null])
+      landingQuestion && !landingDept ? routeQuestion(landingQuestion) : null])
       .then(([profile, u, list, dept, open, route]) => {
         if (!alive) return
         setMe(profile)
@@ -89,12 +101,18 @@ export default function Chat() {
         setConversations(list.items)
         setDeptNames(Object.fromEntries([...open, ...dept].map((d) => [d.id, d.name])))
         setAskable(open)
+        if (landingDept) {
+          const wanted = sameName(landingDept)
+          const found = open.find((d) => sameName(d.name) === wanted)
+          if (found) setChosenDept(found.id)
+          else setMissingDept(landingDept)
+        }
         if (route) setRouted(route)
         else if (landingQuestion) setDraft({ text: landingQuestion, key: 1 }) // no route: ask it as usual
       })
       .catch(() => alive && setBootError(true))
     return () => { alive = false }
-  }, [signedIn, landingQuestion])
+  }, [signedIn, landingQuestion, landingDept])
 
   useEffect(() => {
     const todo = conversations.map((c) => c.conversation_id).filter((id) => !asked.current.has(id))
@@ -330,6 +348,15 @@ export default function Chat() {
             {blockedReason && <p className="ad-note">{blockedReason}</p>}
           </>
         )}
+      </Modal>
+      <Modal open={missingDept !== null} title="القسم غير متاح" onClose={() => setMissingDept(null)}>
+        <p className="ad-note">
+          قسم <strong>{missingDept}</strong> غير متاح لك في المنصة حاليًا، ففتحنا لك {departmentName === 'قسمك' ? 'قسمك' : <>قسم <strong>{departmentName}</strong></>}.
+          يمكنك اختيار قسم آخر من القائمة.
+        </p>
+        <div className="ad-actions">
+          <button type="button" className="ad-btn ad-btn--primary" onClick={() => setMissingDept(null)}>حسنًا</button>
+        </div>
       </Modal>
       <Sidebar
         conversations={conversations}
