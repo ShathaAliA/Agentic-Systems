@@ -36,7 +36,7 @@ export default function Heads({ view }: { view: 'bind' | 'grants' }) {
 
   if (view === 'bind') {
     return (
-      <Block title="تعيين رئيس لقسم">
+      <Block collapsible title="تعيين رئيس لقسم">
         <form className="ad-row" onSubmit={submitBind}>
           <label className="ad-field">القسم
             <Select value={dept} onChange={setDept}>
@@ -57,7 +57,7 @@ export default function Heads({ view }: { view: 'bind' | 'grants' }) {
   }
 
   return (
-      <Block title="تفويضات إنشاء الأقسام">
+      <Block collapsible title="تفويضات إنشاء الأقسام">
         <p className="ad-note">يتيح التفويض لشخص واحد إنشاء قسم بالاسم المحدد ويصبح رئيسه.</p>
         <form className="ad-row" onSubmit={submitGrant}>
           <label className="ad-field">اسم القسم

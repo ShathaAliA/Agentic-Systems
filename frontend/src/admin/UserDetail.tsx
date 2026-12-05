@@ -74,7 +74,7 @@ export default function UserDetail() {
         </div>
       )}
 
-      <Block title="العضوية في الأقسام">
+      <Block collapsible title="العضوية في الأقسام">
         <Status empty={data.memberships.length === 0 && 'ليست له عضوية في أي قسم.'} />
         {data.memberships.length > 0 && (
           <Table head={['القسم', 'الحالة', '']}>
@@ -103,7 +103,7 @@ export default function UserDetail() {
         </form>
       </Block>
 
-      <Block title="الأدوار">
+      <Block collapsible title="الأدوار">
         <Status empty={data.assignments.length === 0 && 'لا يحمل أي دور.'} />
         {data.assignments.length > 0 && (
           <Table head={['الدور', 'القسم', '']}>
@@ -135,7 +135,7 @@ export default function UserDetail() {
         </form>
       </Block>
 
-      <Block title="سجل التغييرات">
+      <Block collapsible title="سجل التغييرات">
         <Status empty={data.events.length === 0 && 'لا توجد تغييرات مسجّلة.'} />
         {data.events.length > 0 && (
           <Table head={['التغيير', 'الوقت']}>

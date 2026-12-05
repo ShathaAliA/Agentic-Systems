@@ -16,6 +16,13 @@ export default function Users() {
   const [params, setParams] = useSearchParams()
   const [search, setSearch] = useState('')
   const [status, setStatus] = useState('')
+  // department groups the admin has folded away, by title
+  const [folded, setFolded] = useState<Set<string>>(() => new Set())
+  const fold = (title: string) => setFolded((current) => {
+    const next = new Set(current)
+    if (next.has(title)) next.delete(title); else next.add(title)
+    return next
+  })
   const [creating, setCreating] = useState(false)
   const [toggle, setToggle] = useState<AdminUser | null>(null)
   const [name, setName] = useState('')
@@ -74,8 +81,13 @@ export default function Users() {
 
       {visible.map((g) => (
         <section key={g.id ?? g.title} className="staff-group" aria-label={g.title}>
-          <h3 className="staff-group__title">{g.title}<span className="staff-group__count">{fmtNumber(g.people.length)}</span></h3>
-          {g.people.length === 0 ? <p className="ad-state">لا يوجد موظفون.</p> : (
+          <h3 className="staff-group__title">
+            <button type="button" className="ad-fold" aria-expanded={!folded.has(g.title)} onClick={() => fold(g.title)}>
+              <svg className="ad-fold__chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+              {g.title}<span className="staff-group__count">{fmtNumber(g.people.length)}</span>
+            </button>
+          </h3>
+          {folded.has(g.title) ? null : g.people.length === 0 ? <p className="ad-state">لا يوجد موظفون.</p> : (
             <Table head={['الموظف', 'الدور', 'الحالة', '']}>
               {g.people.map((person) => (
                 <tr key={person.user.id}>

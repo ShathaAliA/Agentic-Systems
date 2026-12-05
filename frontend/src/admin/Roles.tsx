@@ -25,7 +25,7 @@ function Policy({ roleId }: { roleId: string }) {
 
   return (
     <>
-      <Block title="الصلاحيات">
+      <Block collapsible title="الصلاحيات">
         {!policy.editable && <p className="ad-note">صلاحيات هذا الدور ثابتة ولا تُعدَّل.</p>}
         {policy.unsupported_permissions.length > 0 && (
           <p className="ad-error">صلاحيات غير مدعومة ستُزال عند الحفظ: {policy.unsupported_permissions.map(label).join('، ')}</p>
@@ -50,7 +50,7 @@ function Policy({ roleId }: { roleId: string }) {
         )}
         <Result error={save.error} done={save.done} />
       </Block>
-      <Block title="سجل التعديلات">
+      <Block collapsible title="سجل التعديلات">
         <Status empty={page.data.events.length === 0 && 'لم تُعدَّل صلاحيات هذا الدور.'} />
         {page.data.events.length > 0 && (
           <Table head={['الإصدار', 'أُضيف', 'أُزيل', 'الوقت']}>

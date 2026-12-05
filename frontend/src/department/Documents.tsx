@@ -5,13 +5,17 @@ import { fmtNumber, fmtWhen } from '../chat/format'
 import { useAction, useLoad } from '../ui/hooks'
 import { Badge, Panel, Result, Status, Table, FilePicker } from '../ui/kit'
 import { DOC_STATUS } from '../ui/labels'
+import DeleteDocument from './DeleteDocument'
+import type { Doc } from '../api/department'
 
 export default function Documents({ departmentId }: { departmentId: string }) {
   const page = useLoad(() => listDocuments(departmentId), departmentId)
   const upload = useAction()
   const navigate = useNavigate()
   const [file, setFile] = useState<File | null>(null)
-  const docs = page.data?.documents ?? []
+  const [deleting, setDeleting] = useState<Doc | null>(null)
+  // a deleted document is archived on the server; it no longer belongs in the list
+  const docs = (page.data?.documents ?? []).filter((d) => d.status !== 'archived')
   const tooBig = Boolean(file && file.size > 20 * 1024 * 1024)
 
   async function submit(e: FormEvent) {
@@ -44,10 +48,20 @@ export default function Documents({ departmentId }: { departmentId: string }) {
               <td><Badge tone={d.status}>{DOC_STATUS[d.status] ?? d.status}</Badge></td>
               <td data-sort={d.version}>{fmtNumber(d.version)}</td>
               <td data-sort={d.upload_date}>{fmtWhen(d.upload_date)}</td>
-              <td><Link className="ad-btn ad-btn--ghost" to={`/department/documents/${d.id}`}>فتح</Link></td>
+              <td>
+                <div className="ad-cell-actions">
+                  <Link className="ad-btn ad-btn--ghost" to={`/department/documents/${d.id}`}>فتح</Link>
+                  <button type="button" className="ad-btn ad-btn--ghost ad-btn--delete" onClick={() => setDeleting(d)}>حذف</button>
+                </div>
+              </td>
             </tr>
           ))}
         </Table>
+      )}
+      {deleting && (
+        <DeleteDocument open departmentId={departmentId} id={deleting.id} version={deleting.version} filename={deleting.filename}
+          onClose={() => setDeleting(null)}
+          onDeleted={() => { setDeleting(null); void page.reload() }} />
       )}
     </Panel>
   )

@@ -21,7 +21,7 @@ function Cap() {
   }
 
   return (
-    <Block title="حدّ الطلبات المفتوحة لكل موظف">
+    <Block collapsible title="حدّ الطلبات المفتوحة لكل موظف">
       <Status loading={policy.loading && !policy.data} error={policy.error} />
       {policy.data && (
         <form className="ad-row" onSubmit={submit}>
@@ -115,7 +115,7 @@ export default function HandoffsAudit() {
         {
           name: 'سجل الاطلاع',
           content: () => (
-      <Block title="سجل الاطلاع" actions={<button type="button" className="ad-btn ad-btn--ghost" onClick={() => setShowLog((n) => n + 1)}>{showLog ? 'تحديث' : 'عرض السجل'}</button>}>
+      <Block collapsible title="سجل الاطلاع" actions={<button type="button" className="ad-btn ad-btn--ghost" onClick={() => setShowLog((n) => n + 1)}>{showLog ? 'تحديث' : 'عرض السجل'}</button>}>
         {showLog > 0 && (
           <>
             <Status loading={log.loading} error={log.error} empty={log.data?.items.length === 0 && 'السجل فارغ.'} />

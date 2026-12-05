@@ -17,7 +17,7 @@
   align-items: center;
   text-align: center;
   flex: 1;
-  padding: clamp(48px, 9vh, 92px) 24px clamp(56px, 10vh, 96px);
+  padding: clamp(110px, 21vh, 210px) 24px clamp(56px, 10vh, 96px);
 }
 .hero__title {
   max-width: 860px;
@@ -30,7 +30,7 @@
 }
 .hero__sub {
   max-width: 640px;
-  margin-block: 48px 44px;
+  margin-block: 6px 56px;
   font-size: clamp(1.0625rem, 1.6vw, 1.3125rem);
   line-height: 1.8;
   color: var(--pearl-dim);

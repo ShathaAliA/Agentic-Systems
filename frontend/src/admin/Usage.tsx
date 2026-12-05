@@ -95,7 +95,7 @@ export default function Usage() {
           name: 'السجل',
           content: () => !data ? <Status loading={page.loading} error={page.error} /> : (
             <>
-              <Block title="طلبات غير محسومة">
+              <Block collapsible title="طلبات غير محسومة">
                 <Status empty={data.open.length === 0 && 'لا توجد طلبات معلّقة.'} />
                 {data.open.length > 0 && (
                   <Table head={['المستخدم', 'الحالة', 'المبلغ المحجوز', 'الوقت']}>
@@ -105,7 +105,7 @@ export default function Usage() {
                   </Table>
                 )}
               </Block>
-              <Block title="سجل الاستهلاك" actions={
+              <Block collapsible title="سجل الاستهلاك" actions={
                 <Select aria-label="تصفية بالمستخدم" value={userId} onChange={setUserId}>
                   <option value="">كل المستخدمين</option>
                   {data.users.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
@@ -120,7 +120,7 @@ export default function Usage() {
                   </Table>
                 )}
               </Block>
-              <Block title="تعديلات السياسة">
+              <Block collapsible title="تعديلات السياسة">
                 <Status empty={data.history.length === 0 && 'لا توجد تعديلات.'} />
                 {data.history.length > 0 && (
                   <Table head={['عدّلها', 'الوقت']}>

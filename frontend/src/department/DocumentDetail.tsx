@@ -1,13 +1,14 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Link, useLocation, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
+import Modal from '../admin/Modal'
 import {
-  addAudience, approveDocument, archiveDocument, audienceOptions, downloadDocument, getDocument, listAudiences,
-  removeAudience, renameDocument, replaceDocument, reviewDocument, reviseDocument, type AudienceKey, type AudienceOption,
+  approveDocument, archiveDocument, audienceOptions, getDocument, renameDocument, replaceDocument, reviewDocument, reviseDocument, type AudienceKey, type AudienceOption,
 } from '../api/department'
 import { fmtNumber } from '../chat/format'
 import { useAction, useLoad } from '../ui/hooks'
-import { Badge, Block, Confirm, Panel, Result, Status, Table, FilePicker } from '../ui/kit'
-import { DOC_STATUS, shortId } from '../ui/labels'
+import { Badge, Block, Confirm, Panel, Result, Status, FilePicker } from '../ui/kit'
+import { DOC_STATUS } from '../ui/labels'
+import DeleteDocument from './DeleteDocument'
 
 /** The publication choices, in the order they are offered; labels name the people, not the rule behind them. */
 const AUDIENCE_LABEL: Record<AudienceKey, (department: string) => string> = {
@@ -30,13 +31,12 @@ export default function DocumentDetail({ departmentId, departmentName, isHead }:
   // known only right after an upload, while the server does not yet let anyone read the document's details
   const passed = useLocation().state as { filename?: string; uploaded?: boolean } | null
   const page = useLoad(async () => {
-    const [doc, review, audiences, choices] = await Promise.all([
+    const [doc, review, choices] = await Promise.all([
       getDocument(departmentId, id).catch(() => null),
       reviewDocument(departmentId, id),
-      listAudiences(departmentId, id).catch(() => ({ audiences: [] })),
       audienceOptions(departmentId).catch(() => ({ options: [] as AudienceOption[] })),
     ])
-    return { doc, review, audiences: audiences.audiences, choices: choices.options }
+    return { doc, review, choices: choices.options }
   }, String(id))
 
   const action = useAction()
@@ -45,6 +45,15 @@ export default function DocumentDetail({ departmentId, departmentName, isHead }:
   const [chosen, setChosen] = useState<Set<AudienceKey>>(() => new Set(DEFAULT_AUDIENCE))
   const [file, setFile] = useState<File | null>(null)
   const [archiving, setArchiving] = useState(false)
+  const [deleting, setDeleting] = useState(false)
+  // after "approve and publish": a check mark, then back to the documents list
+  const [published, setPublished] = useState(false)
+  const navigate = useNavigate()
+  useEffect(() => {
+    if (!published) return
+    const timer = window.setTimeout(() => navigate('/department'), 2200)
+    return () => window.clearTimeout(timer)
+  }, [published, navigate])
 
   const data = page.data
   useEffect(() => {
@@ -54,20 +63,13 @@ export default function DocumentDetail({ departmentId, departmentName, isHead }:
   }, [data, passed])
 
   if (!data) return <Panel title="المستند"><Status loading={page.loading} error={page.error} /></Panel>
-  const { review, doc, audiences, choices } = data
+  const { review, doc, choices } = data
   const picked = choices.filter((c) => chosen.has(c.key))
   const toggle = (key: AudienceKey) => setChosen((current) => {
     const next = new Set(current)
     if (next.has(key)) next.delete(key); else next.add(key)
     return next
   })
-  const audienceName = (a: { department_id: string | null; role_id: string | null }) => {
-    const known = choices.find((c) => c.department_id === a.department_id && c.role_id === a.role_id)
-    if (known) return AUDIENCE_LABEL[known.key](departmentName)
-    if (a.department_id === null && a.role_id === null) return 'الجميع'
-    const where = a.department_id === null ? 'كل الأقسام' : a.department_id === departmentId ? departmentName : `قسم ${shortId(a.department_id)}`
-    return a.role_id ? `${where} · دور ${shortId(a.role_id)}` : where
-  }
   const title = doc?.filename ?? passed?.filename ?? 'المستند'
   const version = review.version
   const archived = review.status === 'archived'
@@ -82,18 +84,29 @@ export default function DocumentDetail({ departmentId, departmentName, isHead }:
   const submit = (operation: () => Promise<unknown>, success: string) => (e: FormEvent) => { e.preventDefault(); void change(operation, success) }
 
   return (
-    <Panel title={title} actions={<Link className="ad-btn ad-btn--ghost" to="/department">كل المستندات</Link>}>
+    <Panel title={title} actions={
+      <div className="ad-cell-actions">
+        {doc && !archived && (
+          <button type="button" className="ad-btn ad-btn--ghost ad-btn--delete" disabled={action.busy} onClick={() => setDeleting(true)}>حذف</button>
+        )}
+        <Link className="ad-btn ad-btn--ghost" to="/department">العودة</Link>
+      </div>
+    }>
       <p className="ad-lead">
         <Badge tone={review.status}>{DOC_STATUS[review.status] ?? review.status}</Badge> · الإصدار {fmtNumber(version)}
       </p>
-      <div className="ad-row">
-        {isHead && (
-          <button type="button" className="ad-btn ad-btn--ghost" disabled={action.busy}
-            onClick={() => void action.run(() => downloadDocument(departmentId, id, doc?.filename ?? passed?.filename ?? `document-${id}`))}>تنزيل الملف</button>
-        )}
-        {!archived && <button type="button" className="ad-btn ad-btn--ghost" onClick={() => { action.clear(); setArchiving(true) }}>أرشفة</button>}
-      </div>
       <Result error={action.error} done={action.done || (passed?.uploaded && review.status === 'pending_review' ? 'رُفع المستند. راجع النص ثم اعتمده.' : '')} />
+
+      <Modal open={published} title="تمت العملية" onClose={() => navigate('/department')}>
+        <div className="ad-success" role="status">
+          <svg className="ad-success__check" viewBox="0 0 52 52" aria-hidden="true">
+            <circle cx="26" cy="26" r="24" />
+            <path d="M15 27l7 7 15-16" />
+          </svg>
+          <p>اعتُمد المستند ونُشر. نرجعك الآن إلى شاشة المستندات…</p>
+          <button type="button" className="ad-btn ad-btn--primary" onClick={() => navigate('/department')}>العودة إلى المستندات</button>
+        </div>
+      </Modal>
 
       {warnings > 0 && (
         <p className="ad-error" role="alert">تنبيه: في النص محارف مخفية أو عبارات تشبه التعليمات. راجعه بعناية قبل الاعتماد.</p>
@@ -124,40 +137,20 @@ export default function DocumentDetail({ departmentId, departmentName, isHead }:
             ))}
             <div className="ad-actions">
               <button type="button" className="ad-btn ad-btn--primary" disabled={action.busy || text !== review.extracted_text || picked.length === 0}
-                onClick={() => void change(() => approveDocument(departmentId, id, version, picked), 'اعتُمد المستند ونُشر.')}>
+                onClick={() => void change(() => approveDocument(departmentId, id, version, picked), 'اعتُمد المستند ونُشر.').then((ok) => { if (ok) setPublished(true) })}>
                 اعتماد ونشر
               </button>
+              {!doc && (
+                <button type="button" className="ad-btn ad-btn--ghost" disabled={action.busy} onClick={() => { action.clear(); setArchiving(true) }}>
+                  إلغاء الرفع
+                </button>
+              )}
             </div>
             {text !== review.extracted_text && <p className="ad-note">احفظ التصحيح أولًا ثم اعتمد.</p>}
             {text === review.extracted_text && picked.length === 0 && choices.length > 0 && <p className="ad-note">اختر فئة واحدة على الأقل.</p>}
           </fieldset>
         </Block>
       )}
-
-      <Block title="من يرى المستند">
-        <Status empty={audiences.length === 0 && 'لم يُحدَّد بعد.'} />
-        {audiences.length > 0 && (
-          <Table head={['الفئة', '']}>
-            {audiences.map((a) => (
-              <tr key={a.id}>
-                <td>{audienceName(a)}</td>
-                <td>
-                  <button type="button" className="ad-btn ad-btn--ghost" disabled={action.busy || archived}
-                    onClick={() => void change(() => removeAudience(departmentId, id, version, a.id), 'أُزيلت الفئة.')}>إزالة</button>
-                </td>
-              </tr>
-            ))}
-          </Table>
-        )}
-        {!archived && (
-          <div className="ad-row">
-            <button type="button" className="ad-btn ad-btn--ghost" disabled={action.busy}
-              onClick={() => void change(() => addAudience(departmentId, id, version, departmentId), 'أُضيف القسم.')}>إضافة قسمي</button>
-            <button type="button" className="ad-btn ad-btn--ghost" disabled={action.busy}
-              onClick={() => void change(() => addAudience(departmentId, id, version, null), 'أُتيح للجميع.')}>إتاحة للجميع</button>
-          </div>
-        )}
-      </Block>
 
       {!archived && (
         <Block title="اسم الملف">
@@ -178,10 +171,17 @@ export default function DocumentDetail({ departmentId, departmentName, isHead }:
         </Block>
       )}
 
-      <Confirm open={archiving} title="أرشفة المستند" confirm="أرشفة" danger busy={action.busy} error={action.error}
+      {doc && deleting && (
+        <DeleteDocument open departmentId={departmentId} id={id} version={doc.version} filename={title}
+          onClose={() => setDeleting(false)} onDeleted={() => navigate('/department')} />
+      )}
+
+      <Confirm open={archiving} title="إلغاء الرفع" confirm="إلغاء الرفع" danger busy={action.busy} error={action.error}
         onClose={() => setArchiving(false)}
-        onConfirm={async () => { if (await change(() => archiveDocument(departmentId, id, version), 'أُرشف المستند.')) setArchiving(false) }}>
-        لن يُستخدم المستند في الإجابة بعد أرشفته.
+        onConfirm={async () => {
+          if (await action.run(() => archiveDocument(departmentId, id, version))) navigate('/department')
+        }}>
+        لن يُنشر المستند ولن يُستخدم في الإجابة.
       </Confirm>
     </Panel>
   )

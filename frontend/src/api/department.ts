@@ -69,3 +69,13 @@ export const myGrant = () => api<Grant>('/me/department-creation-grant')
 export const createFromGrant = () => api<AdminDepartment>('/departments/from-grant', body('POST', {}))
 export const myRequests = () => api<UsageRequestRow[]>('/me/usage/requests?limit=100')
 export const myLedger = () => api<LedgerEntry[]>('/me/usage/ledger?limit=100')
+
+export interface Insights {
+  department_id: string; days: number; members: number
+  questions: number; answered: number; unanswered: number; askers: number
+  daily: { day: string; count: number }[]
+  top_documents: { document_id: string; name: string; uses: number }[]
+  recent_unanswered: { question: string; asked_at: string }[]
+}
+export const departmentInsights = (dept: string, days: number) =>
+  api<Insights>(`/api/insights/departments/${encodeURIComponent(dept)}?days=${days}`)

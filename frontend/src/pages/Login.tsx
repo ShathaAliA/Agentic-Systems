@@ -28,12 +28,14 @@ export default function Login() {
     if (busy) return
     const next: typeof errors = {}
     if (!email.trim()) next.email = 'أدخل البريد الإلكتروني.'
-    if (!password) next.password = 'أدخل كلمة المرور.'
+    // spaces typed or pasted before or after the email or the password are ignored
+    const pass = password.trim()
+    if (!pass) next.password = 'أدخل كلمة المرور.'
     setErrors(next)
     if (next.email || next.password) return
 
     setBusy(true)
-    const result = await login(email.trim(), password)
+    const result = await login(email.trim(), pass)
     setBusy(false)
     if (result.ok) {
       navigate('/app', { replace: true })
@@ -61,7 +63,7 @@ export default function Login() {
       <main className="auth__main">
         <form className="card" onSubmit={onSubmit} noValidate aria-labelledby="login-title">
           <h1 id="login-title" className="card__title">تسجيل الدخول</h1>
-          <p className="card__lead">ادخل ببريدك في الشركة للوصول إلى مستندات قسمك.</p>
+          <p className="card__lead">ادخل ببريدك في الشركة.</p>
 
           {errors.form && (
             <p className="alert" role="alert">{errors.form}</p>

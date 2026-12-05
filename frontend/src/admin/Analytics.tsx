@@ -90,7 +90,7 @@ export default function AnalyticsPage() {
           </div>
 
           <div className="an-row an-row--wide">
-            <Block title="الأسئلة يوميًا">
+            <Block collapsible title="الأسئلة يوميًا">
               <AreaChart
                 label="عدد الأسئلة في كل يوم"
                 points={a.days.map((key, i) => {
@@ -99,14 +99,14 @@ export default function AnalyticsPage() {
                 })}
               />
             </Block>
-            <Block title="ميزانية الشهر"><Budget a={a} /></Block>
+            <Block collapsible title="ميزانية الشهر"><Budget a={a} /></Block>
           </div>
 
           <div className="an-row">
-            <Block title="الأقسام الأكثر أسئلة">
+            <Block collapsible title="الأقسام الأكثر أسئلة">
               <BarList rows={a.byDepartment.slice(0, 6).map((r) => ({ id: r.id, label: r.name, value: r.value }))} empty="لا أسئلة في هذه الفترة." />
             </Block>
-            <Block title="طلبات التحويل">
+            <Block collapsible title="طلبات التحويل">
               <Segments
                 empty="لا طلبات تحويل."
                 parts={[
@@ -118,7 +118,7 @@ export default function AnalyticsPage() {
             </Block>
           </div>
 
-          <Block title="أكثر الموظفين أسئلة">
+          <Block collapsible title="أكثر الموظفين أسئلة">
             <Status empty={a.topUsers.length === 0 && 'لا أسئلة في هذه الفترة.'} />
             {a.topUsers.length > 0 && (
               <Table head={['الموظف', 'القسم', 'الأسئلة', 'التكلفة']}>
