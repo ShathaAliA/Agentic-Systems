@@ -220,6 +220,13 @@ export default function Landing() {
             <GradientBackground />
           </Suspense>
 
+          {/* roughens the edge of the burgundy plate behind the last word, like a torn poster */}
+          <svg width="0" height="0" style={{ position: 'absolute' }} aria-hidden="true" focusable="false">
+            <filter id="rough-edge">
+              <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="3" seed="7" />
+              <feDisplacementMap in="SourceGraphic" scale="9" />
+            </filter>
+          </svg>
           <div className="hero__main">
             <h1 className="hero__title">
               {/* words rise one after another; split by word so the Arabic letters stay joined */}

@@ -30,7 +30,7 @@
 }
 .hero__sub {
   max-width: 640px;
-  margin-block: 22px 40px;
+  margin-block: 48px 44px;
   font-size: clamp(1.0625rem, 1.6vw, 1.3125rem);
   line-height: 1.8;
   color: var(--pearl-dim);
