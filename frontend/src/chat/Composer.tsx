@@ -2,27 +2,18 @@ import { useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } 
 
 const MAX = 4000
 
-/** A question typed on the landing page is carried here once, then forgotten. */
-function takeDraft(): string {
-  try {
-    const q = sessionStorage.getItem('ai-platform.draft') ?? ''
-    sessionStorage.removeItem('ai-platform.draft')
-    return q
-  } catch {
-    return ''
-  }
-}
-
 interface Props {
   disabled: boolean
   blockedReason?: string
   onSend: (question: string) => void
   /** A line under the field: what is left today, and where answers come from. */
   note?: ReactNode
+  /** Text to start with, e.g. a landing-page question the person chose not to send where the assistant suggested. */
+  initialText?: string
 }
 
-export default function Composer({ disabled, blockedReason, onSend, note }: Props) {
-  const [text, setText] = useState(takeDraft)
+export default function Composer({ disabled, blockedReason, onSend, note, initialText = '' }: Props) {
+  const [text, setText] = useState(initialText)
   const field = useRef<HTMLTextAreaElement>(null)
   const blocked = disabled || Boolean(blockedReason)
 

@@ -66,6 +66,17 @@ export const getUsage = () => api<Usage>('/me/usage')
 export const getMyDepartments = () =>
   api<{ id: string; name: string }[]>('/me/departments').catch(() => [] as { id: string; name: string }[])
 
+/** Every department this person may ask; `home` marks their own. Empty if the server cannot say. */
+export const getAskableDepartments = () =>
+  api<{ id: string; name: string; home: boolean }[]>('/me/askable-departments')
+    .catch(() => [] as { id: string; name: string; home: boolean }[])
+
+/** The department the assistant picks for a question: where the closest passage this person may read lives
+ * (`sources`), else their own department (`home`). Null if the server cannot say. */
+export interface Routed { department_id: string; name: string; routed_by: 'sources' | 'home' }
+export const routeQuestion = (question: string) =>
+  api<Routed>('/api/documents/route', { method: 'POST', body: JSON.stringify({ question }) }).catch(() => null)
+
 export const getMyDepartmentName = () =>
   api<{ id: string; name: string }>('/me/department').catch(() => null)
 

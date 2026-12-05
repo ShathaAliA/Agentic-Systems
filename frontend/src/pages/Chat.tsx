@@ -1,8 +1,8 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import {
-  ask, createConversation, findTurnSequence, labelConversation, firstQuestion, getMe, getMyDepartments, getUsage, listConversations, listTurns,
-  type Answer, type Conversation, type Me, type Usage,
+  ask, createConversation, findTurnSequence, labelConversation, firstQuestion, getAskableDepartments, getMe, getMyDepartments, getUsage, listConversations, listTurns, routeQuestion,
+  type Answer, type Routed, type Conversation, type Me, type Usage,
 } from '../api/chat'
 import { createHandoff } from '../api/handoffs'
 import { current } from '../auth/session'
@@ -11,6 +11,7 @@ import Rail from '../ui/Rail'
 
 // the same moving silk as the sign-in page, behind the chat window
 const GradientBackground = lazy(() => import('../components/GradientBackground'))
+import Modal from '../admin/Modal'
 import Composer from '../chat/Composer'
 import { askErrorMessage } from '../chat/format'
 import { useArchived, useFavourites } from '../chat/local'
@@ -51,10 +52,26 @@ export default function Chat() {
   // Every department the person holds a role in may be asked; the first is chosen until they pick another.
   // Named by the server; a department it cannot name gets a generic label.
   const [chosenDept, setChosenDept] = useState<string | null>(null)
+  // Any company department may be asked: one's own first, then the rest. Answers from the rest come only from
+  // documents published to an audience that includes this person; with none, the question can go to that
+  // department's staff. If the server cannot list them, fall back to one's own departments.
+  const [askable, setAskable] = useState<{ id: string; name: string; home: boolean }[]>([])
   const departments = useMemo(() => {
+    if (askable.length > 0) return [...askable.filter((d) => d.home), ...askable.filter((d) => !d.home)]
     const ids = [...new Set(me?.roles.filter((r) => r.scope === 'department' && r.department_id).map((r) => r.department_id as string) ?? [])]
-    return ids.map((id, i) => ({ id, name: deptNames[id] ?? (ids.length > 1 ? `قسمك ${i + 1}` : 'قسمك') }))
-  }, [me, deptNames])
+    return ids.map((id, i) => ({ id, name: deptNames[id] ?? (ids.length > 1 ? `قسمك ${i + 1}` : 'قسمك'), home: true }))
+  }, [me, deptNames, askable])
+  // A question typed on the landing page goes to the assistant first, which picks the department to ask. A dialog
+  // then offers to go ahead (ask that department now) or decline (keep the question in the field to send elsewhere).
+  const [landingQuestion] = useState(() => {
+    try {
+      const q = sessionStorage.getItem('ai-platform.draft') ?? ''
+      sessionStorage.removeItem('ai-platform.draft')
+      return q.trim()
+    } catch { return '' }
+  })
+  const [routed, setRouted] = useState<Routed | null>(null)
+  const [draft, setDraft] = useState({ text: '', key: 0 }) // remounting the composer puts a question back in it
   const departmentId = departments.some((d) => d.id === chosenDept) ? chosenDept : departments[0]?.id ?? null
   const departmentName = departments.find((d) => d.id === departmentId)?.name ?? 'قسمك'
 
@@ -63,17 +80,21 @@ export default function Chat() {
   useEffect(() => {
     if (!signedIn) return
     let alive = true
-    Promise.all([getMe(), getUsage().catch(() => null), listConversations(), getMyDepartments()])
-      .then(([profile, u, list, dept]) => {
+    Promise.all([getMe(), getUsage().catch(() => null), listConversations(), getMyDepartments(), getAskableDepartments(),
+      landingQuestion ? routeQuestion(landingQuestion) : null])
+      .then(([profile, u, list, dept, open, route]) => {
         if (!alive) return
         setMe(profile)
         setUsage(u)
         setConversations(list.items)
-        setDeptNames(Object.fromEntries(dept.map((d) => [d.id, d.name])))
+        setDeptNames(Object.fromEntries([...open, ...dept].map((d) => [d.id, d.name])))
+        setAskable(open)
+        if (route) setRouted(route)
+        else if (landingQuestion) setDraft({ text: landingQuestion, key: 1 }) // no route: ask it as usual
       })
       .catch(() => alive && setBootError(true))
     return () => { alive = false }
-  }, [signedIn])
+  }, [signedIn, landingQuestion])
 
   useEffect(() => {
     const todo = conversations.map((c) => c.conversation_id).filter((id) => !asked.current.has(id))
@@ -148,12 +169,12 @@ export default function Chat() {
     newConversation() // a conversation stays with one department
   }
 
-  async function run(turnKey: string, question: string, knownConversation: string | null) {
-    if (!departmentId) return
+  async function run(turnKey: string, question: string, knownConversation: string | null, dept = departmentId) {
+    if (!dept) return
     try {
       let conversationId = knownConversation
       if (!conversationId) {
-        const created = await createConversation(departmentId, uid())
+        const created = await createConversation(dept, uid())
         conversationId = created.conversation_id
         conversationFor.current.set(turnKey, conversationId)
         setActiveId(conversationId)
@@ -161,7 +182,7 @@ export default function Chat() {
         setTitles((t) => ({ ...t, [id]: question }))
         setConversations((c) => (c.some((x) => x.conversation_id === created.conversation_id) ? c : [...c, created]))
       }
-      const response = await ask({ question, departmentId, conversationId, requestKey: turnKey })
+      const response = await ask({ question, departmentId: dept, conversationId, requestKey: turnKey })
       setTurns((t) => t.map((x) => (x.key === turnKey ? { ...x, state: 'done', response, error: undefined } : x)))
       refreshUsage()
     } catch (error) {
@@ -169,10 +190,24 @@ export default function Chat() {
     }
   }
 
-  function send(question: string) {
+  function send(question: string, dept = departmentId) {
     const key = uid() // doubles as the idempotency key, so a retry never charges twice
     setTurns((t) => [...t, { key, question, state: 'pending' }])
-    void run(key, question, activeId)
+    void run(key, question, activeId, dept)
+  }
+
+  /** Go ahead with the assistant's choice: that department, a new conversation, the question sent. */
+  function acceptRoute() {
+    if (!routed) return
+    setRouted(null)
+    setChosenDept(routed.department_id)
+    send(landingQuestion, routed.department_id)
+  }
+
+  /** Decline: nothing is sent; the question waits in the field for the person to pick a department. */
+  function declineRoute() {
+    setRouted(null)
+    setDraft((d) => ({ text: landingQuestion, key: d.key + 1 }))
   }
 
   function retry(key: string) {
@@ -225,7 +260,8 @@ export default function Chat() {
   if (!me) return <main className="boot"><p role="status">جارٍ التحميل…</p></main>
 
 
-  const composer = <Composer disabled={pending || !me || !departmentId} blockedReason={blockedReason} onSend={send} />
+  const composer = <Composer key={draft.key} initialText={draft.text} disabled={pending || !me || !departmentId}
+    blockedReason={blockedReason} onSend={(q) => send(q)} />
 
   return (
     <div className="app app--world app--world-dark world-bg">
@@ -276,6 +312,25 @@ export default function Chat() {
           </>
         )}
       </div>
+      <Modal open={routed !== null} title="توجيه سؤالك" onClose={declineRoute}>
+        {routed && (
+          <>
+            <p className="route__question">«{landingQuestion}»</p>
+            <p className="ad-note">
+              {routed.routed_by === 'sources'
+                ? <>وجّه المساعد سؤالك إلى قسم <strong>{routed.name}</strong> لأن فيه مستندات قريبة منه.</>
+                : <>لم يجد المساعد مستندًا قريبًا من سؤالك، فوجّهه إلى قسمك <strong>{routed.name}</strong>.</>}
+            </p>
+            <div className="ad-actions">
+              <button type="button" className="ad-btn ad-btn--ghost" onClick={declineRoute}>رفض</button>
+              <button type="button" className="ad-btn ad-btn--primary" disabled={Boolean(blockedReason)} onClick={acceptRoute}>
+                الانتقال إلى الدردشة
+              </button>
+            </div>
+            {blockedReason && <p className="ad-note">{blockedReason}</p>}
+          </>
+        )}
+      </Modal>
       <Sidebar
         conversations={conversations}
         titles={titles}

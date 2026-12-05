@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Conversation, Usage } from '../api/chat'
-import { DEPARTMENTS } from '../landing/departments'
 import Meter from '../ui/Meter'
 import { fmtWhen } from './format'
 
@@ -13,7 +12,7 @@ interface Props {
   favourites: string[]
   archived: string[]
   /** The departments this person may ask, with the one the next question goes to. */
-  departments: { id: string; name: string }[]
+  departments: { id: string; name: string; home?: boolean }[]
   departmentId: string | null
   onDepartment: (id: string) => void
   activeId: string | null
@@ -30,7 +29,7 @@ interface Props {
 const SPARK = 'M12 3l1.8 4.6L18 9l-4.2 1.4L12 15l-1.8-4.6L6 9l4.2-1.4z'
 
 /** The department the questions go to, chosen from a short list under the chip; closes on an outside click or Escape. */
-function DepartmentPicker({ departments, value, onChange }: { departments: { id: string; name: string }[]; value: string | null; onChange: (id: string) => void }) {
+function DepartmentPicker({ departments, value, onChange }: { departments: { id: string; name: string; home?: boolean }[]; value: string | null; onChange: (id: string) => void }) {
   const [open, setOpen] = useState(false)
   const root = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -42,9 +41,17 @@ function DepartmentPicker({ departments, value, onChange }: { departments: { id:
     return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey) }
   }, [open])
   const chosen = departments.find((d) => d.id === value)
-  // the rest of the company, for reference: questions go only to one's own departments
-  const mine = new Set(departments.map((d) => d.name))
-  const others = DEPARTMENTS.filter((d) => !mine.has(d.name))
+  // one's own departments first, then the rest of the company: any may be asked
+  const homes = departments.filter((d) => d.home !== false)
+  const others = departments.filter((d) => d.home === false)
+  const option = (d: { id: string; name: string }, tip?: string) => (
+    <li key={d.id} role="option" aria-selected={d.id === value} tabIndex={0} className="side__option" title={tip}
+      onClick={() => { onChange(d.id); setOpen(false) }}
+      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onChange(d.id); setOpen(false) } }}>
+      {d.name}
+      {d.id === value && <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>}
+    </li>
+  )
   if (!chosen) return <p className="side__empty">لا يوجد قسم مرتبط بحسابك.</p>
   return (
     <div className="side__picker" ref={root}>
@@ -55,23 +62,10 @@ function DepartmentPicker({ departments, value, onChange }: { departments: { id:
       </button>
       {open && (
         <ul id="side-departments" className="side__menu" role="listbox" aria-label="الأقسام">
-          <li role="presentation" className="side__menu-group">{departments.length > 1 ? 'أقسامك' : 'قسمك'}</li>
-          {departments.map((d) => (
-            <li key={d.id} role="option" aria-selected={d.id === value} tabIndex={0} className="side__option"
-              onClick={() => { onChange(d.id); setOpen(false) }}
-              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onChange(d.id); setOpen(false) } }}>
-              {d.name}
-              {d.id === value && <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>}
-            </li>
-          ))}
+          <li role="presentation" className="side__menu-group">{homes.length > 1 ? 'أقسامك' : 'قسمك'}</li>
+          {homes.map((d) => option(d))}
           {others.length > 0 && <li role="presentation" className="side__menu-group">أقسام الشركة</li>}
-          {others.map((d) => (
-            <li key={d.id} role="option" aria-selected={false} aria-disabled="true" className="side__option side__option--off"
-              title="لا تملك صلاحية السؤال في هذا القسم">
-              {d.name}
-              <span className="side__option-note">بلا صلاحية</span>
-            </li>
-          ))}
+          {others.map((d) => option(d, 'يجيب من المستندات المتاحة لك، أو يحوّل سؤالك لموظفي القسم'))}
         </ul>
       )}
     </div>

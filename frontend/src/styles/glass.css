@@ -842,6 +842,8 @@ fieldset.ad-audience { margin: 0; min-width: 0; border: 0; }
 @media (prefers-reduced-motion: reduce) { .cites__quote { animation: none; } }
 #root .app__window--chat .composer__hint { text-align: center; color: #66716c; }
 #root .app__window--chat .composer__hint strong { color: var(--wine); font-weight: 600; }
+#root .app .route__question { margin: 0; font-weight: 600; line-height: 1.7; overflow-wrap: anywhere; text-wrap: pretty; }
+#root .app .ad-modal .ad-note strong { color: var(--wine); font-weight: 600; }
 #root .app__window--chat .side__title { border-top: 0; padding-top: 0; }
 
 /* the department chip opens the departments this person may ask */
