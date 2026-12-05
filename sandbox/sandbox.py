@@ -1,4 +1,4 @@
-"""Local trial environment with five synthetic personas. Development only.
+"""Local trial environment with six synthetic personas. Development only.
 
     python sandbox/sandbox.py setup    create the private virtualenv and install packages
     python sandbox/sandbox.py up       start a dedicated PostgreSQL (pgvector) container and build the databases
@@ -8,6 +8,7 @@
     python sandbox/sandbox.py seed     (API running) set the usage policy and publish sample documents
     python sandbox/sandbox.py check    (API running) verify what each persona can and cannot do
     python sandbox/sandbox.py provision  activate departments created from the admin screens
+    python sandbox/sandbox.py heads    give an existing environment's departments their head personas
     python sandbox/sandbox.py migrate  bring an existing environment's conversation store to the latest migration
     python sandbox/sandbox.py down     stop the container (its data is kept)
     python sandbox/sandbox.py new      set the current environment aside so the next `up` starts fresh
@@ -47,6 +48,7 @@ PERSONAS = {
     "admin": ("أدمن المنصة", "admin@sandbox.test"),
     "hr_manager": ("رئيسة الموارد البشرية", "manager.hr@sandbox.test"),
     "hr_employee": ("موظف الموارد البشرية", "employee.hr@sandbox.test"),
+    "finance_manager": ("رئيس المالية", "manager.finance@sandbox.test"),
     "finance_employee": ("موظف المالية", "employee.finance@sandbox.test"),
     "disabled": ("موظف معطّل", "disabled@sandbox.test"),
 }
@@ -255,7 +257,7 @@ def bootstrap(info):
     departments = {}
     with Session(admin, expire_on_commit=False) as session:
         for key, name in DEPARTMENTS.items():
-            head = ids["hr_manager"] if key == "hr" else None
+            head = ids.get(f"{key}_manager")
             departments[key] = admin_create(session, ids["admin"], name, head).id
             session.commit()
     write("ids.json", {"users": ids, "departments": departments, "roles": role_ids})
@@ -293,6 +295,8 @@ def grant_results(c):
     """The API's rights on the conversation store: read and insert only. Safe to repeat."""
     c.execute("GRANT SELECT ON c06_store_identity,c06_store_version,c06_result_sources TO sandbox_results_api")
     c.execute(f"GRANT SELECT,INSERT ON {RESULT_TABLES} TO sandbox_results_api")
+    # department insights: aggregate counts for a head, computed inside the store (c06_0007)
+    c.execute("GRANT EXECUTE ON FUNCTION c06_department_insights(text, timestamptz) TO sandbox_results_api")
 
 
 def migrate():
@@ -373,6 +377,33 @@ def provision():
 LIVE_MODEL = "gpt-4o-mini"
 LIVE_PRICES = ("150000", "75000", "600000")
 LIVE_KEY_FILE = "private/openai-key.txt"
+# Optional, beside the key: another OpenAI-compatible provider (for example HUMAIN). Not a secret:
+# {"name": "HUMAIN", "base_url": "https://...", "model": "...",
+#  "prices": {"input": 150000, "cached_input": 75000, "output": 600000}}   micro-USD per million tokens
+LIVE_PROVIDER_FILE = "private/llm.json"
+
+
+def live_provider():
+    """The provider `serve-live` calls: OpenAI by default, or the one described in LIVE_PROVIDER_FILE."""
+    default = {"name": "OpenAI", "base_url": None, "model": LIVE_MODEL,
+               "prices": dict(zip(("input", "cached_input", "output"), map(int, LIVE_PRICES)))}
+    path = STATE / LIVE_PROVIDER_FILE
+    if not path.exists():
+        return default
+    try:
+        given = json.loads(path.read_text(encoding="utf-8"))
+        prices = given["prices"]
+        chosen = {"name": str(given.get("name") or "custom"), "base_url": str(given["base_url"]).rstrip("/"),
+                  "model": str(given["model"]),
+                  "prices": {k: int(prices[k]) for k in ("input", "output")}}
+        if prices.get("cached_input") is not None:
+            chosen["prices"]["cached_input"] = int(prices["cached_input"])
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        raise SystemExit(f"{path} is not valid ({error.__class__.__name__}): it needs base_url, model and "
+                         "prices.input / prices.output in micro-USD per million tokens.")
+    if not chosen["base_url"].startswith("https://") or not chosen["model"]:
+        raise SystemExit(f"{path}: base_url must start with https:// and model must be set.")
+    return chosen
 
 
 def serve_live():
@@ -401,22 +432,27 @@ def serve(live=False):
         "LLM_INPUT_MICRO_USD_PER_MILLION": "150000", "LLM_OUTPUT_MICRO_USD_PER_MILLION": "600000",
     })
     os.environ.pop("OPENAI_API_KEY", None)
+    os.environ.pop("OPENAI_BASE_URL", None)
     os.environ.pop("LLM_CACHED_INPUT_MICRO_USD_PER_MILLION", None)
     if live:
         key_file = STATE / LIVE_KEY_FILE
         key = key_file.read_text(encoding="utf-8").strip() if key_file.exists() else ""
-        if not key.startswith("sk-"):
-            raise SystemExit(f"Put your OpenAI key, on one line, in {key_file} (it is never committed), then run again.")
+        if not key or any(c.isspace() for c in key):
+            raise SystemExit(f"Put your API key, on one line, in {key_file} (it is never committed), then run again.")
         try:
             import openai  # noqa: F401
         except ImportError:
             raise SystemExit("The openai package is missing: run `python sandbox/sandbox.py setup` first.")
-        input_rate, cached_rate, output_rate = LIVE_PRICES
-        os.environ.update({"OPENAI_API_KEY": key, "LLM_MODEL": LIVE_MODEL,
-                           "LLM_PRICING_REVISION": f"openai-list:{LIVE_MODEL}",
-                           "LLM_INPUT_MICRO_USD_PER_MILLION": input_rate,
-                           "LLM_CACHED_INPUT_MICRO_USD_PER_MILLION": cached_rate,
-                           "LLM_OUTPUT_MICRO_USD_PER_MILLION": output_rate})
+        provider = live_provider()
+        prices = provider["prices"]
+        os.environ.update({"OPENAI_API_KEY": key, "LLM_MODEL": provider["model"],
+                           "LLM_PRICING_REVISION": f"{provider['name'].lower()}-list:{provider['model']}",
+                           "LLM_INPUT_MICRO_USD_PER_MILLION": str(prices["input"]),
+                           "LLM_OUTPUT_MICRO_USD_PER_MILLION": str(prices["output"])})
+        if "cached_input" in prices:
+            os.environ["LLM_CACHED_INPUT_MICRO_USD_PER_MILLION"] = str(prices["cached_input"])
+        if provider["base_url"]:
+            os.environ["OPENAI_BASE_URL"] = provider["base_url"]  # read by the OpenAI client
         del key
     backend_imports()
     work = STATE / "work"  # uploaded files are stored relative to the working directory
@@ -427,7 +463,7 @@ def serve(live=False):
     import uvicorn
     from app.main import app
     if live:
-        say(f"API on {API}: answers from OpenAI {LIVE_MODEL} (charged to your key), sandbox search, synthetic "
+        say(f"API on {API}: answers from {provider['name']} {provider['model']} (charged to your key), sandbox search, synthetic "
             "documents only. Ctrl+C stops it.")
     else:
         say(f"API on {API} (stand-in models, synthetic data). Ctrl+C stops it.")
@@ -454,6 +490,52 @@ def new():
     say(f"Kept the old environment in {kept} and container {info['container']} (stopped). Run `up` for a new one.")
 
 
+def heads():
+    """Give each department its head from PERSONAS (`<key>_manager`) when it has none yet. Safe to repeat;
+    for environments built before a head persona was added. New accounts' passwords go to accounts.json."""
+    in_venv()
+    backend_imports()
+    from sqlalchemy import create_engine, select
+    from sqlalchemy.orm import Session
+    from app.auth.enroll import set_password
+    from app.departments.models import CreationGrant
+    from app.departments.service import bind_head
+    from app.models import User
+
+    info, ids, accounts = read("info.json"), read("ids.json"), read("accounts.json")
+    engine = create_engine(url("sandbox_admin", info["admin_password"], CENTRAL), hide_parameters=True)
+    for key, department_id in ids["departments"].items():
+        persona = f"{key}_manager"
+        if persona not in PERSONAS:
+            continue
+        name, email = PERSONAS[persona]
+        with Session(engine) as session:
+            owner = session.scalar(select(User.email).join(CreationGrant, CreationGrant.head_user_id == User.id)
+                                   .where(CreationGrant.department_id == department_id))
+        if owner and owner != email:
+            say(f"    {DEPARTMENTS[key]}: already headed by {owner}; left as it is")
+            continue
+        with Session(engine, expire_on_commit=False) as session:
+            user = session.scalar(select(User).filter_by(email=email))
+            if user is None:
+                user = User(email=email, name=name, status="active")
+                session.add(user)
+                session.commit()
+            ids["users"][persona] = str(user.id)
+        if persona not in accounts:
+            password = secrets.token_urlsafe(15)
+            with Session(engine) as session:
+                set_password(session, email, password)
+            accounts[persona] = {"name": name, "email": email, "password": password}
+        with Session(engine) as session:
+            bind_head(session, ids["users"]["admin"], department_id, ids["users"][persona])
+            session.commit()
+        say(f"    {DEPARTMENTS[key]}: {email}")
+    write("ids.json", ids)
+    write("accounts.json", accounts)
+    engine.dispose()
+
+
 def seed():
     in_venv()
     import scenarios
@@ -467,7 +549,7 @@ def check():
 
 
 COMMANDS = {"setup": setup, "up": up, "serve": serve, "serve-live": serve_live, "seed": seed, "check": check,
-            "provision": provision, "migrate": migrate, "down": down, "new": new}
+            "provision": provision, "heads": heads, "migrate": migrate, "down": down, "new": new}
 
 if __name__ == "__main__":
     if len(sys.argv) != 2 or sys.argv[1] not in COMMANDS:

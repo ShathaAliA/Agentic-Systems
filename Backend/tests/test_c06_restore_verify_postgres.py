@@ -64,7 +64,7 @@ def test_restored_rows_match_the_source_exactly_and_are_not_empty(drill):
 def test_restored_schema_identity_and_security_flags_are_preserved(drill):
     _, admin, _, name = drill
     with admin.connect() as c:
-        assert c.scalar(text("SELECT version_num FROM public.c06_store_version")) == "c06_0006"
+        assert c.scalar(text("SELECT version_num FROM public.c06_store_version")) == "c06_0007"
         assert c.execute(text("SELECT current_database(), kind, version FROM public.c06_store_identity")).one() == (name, "conversation_results", 1)
         flags = c.execute(text("""SELECT relname, relrowsecurity AND relforcerowsecurity FROM pg_class
             WHERE relname = ANY(:t) AND relkind='r'"""), {"t": list(TABLES)}).all()

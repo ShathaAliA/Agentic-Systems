@@ -12,6 +12,11 @@ foreach ($p in $old) {
 }
 Start-Sleep -Seconds 1
 
+# Windows Smart App Control can block SQLAlchemy's compiled extensions ("An Application Control policy has blocked
+# this file"). SQLAlchemy's own pure-Python mode avoids loading them; it is slightly slower and changes no security
+# setting.
+$env:DISABLE_SQLALCHEMY_CEXT_RUNTIME = '1'
+
 $mode = if ($Free) { 'serve' } else { 'serve-live' }
 Set-Location $root
 & "$root\.local\sandbox-venv\Scripts\python.exe" sandbox/sandbox.py $mode

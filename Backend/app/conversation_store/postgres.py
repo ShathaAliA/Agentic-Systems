@@ -81,7 +81,7 @@ class PostgresResultStore:
                 if identity != [(self.database, "conversation_results", 1)]:
                     raise UsageError(503, "result_store_identity_invalid")
                 sealed = conn.execute(text("""
-                    SELECT (SELECT version_num FROM public.c06_store_version)='c06_0006'
+                    SELECT (SELECT version_num FROM public.c06_store_version)='c06_0007'
                       AND NOT has_any_column_privilege(current_user,'public.c06_result_sources','INSERT')
                       AND NOT has_schema_privilege(current_user,'public','CREATE')
                       AND NOT EXISTS (SELECT 1 FROM pg_catalog.pg_class t

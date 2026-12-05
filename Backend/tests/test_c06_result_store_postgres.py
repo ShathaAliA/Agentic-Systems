@@ -121,7 +121,7 @@ def record(user="employee", outcome="answered"):
 def test_store_migrations_and_no_central_schema(engines):
     admin, _ = engines
     with admin.connect() as c:
-        assert c.scalar(text("SELECT version_num FROM c06_store_version")) == "c06_0006"
+        assert c.scalar(text("SELECT version_num FROM c06_store_version")) == "c06_0007"
         tables = set(c.scalars(text("SELECT tablename FROM pg_tables WHERE schemaname='public'")))
         assert tables == {"c06_store_version", "c06_store_identity", "c06_results", "c06_result_sources", "c06_conversations", "c06_turns", "c06_question_intents",
                           "c06_handoffs", "c06_handoff_events", "c06_handoff_messages", "c06_handoff_reads",

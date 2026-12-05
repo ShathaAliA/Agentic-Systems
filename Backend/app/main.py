@@ -18,6 +18,7 @@ from app.usage.routes import router as usage_router
 from app.role_policies.routes import router as role_policies_router
 from app.conversation_store.routes import router as conversations_router
 from app.handoffs.routes import (admin_router as handoff_admin_router, notifications_router, router as handoffs_router)
+from app.handoffs.insights import router as insights_router
 
 
 def create_app(*, central_engine=None, auth_settings=None, document_result_store_factory=None,
@@ -70,6 +71,7 @@ def create_app(*, central_engine=None, auth_settings=None, document_result_store
     app.include_router(handoffs_router)
     app.include_router(notifications_router)
     app.include_router(handoff_admin_router)
+    app.include_router(insights_router)
 
     install_inner(app, security)
     app.add_middleware(ResponseSecurityMiddleware)
