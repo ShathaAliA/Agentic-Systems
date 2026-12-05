@@ -148,3 +148,20 @@ def test_admin_audit_over_http(world):
     assert client.get(f"{base}/access-log?after=bad", headers=h["admin"]).json()["detail"] == "invalid_cursor"
     assert client.post(f"/api/handoffs/{created}/claim", headers=h["admin"]).status_code in (403, 404)  # Admin is not a handler
     client.post(f"/api/handoffs/{created}/close", headers=h["outsider"])
+
+
+def test_names_and_transfer_targets_over_http(world):
+    runtime, client, h, dept = world
+    created = client.post("/api/handoffs", json=body(runtime, dept), headers=h["employee"]).json()
+    identity = created["handoff_id"]
+    assert created["requester_name"] and created["assignee_name"] is None
+    assert client.get(f"/api/handoffs/{identity}/handlers", headers=h["employee"]).status_code == 403
+    assert client.get(f"/api/handoffs/{identity}/handlers").status_code == 401
+    listed = client.get(f"/api/handoffs/{identity}/handlers", headers=h["outsider"])
+    assert listed.status_code == 200 and listed.json() == {"items": []} and "no-store" in listed.headers["cache-control"]
+    claimed = client.post(f"/api/handoffs/{identity}/claim", headers=h["outsider"]).json()
+    assert claimed["assignee_name"] and claimed["assignee_name"] != claimed["requester_name"]
+    client.post(f"/api/handoffs/{identity}/messages", json={"body": "تفضل"}, headers=h["outsider"])
+    thread = client.get(f"/api/handoffs/{identity}/messages", headers=h["employee"]).json()["items"]
+    assert thread[0]["author_name"] == claimed["assignee_name"]
+    client.post(f"/api/handoffs/{identity}/close", headers=h["outsider"])

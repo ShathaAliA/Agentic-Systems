@@ -14,6 +14,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.handoffs import access
+from app.handoffs.names import named
 from app.usage.service import UsageError, clock, count_questions, periods, policy
 
 DEFAULT_OPEN_CAP = 5
@@ -143,6 +144,7 @@ class HandoffService:
             raise UsageError(403, "handoff_not_assignee")
 
     # -- employee --------------------------------------------------------------------------------------------
+    @named
     def create(self, conversation_id, turn_sequence, department_id, summary, request_key):
         if (type(turn_sequence) is not int or not 1 <= turn_sequence <= 2**31 - 1
                 or type(department_id) is not str or not DEPARTMENT.fullmatch(department_id)
@@ -205,6 +207,7 @@ class HandoffService:
                 dict(id=identity, u=self.user_id, d=department_id, c=conversation, q=turn_sequence, k=request_key, s=summary))
             return {**self.refresh(c, {"id": identity}, staff), "replayed": False}
 
+    @named
     def get(self, identity):
         staff = self.staff()
         with self.store.connection(staff_departments=staff) as c:
@@ -223,9 +226,11 @@ class HandoffService:
             return dict(items=[self.view(r, self.role(r, staff)) for r in rows[:limit]],
                         next_cursor=str(rows[limit - 1]["id"]) if len(rows) > limit else None)
 
+    @named
     def list_mine(self, limit=20, after=None):
         return self.listing("h.requester_id=:actor", {}, limit, after, self.staff())
 
+    @named
     def list_inbox(self, status=None, department_id=None, limit=20, after=None):
         staff = self.staff()
         if status is not None and status not in STATUSES:
@@ -243,6 +248,7 @@ class HandoffService:
             params["kinds"] = KINDS_BY_STATUS[status]
         return self.listing(where, params, limit, after, staff)
 
+    @named
     def messages(self, identity, limit=50, after=0):
         page_limit(limit)
         if type(after) is not int or not 0 <= after <= 2**31 - 1:
@@ -298,6 +304,7 @@ class HandoffService:
         self.require_handler(row, role)
         return row
 
+    @named
     def claim(self, identity):
         staff = self.staff()
         with self.store.connection(staff_departments=staff) as c:
@@ -309,6 +316,17 @@ class HandoffService:
             self.insert_event(c, row, "claimed", self.user_id, self.user_id)
             return self.refresh(c, row, staff)
 
+    def handlers(self, identity):
+        """Colleagues this handoff can be transferred to. Only its department's handlers may ask."""
+        staff = self.staff()
+        with self.store.connection(staff_departments=staff) as c:
+            row = self.handled(c, identity, staff)
+        with Session(self.central) as s:
+            people = access.handlers(s, row["department_id"])
+        return dict(items=[dict(user_id=who, name=name) for who, name in people
+                           if who not in (self.user_id, row["requester_id"])])
+
+    @named
     def transfer(self, identity, to_user_id):
         if type(to_user_id) is not str or not 1 <= len(to_user_id) <= 36:
             raise UsageError(422, "invalid_handoff_command")
@@ -324,6 +342,7 @@ class HandoffService:
             self.insert_event(c, row, "transferred", self.user_id, to_user_id)
             return self.refresh(c, row, staff)
 
+    @named
     def close(self, identity):
         staff = self.staff()
         with self.store.connection(staff_departments=staff) as c:
@@ -334,6 +353,7 @@ class HandoffService:
             self.insert_event(c, row, "closed", self.user_id)
             return self.refresh(c, row, staff)
 
+    @named
     def reopen(self, identity):
         staff = self.staff()
         with self.store.connection(staff_departments=staff) as c:

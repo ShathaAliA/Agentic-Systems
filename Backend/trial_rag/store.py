@@ -204,10 +204,11 @@ def extract_text(name, data):
         text = read_xlsx(data)
     elif ext == ".pdf":
         try:
-            from pypdf import PdfReader
+            import pymupdf  # a declared dependency (requirements.txt); also renders pages for OCR below
         except ImportError:
-            raise ValueError("PDF needs: pip install pypdf (scanned PDFs need OCR and are not supported)") from None
-        pages = [(page.extract_text() or "").strip() for page in PdfReader(io.BytesIO(data)).pages]
+            raise ValueError("PDF needs: pip install pymupdf") from None
+        with pymupdf.open(stream=data, filetype="pdf") as document:
+            pages = [page.get_text().strip() for page in document]
         scanned = [i for i, page_text in enumerate(pages) if len(page_text) < MIN_PAGE_CHARS]
         if scanned:
             if len(scanned) > MAX_OCR_PAGES:

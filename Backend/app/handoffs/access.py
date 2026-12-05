@@ -57,3 +57,20 @@ def may_audit(session: Session, user_id: str) -> bool:
         .where(RoleAssignment.user_id == user_id, RoleAssignment.department_id.is_(None),
                Role.scope == "global", Permission.code == AUDIT)
         .limit(1)) is not None
+
+
+def handlers(session: Session, department_id: str) -> list[tuple[str, str]]:
+    """(id, name) of everyone who may handle this department right now; the same conditions as staff_departments."""
+    return [tuple(row) for row in session.execute(
+        select(User.id, User.name)
+        .join(RoleAssignment, RoleAssignment.user_id == User.id)
+        .join(Role, Role.id == RoleAssignment.role_id)
+        .join(RolePermission, RolePermission.role_id == Role.id)
+        .join(Permission, Permission.id == RolePermission.permission_id)
+        .join(DepartmentMembership, (DepartmentMembership.user_id == User.id)
+              & (DepartmentMembership.department_id == RoleAssignment.department_id))
+        .join(Department, Department.id == RoleAssignment.department_id)
+        .where(RoleAssignment.department_id == department_id, Role.scope == "department", Permission.code == HANDLE,
+               User.status == "active", DepartmentMembership.status == "active", Department.status == "active",
+               Department.archived_at.is_(None))
+        .distinct().order_by(User.name, User.id)).all()]

@@ -93,6 +93,11 @@ def get(handoff_id: UUID, service=Depends(handoff_service)):
     return perform(lambda: service.get(str(handoff_id)))
 
 
+@router.get("/{handoff_id}/handlers")
+def handlers(handoff_id: UUID, service=Depends(handoff_service)):
+    return perform(lambda: service.handlers(str(handoff_id)))
+
+
 @router.get("/{handoff_id}/messages")
 def messages(handoff_id: UUID, limit: int = Query(50, ge=1, le=100), after: int = Query(0, ge=0, le=2**31 - 1),
              service=Depends(handoff_service)):

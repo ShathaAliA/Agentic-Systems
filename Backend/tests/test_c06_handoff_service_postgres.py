@@ -435,3 +435,46 @@ def test_audit_connection_cannot_write_content(world):
             c.execute(text("""INSERT INTO public.c06_handoff_events(id,handoff_id,requester_id,department_id,kind,actor_id,assignee_id)
                 VALUES (gen_random_uuid(),CAST(:h AS uuid),:r,:d,'claimed',:a,:a)"""),
                 dict(h=created["handoff_id"], r=w.emp, d=w.dept, a=w.admin))
+
+
+def test_responses_carry_display_names_for_every_party(world):
+    w = world  # the fixture names every user after its id
+    created, _ = make(w)
+    identity = created["handoff_id"]
+    assert (created["requester_name"], created["assignee_name"]) == (w.emp, None)
+    claimed = w.svc(w.head).claim(identity)
+    assert (claimed["assignee_name"], claimed["requester_name"]) == (w.head, w.emp)
+    w.svc(w.head).post_message(identity, "رد")
+    assert [m["author_name"] for m in w.svc(w.emp).messages(identity)["items"]] == [w.head]
+    assert w.svc(w.emp).list_mine()["items"][0]["assignee_name"] == w.head
+    assert w.svc(w.deputy).list_inbox()["items"][0]["requester_name"] == w.emp
+    detail = audit(w, w.admin).get(identity)
+    assert [(e["actor_name"], e["assignee_name"]) for e in detail["events"]] == [(w.emp, None), (w.head, w.head)]
+    assert [m["author_name"] for m in audit(w, w.admin).messages(identity)["items"]] == [w.head]
+    assert {r["actor_name"] for r in audit(w, w.admin).access_log()["items"] if r["handoff_id"] == identity} == {w.admin}
+    with Session(w.central) as s:  # a former handler keeps a name in history
+        s.get(User, w.head).status = "inactive"
+        s.commit()
+    assert w.svc(w.emp).get(identity)["assignee_name"] == w.head
+    assert "email" not in str(w.svc(w.emp).get(identity))
+
+
+def test_handlers_lists_only_current_transfer_targets_to_handlers(world):
+    w = world
+    created, _ = make(w)
+    identity = created["handoff_id"]
+    assert w.svc(w.head).handlers(identity) == {"items": [{"user_id": w.deputy, "name": w.deputy}]}
+    assert w.svc(w.deputy).handlers(identity) == {"items": [{"user_id": w.head, "name": w.head}]}
+    refused(lambda: w.svc(w.emp).handlers(identity), 403, "handoff_handler_required")
+    for stranger in (w.emp2, w.outsider, w.admin):
+        refused(lambda: w.svc(stranger).handlers(identity), 404, "handoff_not_found")
+    with Session(w.central) as s:  # revoked role, inactive user and a global role never appear
+        s.get(User, w.deputy).status = "inactive"
+        s.commit()
+    assert w.svc(w.head).handlers(identity) == {"items": []}
+    with Session(w.central) as s:
+        s.get(User, w.deputy).status = "active"
+        for row in s.query(RoleAssignment).filter_by(user_id=w.deputy).all():
+            s.delete(row)
+        s.commit()
+    assert w.svc(w.head).handlers(identity) == {"items": []}

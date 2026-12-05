@@ -125,7 +125,7 @@ def test_store_migrations_and_no_central_schema(engines):
         tables = set(c.scalars(text("SELECT tablename FROM pg_tables WHERE schemaname='public'")))
         assert tables == {"c06_store_version", "c06_store_identity", "c06_results", "c06_result_sources", "c06_conversations", "c06_turns", "c06_question_intents",
                           "c06_handoffs", "c06_handoff_events", "c06_handoff_messages", "c06_handoff_reads",
-                          "c06_handoff_access_log"}
+                          "c06_handoff_access_log", "c06_conversation_labels"}
 
 
 def test_reopen_sources_and_revocation(engines):

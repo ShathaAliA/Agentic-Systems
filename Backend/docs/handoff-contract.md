@@ -103,6 +103,17 @@ catalog and `seed.py`; `handoffs:audit` is seeded for Admin and used from H5. Ex
 rows added by seed or an admin step before roles can be mapped, as with every other code. Responses under
 `/api/handoffs` and `/api/admin` carry `Cache-Control: no-store`.
 
+### Names and transfer targets
+
+`GET /api/handoffs/{id}/handlers` returns `{items: [{user_id, name}]}`: the people this handoff can be transferred to,
+that is the current handlers of its department (same conditions as for handling: active user, active membership, active
+department, department-scoped `handoffs:handle`), without the caller and the requester. Handlers only.
+
+Wherever a handoff response carries `requester_id`, `assignee_id`, `author_id` or `actor_id` (employee, handler and
+Admin audit routes) it also carries `requester_name`, `assignee_name`, `author_name`, `actor_name`, read from Central
+with one query per response. **Only the display name** is exposed, never email, roles or status; someone who has since
+left keeps their name in history, and an unknown id gives `null`. Names are not stored in the C06 store.
+
 ## Notification feed (H4) — `app/handoffs/notifications.py`
 
 `GET /api/notifications?limit=&after=` returns `{unread_handoffs, items, next_cursor}`; `GET /api/notifications/count`
@@ -143,14 +154,17 @@ below revision `c06_0005`. Take a backup before migrating, as with every C06 mig
 | Suite | Result |
 | --- | --- |
 | Handoff schema (H1) | 26 passed |
-| Handoff service, notifications and Admin audit (H2, H4, H5) | 16 passed |
-| Handoff API: employee, handler, bell, Admin audit, Admin cap (H3–H5) | 5 passed |
+| Handoff service, notifications, Admin audit and names (H2, H4, H5) | 18 passed |
+| Handoff API: employee, handler, bell, Admin audit, Admin cap, names (H3–H5) | 6 passed |
 | result_store / conversations / sealing | 16 / 13 / 7 passed (1 native-only skip) |
 | authorization / lifecycle / security | 24 / 11 / 20 passed |
 | recovery + restore drill (covers the five handoff tables) | 7 + 5 passed |
 | authentication / role_policies / core_access / usage | 2 / 5 / 6 / 10 passed |
 | joint /ask (SQLite tenant) | 8 passed |
 | Unit suite (no PostgreSQL) | 570 passed, 44 skipped |
+
+The service and API rows and the unit suite were re-run on 2026-12-01 with the names change (unit: 571 passed, 43 skipped,
+one of them re-run with a writable checkout); the other rows are from 2026-11-22.
 
 Hosted CI ran the handoff groups natively on Windows PostgreSQL and the unit and container jobs on Linux for H2–H4.
 
