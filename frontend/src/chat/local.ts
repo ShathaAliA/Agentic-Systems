@@ -1,8 +1,8 @@
 import { useCallback, useState } from 'react'
 
 /**
- * Small per-browser lists the server does not keep: the conversations someone starred, and how they rated an answer.
- * Both stay on this device only; nothing here is sent anywhere.
+ * Small per-browser lists the server does not keep: the conversations someone starred or archived.
+ * They stay on this device only; nothing here is sent anywhere.
  */
 function read<T>(key: string, fallback: T): T {
   try {
@@ -22,8 +22,14 @@ function write(key: string, value: unknown) {
 }
 
 /** Starred conversations, per person. */
-export function useFavourites(userId: string | null) {
-  const key = `ai-platform.favourites.${userId ?? 'anon'}`
+export const useFavourites = (userId: string | null) => useIdList('favourites', userId)
+
+/** Archived conversations, per person: off the main list, kept under «المؤرشفة». */
+export const useArchived = (userId: string | null) => useIdList('archived', userId)
+
+/** A per-person list of conversation ids kept on this device. */
+function useIdList(name: string, userId: string | null) {
+  const key = `ai-platform.${name}.${userId ?? 'anon'}`
   // the person becomes known after the first render, so the list follows the key rather than the first read
   const [saved, setSaved] = useState(() => ({ key, ids: read<string[]>(key, []) }))
   const ids = saved.key === key ? saved.ids : read<string[]>(key, [])
@@ -31,22 +37,4 @@ export function useFavourites(userId: string | null) {
   const toggle = useCallback((id: string) => save(ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]), [ids, save])
   const add = useCallback((id: string) => { if (!ids.includes(id)) save([...ids, id]) }, [ids, save])
   return { ids, toggle, add }
-}
-
-export type Vote = 'up' | 'down'
-const VOTES = 'ai-platform.votes'
-
-/** How this person rated one answer, keyed by the request that produced it. */
-export function useVote(requestId: string) {
-  const [vote, setVote] = useState<Vote | null>(() => read<Record<string, Vote>>(VOTES, {})[requestId] ?? null)
-  const choose = useCallback((v: Vote) => {
-    const all = read<Record<string, Vote>>(VOTES, {})
-    const next = all[requestId] === v ? null : v
-    if (next) all[requestId] = next
-    else delete all[requestId]
-    write(VOTES, all)
-    setVote(next)
-    return next
-  }, [requestId])
-  return { vote, choose }
 }

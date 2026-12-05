@@ -30,10 +30,16 @@ export function replaceDocument(dept: string, id: number, version: number, file:
   return api<unknown>(`/api/documents/${id}/version`, { method: 'POST', body: form })
 }
 export const reviewDocument = (dept: string, id: number) => api<Review>(`/api/documents/${id}/review?${q(dept)}`)
-/** `ownOnly` publishes to this department; otherwise to everyone (both audience fields empty). */
-export const approveDocument = (dept: string, id: number, version: number, ownOnly: boolean) =>
-  api<unknown>(`/api/documents/${id}/approve?${q(dept)}`,
-    body('POST', { expected_version: version, audiences: [{ department_id: ownOnly ? dept : null, role_id: null }] }))
+/** Who may receive answers from a published document: a department (null = any) and a role (null = any). */
+export type AudienceKey = 'company_admin' | 'department_head' | 'department_employees' | 'all_department_heads' | 'everyone'
+export interface AudienceOption { key: AudienceKey; department_id: string | null; role_id: string | null }
+export const audienceOptions = (dept: string) =>
+  api<{ options: AudienceOption[] }>(`/api/documents/audience-options?${q(dept)}`)
+export const approveDocument = (dept: string, id: number, version: number, audiences: AudienceOption[]) =>
+  api<unknown>(`/api/documents/${id}/approve?${q(dept)}`, body('POST', {
+    expected_version: version,
+    audiences: audiences.map(({ department_id, role_id }) => ({ department_id, role_id })),
+  }))
 export const reviseDocument = (dept: string, id: number, version: number, text: string) =>
   api<unknown>(`/api/documents/${id}/revise?${q(dept)}`, body('POST', { expected_version: version, text }))
 export const renameDocument = (dept: string, id: number, version: number, filename: string) =>

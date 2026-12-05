@@ -88,7 +88,8 @@ OPERATIONS += [Operation(method, "/api/documents" + path, "document") for method
     ("POST", "/ask"), ("GET", "/"), ("GET", "/download/{document_id}"),
     ("POST", "/{document_id}/archive"), ("GET", "/{document_id}"), ("PATCH", "/{document_id}"),
     ("POST", "/{document_id}/version"), ("POST", "/{document_id}/permissions"),
-    ("GET", "/{document_id}/permissions"), ("DELETE", "/{document_id}/permissions/{audience_id}")]]
+    ("GET", "/{document_id}/permissions"), ("DELETE", "/{document_id}/permissions/{audience_id}"),
+    ("GET", "/audience-options")]]
 TOOLING = {"/docs", "/docs/oauth2-redirect", "/redoc", "/openapi.json"}
 PROTECTED = [op for op in OPERATIONS if op.policy not in {"public", "login"}]
 ADMIN = [op for op in OPERATIONS if op.policy in {"core_admin", "department_admin"}]

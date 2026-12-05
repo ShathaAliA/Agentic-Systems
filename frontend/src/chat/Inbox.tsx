@@ -67,20 +67,20 @@ export default function Inbox({ departmentName, onOpen, refreshKey }: Props) {
       <button
         type="button"
         className="inbox__btn"
-        aria-label={count > 0 ? `صندوق الوارد، ${fmtNumber(count)} غير مقروء` : 'صندوق الوارد'}
+        aria-label={count > 0 ? `الإشعارات، ${fmtNumber(count)} غير مقروء` : 'الإشعارات'}
         aria-expanded={open}
         aria-controls="inbox-panel"
         onClick={() => setOpen((v) => !v)}
       >
         <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
-          <path d="M3 13.5 5.6 5.8A2 2 0 0 1 7.5 4.5h9a2 2 0 0 1 1.9 1.3L21 13.5V18a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18z M3 13.5h5.2a1 1 0 0 1 1 .8 2.9 2.9 0 0 0 5.6 0 1 1 0 0 1 1-.8H21" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" strokeLinecap="round" />
+          <path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15z M10 20.5a2.2 2.2 0 0 0 4 0" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" strokeLinecap="round" />
         </svg>
         {count > 0 && <span className="inbox__badge" aria-hidden="true">{count > 9 ? '٩+' : fmtNumber(count)}</span>}
       </button>
 
       {open && (
         <div id="inbox-panel" className="inbox__panel" role="region" aria-label="الإشعارات">
-          <h2 className="inbox__title">صندوق الوارد</h2>
+          <h2 className="inbox__title">الإشعارات</h2>
           {items === null && <p className="inbox__note" role="status">جارٍ التحميل…</p>}
           {failed && <p className="inbox__note" role="alert">تعذّر تحميل الإشعارات. حاول لاحقًا.</p>}
           {items !== null && !failed && items.length === 0 && <p className="inbox__note">لا توجد إشعارات جديدة.</p>}

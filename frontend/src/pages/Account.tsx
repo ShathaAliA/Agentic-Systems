@@ -11,7 +11,7 @@ import Shell from '../ui/Shell'
 
 const NAV = [
   { to: '/account', label: 'رصيدي', icon: 'wallet' as const, end: true },
-  { to: '/account/requests', label: 'طلباتي', icon: 'inbox' as const },
+  { to: '/account/requests', label: 'طلباتي', icon: 'requests' as const },
 ]
 
 /** Someone authorised to open a new department finds the button here. */
@@ -58,19 +58,19 @@ function Balance({ me }: { me: Me }) {
               <div className="ad-card"><Meter label="أسئلة هذا الشهر" used={data.usage.monthly_used_or_held} left={data.usage.monthly_remaining} /></div>
             </div>
           ) : <p className="ad-note">لم تُضبط سياسة الاستخدام بعد.</p>}
-          <Block title="أسئلتي المحسوبة">
+          <Block title="أسئلتي المحسوبة" collapsible defaultOpen={false}>
             <Status empty={data.requests.length === 0 && 'لم تُرسل أسئلة بعد.'} />
             {data.requests.length > 0 && (
               <Table head={['الوقت', 'الحالة', 'النتيجة']}>
-                {data.requests.map((r) => <tr key={r.id}><td>{fmtWhen(r.created_at)}</td><td>{usageName(r.state)}</td><td>{usageName(r.outcome)}</td></tr>)}
+                {data.requests.map((r) => <tr key={r.id}><td data-sort={r.created_at}>{fmtWhen(r.created_at)}</td><td>{usageName(r.state)}</td><td>{usageName(r.outcome)}</td></tr>)}
               </Table>
             )}
           </Block>
-          <Block title="حركات الرصيد">
+          <Block title="حركات الرصيد" collapsible defaultOpen={false}>
             <Status empty={data.ledger.length === 0 && 'لا توجد حركات.'} />
             {data.ledger.length > 0 && (
               <Table head={['الوقت', 'الحدث', 'الأسئلة', 'التكلفة']}>
-                {data.ledger.map((e) => <tr key={e.id}><td>{fmtWhen(e.created_at)}</td><td>{usageName(e.event)}</td><td>{fmtNumber(e.question_delta)}</td><td>{money(e.cost_micro_usd)}</td></tr>)}
+                {data.ledger.map((e) => <tr key={e.id}><td data-sort={e.created_at}>{fmtWhen(e.created_at)}</td><td>{usageName(e.event)}</td><td data-sort={e.question_delta}>{fmtNumber(e.question_delta)}</td><td data-sort={e.cost_micro_usd ?? 0}>{money(e.cost_micro_usd)}</td></tr>)}
               </Table>
             )}
           </Block>
@@ -94,7 +94,7 @@ function Requests() {
               <td className="ad-ellipsis">{h.summary}</td>
               <td><Badge>{HANDOFF_STATUS[h.status] ?? h.status}</Badge></td>
               <td>{h.unread > 0 ? fmtNumber(h.unread) : '—'}</td>
-              <td>{fmtWhen(h.created_at)}</td>
+              <td data-sort={h.created_at}>{fmtWhen(h.created_at)}</td>
               <td><Link className="ad-btn ad-btn--ghost" to="/app" state={{ handoffId: h.handoff_id }}>فتح</Link></td>
             </tr>
           ))}

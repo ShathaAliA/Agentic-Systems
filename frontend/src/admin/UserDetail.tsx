@@ -10,6 +10,7 @@ import Meter from '../ui/Meter'
 import { Badge, Block, Confirm, Panel, Result, Status, Table } from '../ui/kit'
 import { EVENT_NAME, ROLE_NAME, money } from '../ui/labels'
 import { USER_STATUS } from './messages'
+import Select from '../ui/Select'
 
 export default function UserDetail() {
   const { userId = '' } = useParams()
@@ -93,10 +94,10 @@ export default function UserDetail() {
         )}
         <form className="ad-row" onSubmit={addMembership}>
           <label className="ad-field">قسم
-            <select className="ad-select" value={memberDept} onChange={(e) => setMemberDept(e.target.value)}>
+            <Select value={memberDept} onChange={setMemberDept}>
               <option value="">اختر قسمًا</option>
               {active.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
-            </select>
+            </Select>
           </label>
           <button type="submit" className="ad-btn ad-btn--primary" disabled={action.busy || !memberDept}>إضافة عضوية</button>
         </form>
@@ -117,17 +118,17 @@ export default function UserDetail() {
         )}
         <form className="ad-row" onSubmit={addRole}>
           <label className="ad-field">الدور
-            <select className="ad-select" value={roleId} onChange={(e) => setRoleId(e.target.value)}>
+            <Select value={roleId} onChange={setRoleId}>
               <option value="">اختر دورًا</option>
               {data.roles.map((r) => <option key={r.id} value={r.id}>{ROLE_NAME[r.name] ?? r.name}</option>)}
-            </select>
+            </Select>
           </label>
           {role?.scope === 'department' && (
             <label className="ad-field">في قسم
-              <select className="ad-select" value={roleDept} onChange={(e) => setRoleDept(e.target.value)}>
+              <Select value={roleDept} onChange={setRoleDept}>
                 <option value="">اختر من أقسام عضويته</option>
                 {active.filter((d) => joined.includes(d.id)).map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
-              </select>
+              </Select>
             </label>
           )}
           <button type="submit" className="ad-btn ad-btn--primary" disabled={action.busy || !role || (role.scope === 'department' && !roleDept)}>منح الدور</button>
@@ -138,7 +139,7 @@ export default function UserDetail() {
         <Status empty={data.events.length === 0 && 'لا توجد تغييرات مسجّلة.'} />
         {data.events.length > 0 && (
           <Table head={['التغيير', 'الوقت']}>
-            {data.events.map((e) => <tr key={e.id}><td>{EVENT_NAME[e.action] ?? e.action}</td><td>{fmtWhen(e.created_at)}</td></tr>)}
+            {data.events.map((e) => <tr key={e.id}><td>{EVENT_NAME[e.action] ?? e.action}</td><td data-sort={e.created_at}>{fmtWhen(e.created_at)}</td></tr>)}
           </Table>
         )}
       </Block>

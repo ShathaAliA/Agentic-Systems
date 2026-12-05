@@ -56,10 +56,10 @@ function Policy({ roleId }: { roleId: string }) {
           <Table head={['الإصدار', 'أُضيف', 'أُزيل', 'الوقت']}>
             {page.data.events.map((e) => (
               <tr key={e.id}>
-                <td>{fmtNumber(e.version)}</td>
+                <td data-sort={e.version}>{fmtNumber(e.version)}</td>
                 <td>{e.after.filter((c) => !e.before.includes(c)).map(label).join('، ') || '—'}</td>
                 <td>{e.before.filter((c) => !e.after.includes(c)).map(label).join('، ') || '—'}</td>
-                <td>{fmtWhen(e.created_at)}</td>
+                <td data-sort={e.created_at}>{fmtWhen(e.created_at)}</td>
               </tr>
             ))}
           </Table>

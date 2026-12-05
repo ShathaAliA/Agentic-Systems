@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import type { Answer as AnswerData } from '../api/chat'
 import Answer from './Answer'
 
@@ -17,10 +17,11 @@ interface Props {
   departmentName: string
   onRetry: (key: string) => void
   onHandoff: (data: AnswerData, summary: string) => Promise<void>
-  onLike?: (conversationId: string) => void
+  /** The question box, shown between the title and the note while the conversation is empty. */
+  composer: ReactNode
 }
 
-export default function Thread({ turns, loading, departmentName, onRetry, onHandoff, onLike }: Props) {
+export default function Thread({ turns, loading, departmentName, onRetry, onHandoff, composer }: Props) {
   const end = useRef<HTMLDivElement>(null)
   useEffect(() => {
     end.current?.scrollIntoView({ block: 'end', behavior: 'smooth' })
@@ -31,8 +32,9 @@ export default function Thread({ turns, loading, departmentName, onRetry, onHand
   if (turns.length === 0) {
     return (
       <div className="thread thread--empty">
-        <h2 className="empty__title">اسأل عن مستندات {departmentName}</h2>
-        <p className="empty__text">تُجاب أسئلتك من مستندات قسمك المعتمدة فقط، وتُعرض معها مصادرها.</p>
+        <h2 className="empty__title">اكتب سؤالك، ويجيك رد فوري!</h2>
+        {composer}
+        <p className="empty__text">إجابة سريعة بمصدرها</p>
       </div>
     )
   }
@@ -43,7 +45,7 @@ export default function Thread({ turns, loading, departmentName, onRetry, onHand
         <section key={t.key} className="turn">
           <p className="bubble">{t.question}</p>
           {t.state === 'pending' && <p className="pending" role="status">جارٍ البحث في مستندات القسم…</p>}
-          {t.state === 'done' && t.response && <Answer data={t.response} question={t.question} departmentName={departmentName} onHandoff={onHandoff} onLike={onLike} />}
+          {t.state === 'done' && t.response && <Answer data={t.response} question={t.question} departmentName={departmentName} onHandoff={onHandoff} />}
           {t.state === 'unavailable' && <p className="turn__note">{t.note}</p>}
           {t.state === 'error' && (
             <div className="turn__error" role="alert">

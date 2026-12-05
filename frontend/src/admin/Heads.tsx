@@ -4,6 +4,7 @@ import { fmtWhen } from '../chat/format'
 import { useAction, useLoad } from '../ui/hooks'
 import { Badge, Block, Result, Status, Table } from '../ui/kit'
 import { GRANT_STATE, shortId } from '../ui/labels'
+import Select from '../ui/Select'
 
 /** Who heads a department: bind a head to an existing one, or authorise someone to create theirs. */
 export default function Heads({ view }: { view: 'bind' | 'grants' }) {
@@ -38,15 +39,15 @@ export default function Heads({ view }: { view: 'bind' | 'grants' }) {
       <Block title="تعيين رئيس لقسم">
         <form className="ad-row" onSubmit={submitBind}>
           <label className="ad-field">القسم
-            <select className="ad-select" value={dept} onChange={(e) => setDept(e.target.value)}>
+            <Select value={dept} onChange={setDept}>
               <option value="">اختر قسمًا</option>
               {data.departments.filter((d) => d.status !== 'archived').map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
-            </select>
+            </Select>
           </label>
           <label className="ad-field">الرئيس
-            <select className="ad-select" value={head} onChange={(e) => setHead(e.target.value)}>
+            <Select value={head} onChange={setHead}>
               <option value="">اختر مستخدمًا</option>{options}
-            </select>
+            </Select>
           </label>
           <button type="submit" className="ad-btn ad-btn--primary" disabled={bind.busy || !dept || !head}>تعيين</button>
         </form>
@@ -63,9 +64,9 @@ export default function Heads({ view }: { view: 'bind' | 'grants' }) {
             <input className="ad-input" value={name} maxLength={150} onChange={(e) => setName(e.target.value)} />
           </label>
           <label className="ad-field">المفوَّض
-            <select className="ad-select" value={grantee} onChange={(e) => setGrantee(e.target.value)}>
+            <Select value={grantee} onChange={setGrantee}>
               <option value="">اختر مستخدمًا</option>{options}
-            </select>
+            </Select>
           </label>
           <button type="submit" className="ad-btn ad-btn--primary" disabled={grant.busy || !grantee || !name.trim()}>إصدار تفويض</button>
         </form>
@@ -78,7 +79,7 @@ export default function Heads({ view }: { view: 'bind' | 'grants' }) {
                 <td>{g.name}</td>
                 <td>{userName(g.head_user_id)}</td>
                 <td><Badge>{GRANT_STATE[g.state] ?? g.state}</Badge></td>
-                <td>{fmtWhen(g.created_at)}</td>
+                <td data-sort={g.created_at}>{fmtWhen(g.created_at)}</td>
                 <td>
                   {g.state === 'pending' && (
                     <button type="button" className="ad-btn ad-btn--ghost" disabled={grant.busy}

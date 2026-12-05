@@ -7,6 +7,7 @@ import { useAction, useLoad } from '../ui/hooks'
 import { Badge, Block, Panel, Result, Status, Table } from '../ui/kit'
 import { EVENT_NAME, HANDOFF_STATUS, shortId } from '../ui/labels'
 import Tabs from '../ui/Tabs'
+import Select from '../ui/Select'
 
 function Cap() {
   const policy = useLoad(handoffPolicy)
@@ -48,7 +49,7 @@ function Detail({ id, name, onClose }: { id: string; name: (id: string | null) =
           <p className="ad-lead">{page.data.handoff.summary}</p>
           <Table head={['الحدث', 'بواسطة', 'المستلم', 'الوقت']}>
             {page.data.handoff.events?.map((e) => (
-              <tr key={e.seq}><td>{EVENT_NAME[e.kind] ?? e.kind}</td><td>{name(e.actor_id)}</td><td>{name(e.assignee_id)}</td><td>{fmtWhen(e.created_at)}</td></tr>
+              <tr key={e.seq}><td>{EVENT_NAME[e.kind] ?? e.kind}</td><td>{name(e.actor_id)}</td><td>{name(e.assignee_id)}</td><td data-sort={e.created_at}>{fmtWhen(e.created_at)}</td></tr>
             ))}
           </Table>
           <ul className="ad-msgs">
@@ -84,10 +85,10 @@ export default function HandoffsAudit() {
           content: () => (
             <>
               <div className="ad-filters">
-                <select className="ad-select" aria-label="تصفية بالحالة" value={status} onChange={(e) => setStatus(e.target.value)}>
+                <Select aria-label="تصفية بالحالة" value={status} onChange={setStatus}>
                   <option value="">كل الحالات</option>
                   {Object.entries(HANDOFF_STATUS).map(([v, t]) => <option key={v} value={v}>{t}</option>)}
-                </select>
+                </Select>
               </div>
             <p className="ad-note">هذه الشاشة للتدقيق فقط، وكل عرض أو قراءة يُسجَّل باسمك.</p>
             <Status loading={list.loading} error={list.error} empty={list.data?.items.length === 0 && 'لا توجد طلبات.'} />
@@ -100,7 +101,7 @@ export default function HandoffsAudit() {
                     <td>{name(h.requester_id)}</td>
                     <td>{name(h.assignee_id)}</td>
                     <td><Badge>{HANDOFF_STATUS[h.status] ?? h.status}</Badge></td>
-                    <td>{fmtNumber(h.message_count)}</td>
+                    <td data-sort={h.message_count}>{fmtNumber(h.message_count)}</td>
                     <td><button type="button" className="ad-btn ad-btn--ghost" onClick={() => setOpen(h.handoff_id)}>عرض</button></td>
                   </tr>
                 ))}
@@ -121,7 +122,7 @@ export default function HandoffsAudit() {
             {log.data && log.data.items.length > 0 && (
               <Table head={['من', 'الإجراء', 'القسم', 'الوقت']}>
                 {log.data.items.map((e, i) => (
-                  <tr key={i}><td>{name(e.actor_id)}</td><td>{EVENT_NAME[e.action] ?? e.action}</td><td>{dept(e.department_id)}</td><td>{fmtWhen(e.created_at)}</td></tr>
+                  <tr key={i}><td>{name(e.actor_id)}</td><td>{EVENT_NAME[e.action] ?? e.action}</td><td>{dept(e.department_id)}</td><td data-sort={e.created_at}>{fmtWhen(e.created_at)}</td></tr>
                 ))}
               </Table>
             )}

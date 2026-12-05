@@ -6,6 +6,7 @@ import { Block, Panel, Result, Status, Table } from '../ui/kit'
 import { money, shortId, usageName } from '../ui/labels'
 import Tabs from '../ui/Tabs'
 import Overview from './Overview'
+import Select from '../ui/Select'
 
 const NUMBERS = [
   ['monthly_questions', 'أسئلة الموظف شهريًا'],
@@ -99,22 +100,22 @@ export default function Usage() {
                 {data.open.length > 0 && (
                   <Table head={['المستخدم', 'الحالة', 'المبلغ المحجوز', 'الوقت']}>
                     {data.open.map((r) => (
-                      <tr key={r.id}><td>{userName(r.user_id)}</td><td>{usageName(r.state)}</td><td>{money(r.held_micro_usd)}</td><td>{fmtWhen(r.created_at)}</td></tr>
+                      <tr key={r.id}><td>{userName(r.user_id)}</td><td>{usageName(r.state)}</td><td data-sort={r.held_micro_usd ?? 0}>{money(r.held_micro_usd)}</td><td data-sort={r.created_at}>{fmtWhen(r.created_at)}</td></tr>
                     ))}
                   </Table>
                 )}
               </Block>
               <Block title="سجل الاستهلاك" actions={
-                <select className="ad-select" aria-label="تصفية بالمستخدم" value={userId} onChange={(e) => setUserId(e.target.value)}>
+                <Select aria-label="تصفية بالمستخدم" value={userId} onChange={setUserId}>
                   <option value="">كل المستخدمين</option>
                   {data.users.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
-                </select>
+                </Select>
               }>
                 <Status loading={entries.loading} error={entries.error} empty={entries.data?.length === 0 && 'لا توجد حركات.'} />
                 {entries.data && entries.data.length > 0 && (
                   <Table head={['المستخدم', 'الحدث', 'الأسئلة', 'التكلفة', 'الوقت']}>
                     {entries.data.map((e) => (
-                      <tr key={e.id}><td>{userName(e.user_id)}</td><td>{usageName(e.event)}</td><td>{fmtNumber(e.question_delta)}</td><td>{money(e.cost_micro_usd)}</td><td>{fmtWhen(e.created_at)}</td></tr>
+                      <tr key={e.id}><td>{userName(e.user_id)}</td><td>{usageName(e.event)}</td><td data-sort={e.question_delta}>{fmtNumber(e.question_delta)}</td><td data-sort={e.cost_micro_usd ?? 0}>{money(e.cost_micro_usd)}</td><td data-sort={e.created_at}>{fmtWhen(e.created_at)}</td></tr>
                     ))}
                   </Table>
                 )}
@@ -123,7 +124,7 @@ export default function Usage() {
                 <Status empty={data.history.length === 0 && 'لا توجد تعديلات.'} />
                 {data.history.length > 0 && (
                   <Table head={['عدّلها', 'الوقت']}>
-                    {data.history.map((h) => <tr key={h.id}><td>{userName(h.actor_user_id)}</td><td>{fmtWhen(h.created_at)}</td></tr>)}
+                    {data.history.map((h) => <tr key={h.id}><td>{userName(h.actor_user_id)}</td><td data-sort={h.created_at}>{fmtWhen(h.created_at)}</td></tr>)}
                   </Table>
                 )}
               </Block>

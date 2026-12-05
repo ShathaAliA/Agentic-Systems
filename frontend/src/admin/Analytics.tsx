@@ -123,7 +123,7 @@ export default function AnalyticsPage() {
             {a.topUsers.length > 0 && (
               <Table head={['الموظف', 'القسم', 'الأسئلة', 'التكلفة']}>
                 {a.topUsers.map((u) => (
-                  <tr key={u.id}><td>{u.name}</td><td>{u.department}</td><td>{fmtNumber(u.value)}</td><td>{money(u.cost)}</td></tr>
+                  <tr key={u.id}><td>{u.name}</td><td>{u.department}</td><td data-sort={u.value}>{fmtNumber(u.value)}</td><td data-sort={u.cost ?? 0}>{money(u.cost)}</td></tr>
                 ))}
               </Table>
             )}

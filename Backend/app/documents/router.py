@@ -483,6 +483,41 @@ def ask_question(
 
 
 # ------------------------------------------------------------------
+# Audience choices offered when publishing (before any /{document_id} route)
+# ------------------------------------------------------------------
+AUDIENCE_CHOICES = (
+    # key, department scope ("this" or None = any), role name or None = any role
+    ("company_admin", None, "Admin"),
+    ("department_head", "this", "Department Manager"),
+    ("department_employees", "this", "Employee"),
+    ("all_department_heads", None, "Department Manager"),
+    ("everyone", None, None),
+)
+
+
+@router.get("/audience-options")
+def audience_options(
+    department_id: str,
+    central_db: Session = Depends(get_central_db),
+    current_user: User = Depends(get_current_user),
+):
+    """The publication audiences a department's publisher may pick, as (department_id, role_id) pairs.
+    Role ids are resolved here so the client never guesses them; a role missing from Central is left out."""
+    if not has_permission(central_db, current_user.id, "documents:update", department_id):
+        raise HTTPException(403, "Permission denied")
+    from app.models import Role
+    roles = {name: central_db.scalar(select(Role.id).where(Role.name == name).limit(1))
+             for name in {r for _, _, r in AUDIENCE_CHOICES if r}}
+    options = []
+    for key, scope, role in AUDIENCE_CHOICES:
+        if role and roles.get(role) is None:
+            continue
+        options.append({"key": key, "department_id": department_id if scope == "this" else None,
+                        "role_id": roles.get(role) if role else None})
+    return {"options": options}
+
+
+# ------------------------------------------------------------------
 # List
 # ------------------------------------------------------------------
 @router.get("/")

@@ -7,6 +7,7 @@ import Department from './pages/Department'
 import Landing from './pages/Landing'
 import Login from './pages/Login'
 import { LANDING_FREE, showTheme } from './theme'
+import Tips from './ui/Tips'
 
 /** Every page but the landing page is light; the landing page is dark, with a light band in its middle. */
 function RouteTheme() {
@@ -19,6 +20,7 @@ export default function App() {
   return (
     <BrowserRouter>
       <RouteTheme />
+      <Tips />
       <Routes>
         <Route path="/" element={<Landing />} />
         <Route path="/login" element={<Login />} />

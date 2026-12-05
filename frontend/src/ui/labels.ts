@@ -47,6 +47,7 @@ const USAGE: Record<string, string> = {
   reserved: 'محجوز', running: 'قيد المعالجة', uncertain: 'غير محسوم', refunded: 'أُعيد الرصيد', failed: 'فشل',
   question_reserved: 'حجز سؤال', execution_started: 'بدء المعالجة', attempt_authorized: 'تفويض محاولة',
   attempt_settled: 'تسوية التكلفة', request_completed: 'اكتمال الطلب', question_refunded: 'إعادة السؤال إلى الرصيد',
+  reconciliation_required: 'بانتظار تسوية التكلفة',
 }
 /** A code the list does not know is shown as it came, never hidden. */
 export const usageName = (code: string | null) => (code ? USAGE[code] ?? code : '—')

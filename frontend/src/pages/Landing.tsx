@@ -1,6 +1,8 @@
 import { Fragment, lazy, Suspense, useEffect, useRef, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Navbar from '../landing/Navbar'
+import { Icon } from '../ui/icons'
+import { fmtNumber } from '../chat/format'
 import { Faq, Footer, Problem, Security, Solution } from '../landing/Sections'
 import './Landing.css'
 
@@ -59,7 +61,8 @@ const EXAMPLES = [
     a: '٣٠ يوم عمل في السنة.',
     rest: ' يزداد الاستحقاق من ٢١ إلى ٣٠ يومًا بعد خمس سنوات خدمة متصلة.',
     src: 'سياسة الإجازة السنوية · ص ٣',
-    credits: '٤٢ من ٥٠',
+    used: 8,
+    recent: ['متى يُصرف بدل السكن؟', 'خطوات طلب إجازة مرضية'],
   },
   {
     dept: 'المالية',
@@ -67,7 +70,8 @@ const EXAMPLES = [
     a: '٤٥٠ ريالًا في اليوم.',
     rest: ' تشمل الإقامة والوجبات، وما زاد عليها يحتاج موافقة المدير المباشر.',
     src: 'دليل مصروفات السفر · ص ٧',
-    credits: '٣٨ من ٥٠',
+    used: 12,
+    recent: ['مهلة تسليم فواتير الشهر', 'سياسة السلف المؤقتة'],
   },
   {
     dept: 'تقنية المعلومات',
@@ -75,7 +79,8 @@ const EXAMPLES = [
     a: 'من بوابة الخدمات.',
     rest: ' اختر «طلب وصول عن بُعد»، وتُفعَّل الصلاحية خلال يوم عمل بعد موافقة مديرك.',
     src: 'إجراءات الوصول عن بُعد · ص ٢',
-    credits: '٤٦ من ٥٠',
+    used: 4,
+    recent: ['إعادة تعيين كلمة المرور', 'طلب جهاز محمول جديد'],
   },
 ]
 
@@ -127,15 +132,41 @@ function Example() {
       <div className="stack" ref={root}>
         {EXAMPLES.map((x, i) => (
           <div className="stack__item" key={x.dept} style={{ top: `${96 + i * 18}px` }}>
-            <article className="proof" aria-label={`مثال توضيحي ${i + 1} من ${EXAMPLES.length}`}>
-              <div className="proof__head">
-                <span className="chip chip--dept">{x.dept}</span>
-                <span className="chip chip--demo">مثال توضيحي · {['١', '٢', '٣'][i]} من ٣</span>
-                <span className="proof__credits">الرصيد <strong>{x.credits.split(' ')[0]}</strong> {x.credits.slice(x.credits.indexOf(' ') + 1)} سؤالًا</span>
+            <article className="proof win" aria-label={`مثال توضيحي ${i + 1} من ${EXAMPLES.length}: سؤال لقسم ${x.dept}`}>
+              <div className="win__body">
+                <nav className="win__rail" aria-hidden="true">
+                  <span className="win__new">+</span>
+                  <span className="win__ico"><Icon name="home" size={18} /></span>
+                  <span className="win__ico win__ico--on"><Icon name="chat" size={18} /></span>
+                  <span className="win__ico"><Icon name="account" size={18} /></span>
+                </nav>
+                <div className="win__main">
+                  <span className="chip chip--demo">مثال توضيحي · {['١', '٢', '٣'][i]} من ٣</span>
+                  <p className="proof__question">{x.q}</p>
+                  <div className="win__reply">
+                    <p className="proof__answer"><strong>{x.a}</strong>{x.rest}</p>
+                    <span className="chip chip--source">المصدر: {x.src}</span>
+                  </div>
+                  <div className="win__composer" aria-hidden="true">
+                    <span className="win__field">اكتب سؤالك…</span>
+                    <span className="win__send">
+                      <svg viewBox="0 0 20 20" width="16" height="16"><path d="M10 16V4M5 9l5-5 5 5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                    </span>
+                  </div>
+                </div>
+                <aside className="win__side" aria-hidden="true">
+                  <span className="win__lights" aria-hidden="true"><i className="win__light win__light--close" /><i className="win__light win__light--min" /><i className="win__light win__light--max" /></span>
+                  <span className="win__label">القسم</span>
+                  <span className="win__dept">{x.dept}</span>
+                  <span className="win__label">محادثاتك</span>
+                  <span className="win__row win__row--on">{x.q}</span>
+                  {x.recent.map((r) => <span className="win__row" key={r}>{r}</span>)}
+                  <span className="win__meter">
+                    <span className="win__meter-head"><span>أسئلة اليوم</span><span>{fmtNumber(x.used)} / ٥٠</span></span>
+                    <span className="win__track"><span style={{ width: `${(x.used / 50) * 100}%` }} /></span>
+                  </span>
+                </aside>
               </div>
-              <p className="proof__question">{x.q}</p>
-              <p className="proof__answer"><strong>{x.a}</strong>{x.rest}</p>
-              <span className="chip chip--source">المصدر: {x.src}</span>
             </article>
           </div>
         ))}

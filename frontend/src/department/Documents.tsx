@@ -42,8 +42,8 @@ export default function Documents({ departmentId }: { departmentId: string }) {
             <tr key={d.id}>
               <td className="ad-ellipsis">{d.filename}</td>
               <td><Badge tone={d.status}>{DOC_STATUS[d.status] ?? d.status}</Badge></td>
-              <td>{fmtNumber(d.version)}</td>
-              <td>{fmtWhen(d.upload_date)}</td>
+              <td data-sort={d.version}>{fmtNumber(d.version)}</td>
+              <td data-sort={d.upload_date}>{fmtWhen(d.upload_date)}</td>
               <td><Link className="ad-btn ad-btn--ghost" to={`/department/documents/${d.id}`}>فتح</Link></td>
             </tr>
           ))}

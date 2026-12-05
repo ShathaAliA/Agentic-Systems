@@ -9,7 +9,7 @@ import { staffDepartment } from '../ui/labels'
 
 const NAV = [
   { to: '/department', label: 'المستندات', icon: 'file' as const, end: true },
-  { to: '/department/requests', label: 'طلبات الموظفين', icon: 'inbox' as const },
+  { to: '/department/requests', label: 'طلبات الموظفين', icon: 'requests' as const },
 ]
 
 function Workspace({ me }: { me: Me }) {
@@ -20,7 +20,8 @@ function Workspace({ me }: { me: Me }) {
   return (
     <Routes>
       <Route index element={<Documents departmentId={departmentId} />} />
-      <Route path="documents/:documentId" element={<DocumentDetail departmentId={departmentId} departmentName={name} />} />
+      <Route path="documents/:documentId" element={<DocumentDetail departmentId={departmentId} departmentName={name}
+        isHead={me.roles.some((r) => r.name === 'Department Manager' && r.department_id === departmentId)} />} />
       <Route path="requests" element={<RequestList />} />
       <Route path="requests/:handoffId" element={<RequestDetail myId={me.id} />} />
       <Route path="*" element={<Navigate to="/department" replace />} />

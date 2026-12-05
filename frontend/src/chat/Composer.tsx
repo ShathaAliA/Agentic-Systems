@@ -58,7 +58,7 @@ export default function Composer({ disabled, blockedReason, onSend, note }: Prop
           className="composer__input"
           rows={1}
           maxLength={MAX}
-          placeholder="اكتب سؤالك عن مستندات قسمك…"
+          placeholder="اكتب سؤالك…"
           value={text}
           disabled={Boolean(blockedReason)}
           onChange={(e) => {
@@ -71,7 +71,7 @@ export default function Composer({ disabled, blockedReason, onSend, note }: Prop
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6" /></svg>
         </button>
       </div>
-      <p className="composer__hint">{note ?? 'Enter للإرسال · Shift + Enter لسطر جديد'}</p>
+      {note && <p className="composer__hint">{note}</p>}
     </form>
   )
 }

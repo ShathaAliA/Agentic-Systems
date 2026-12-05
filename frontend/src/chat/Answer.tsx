@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import type { Answer as AnswerData } from '../api/chat'
-import { handoffErrorMessage, locationLabel } from './format'
-import { useVote, type Vote } from './local'
+import { handoffErrorMessage, sourceLabel } from './format'
 
 const NOTES: Partial<Record<AnswerData['status'], string>> = {
   partial: 'إجابة جزئية: لم تتوفر معلومات من بعض الأقسام.',
@@ -13,7 +12,6 @@ interface Props {
   question: string
   departmentName: string
   onHandoff: (data: AnswerData, summary: string) => Promise<void>
-  onLike?: (conversationId: string) => void
 }
 
 function HandoffBox({ data, question, departmentName, onHandoff }: Props) {
@@ -64,8 +62,6 @@ function HandoffBox({ data, question, departmentName, onHandoff }: Props) {
   )
 }
 
-const UP = 'M7 11v9H4v-9h3zM7 11l4-7a2 2 0 0 1 3 1.7V10h5a2 2 0 0 1 2 2.3l-1.2 6A2 2 0 0 1 17.8 20H7'
-const DOWN = 'M7 13V4H4v9h3zM7 13l4 7a2 2 0 0 0 3-1.7V14h5a2 2 0 0 0 2-2.3l-1.2-6A2 2 0 0 0 17.8 4H7'
 
 /** Copies text; where the clipboard API is refused (some embedded browsers), falls back to a hidden selection. */
 async function writeClipboard(text: string) {
@@ -103,30 +99,6 @@ function CopyAnswer({ text }: { text: string }) {
   )
 }
 
-/** Beside each answer: the assistant's mark and a small floating bar with the rating, kept on this device. */
-function Actions({ data, onLike }: { data: AnswerData; onLike?: (conversationId: string) => void }) {
-  const { vote, choose } = useVote(data.question_request_id)
-  function rate(v: Vote) {
-    // a helpful answer also stars its conversation, so it is easy to find again under Favourites
-    if (choose(v) === 'up') onLike?.(data.conversation_id)
-  }
-  return (
-    <div className="reply__aside">
-      <span className="reply__mark" aria-hidden="true">
-        <svg viewBox="0 0 20 20"><circle cx="10" cy="3" r="2" /><circle cx="10" cy="17" r="2" /><circle cx="3" cy="10" r="2" /><circle cx="17" cy="10" r="2" /><circle className="reply__core" cx="10" cy="10" r="2.4" /></svg>
-      </span>
-      <div className="reply__tools" role="toolbar" aria-label="إجراءات الإجابة">
-        <button type="button" className="reply__tool reply__tool--up" aria-pressed={vote === 'up'} onClick={() => rate('up')} aria-label="إجابة مفيدة" title="مفيدة">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d={UP} /></svg>
-        </button>
-        <button type="button" className="reply__tool reply__tool--down" aria-pressed={vote === 'down'} onClick={() => rate('down')} aria-label="إجابة غير مفيدة" title="غير مفيدة">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d={DOWN} /></svg>
-        </button>
-      </div>
-    </div>
-  )
-}
-
 /** The documents an answer came from, as chips under it; choosing one shows the passage quoted from it. */
 function Sources({ data }: { data: AnswerData }) {
   const [open, setOpen] = useState<number | null>(null)
@@ -144,14 +116,14 @@ function Sources({ data }: { data: AnswerData }) {
               aria-controls={`quote-${data.question_request_id}`}
               onClick={() => setOpen(open === i ? null : i)}
             >
-              {i === 0 ? 'المصدر: ' : ''}{s.name} · {locationLabel(s.location)}
+              {i === 0 ? 'المصدر: ' : ''}<bdi>{sourceLabel(s.name, s.location)}</bdi>
             </button>
           </li>
         ))}
       </ul>
       {shown && (
         <blockquote id={`quote-${data.question_request_id}`} className="cites__quote">
-          <span className="cites__from">{shown.name} · {locationLabel(shown.location)}</span>
+          <span className="cites__from"><bdi>{sourceLabel(shown.name, shown.location)}</bdi></span>
           {shown.quote}
         </blockquote>
       )}
@@ -159,11 +131,10 @@ function Sources({ data }: { data: AnswerData }) {
   )
 }
 
-export default function Answer({ data, question, departmentName, onHandoff, onLike }: Props) {
+export default function Answer({ data, question, departmentName, onHandoff }: Props) {
   const notice = data.status === 'no_answer'
   return (
     <div className="reply">
-      {!notice && <Actions data={data} onLike={onLike} />}
       <article className={`answer${notice ? ' answer--notice' : ''}`}>
         {NOTES[data.status] && <p className="answer__flag">{NOTES[data.status]}</p>}
         <p className="answer__text">{data.answer}</p>

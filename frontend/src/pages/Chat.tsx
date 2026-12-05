@@ -12,8 +12,8 @@ import Rail from '../ui/Rail'
 // the same moving silk as the sign-in page, behind the chat window
 const GradientBackground = lazy(() => import('../components/GradientBackground'))
 import Composer from '../chat/Composer'
-import { askErrorMessage, fmtNumber } from '../chat/format'
-import { useFavourites } from '../chat/local'
+import { askErrorMessage } from '../chat/format'
+import { useArchived, useFavourites } from '../chat/local'
 import HandoffThread from '../chat/HandoffThread'
 import Inbox from '../chat/Inbox'
 import Sidebar from '../chat/Sidebar'
@@ -45,6 +45,7 @@ export default function Chat() {
   const [titles, setTitles] = useState<Record<string, string | null>>({})
   const asked = useRef(new Set<string>())
   const favourites = useFavourites(me?.id ?? null)
+  const archived = useArchived(me?.id ?? null)
 
   // The first department the person holds a role in. Names are only exposed to managers, so others see a generic label.
   // Every department the person holds a role in may be asked; the first is chosen until they pick another.
@@ -132,13 +133,6 @@ export default function Chat() {
   async function renameConversation(id: string, title: string) {
     const updated = await labelConversation(id, { title: title.trim() || null })
     setConversations((list) => list.map((c) => (c.conversation_id === id ? { ...c, title: updated.title } : c)))
-  }
-
-  async function hideConversation(id: string) {
-    await labelConversation(id, { hidden: true })
-    setConversations((list) => list.filter((c) => c.conversation_id !== id))
-    if (favourites.ids.includes(id)) favourites.toggle(id)
-    if (id === activeId) newConversation()
   }
 
   function newConversation() {
@@ -230,18 +224,8 @@ export default function Chat() {
   if (me && isAdmin(me)) return <Navigate to="/admin" replace />
   if (!me) return <main className="boot"><p role="status">جارٍ التحميل…</p></main>
 
-  const dailyLeft = usage?.configured ? usage.daily_remaining : null
-  const dailyAll = dailyLeft !== null && dailyLeft !== undefined && usage?.daily_used_or_held !== null && usage?.daily_used_or_held !== undefined
-    ? dailyLeft + usage.daily_used_or_held
-    : null
-  const composerNote = (
-    <>
-      {dailyLeft !== null && dailyLeft !== undefined && dailyAll !== null && (
-        <>الرصيد <strong>{fmtNumber(dailyLeft)}</strong> من {fmtNumber(dailyAll)} سؤالًا اليوم · </>
-      )}
-      الإجابات من مستندات قسمك المعتمدة فقط
-    </>
-  )
+
+  const composer = <Composer disabled={pending || !me || !departmentId} blockedReason={blockedReason} onSend={send} />
 
   return (
     <div className="app app--world app--world-dark world-bg">
@@ -264,10 +248,6 @@ export default function Chat() {
             }}
           />
           </div>
-          <p className="bar__brand">
-            <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="3" r="2" /><circle cx="10" cy="17" r="2" /><circle cx="3" cy="10" r="2" /><circle cx="17" cy="10" r="2" /><circle className="bar__core" cx="10" cy="10" r="2.4" /></svg>
-            منصة المعرفة
-          </p>
           <div className="bar__end">
           <button
             type="button"
@@ -276,7 +256,7 @@ export default function Chat() {
             aria-expanded={panelOpen}
             onClick={() => setPanelOpen((v) => !v)}
           >
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d={panelOpen ? 'M15 6l-6 6 6 6' : 'M9 6l6 6-6 6'} /></svg>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d={`M5.5 5h13A2.5 2.5 0 0 1 21 7.5v9a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 16.5v-9A2.5 2.5 0 0 1 5.5 5z M8.5 5v14 ${panelOpen ? 'M15.5 9.5 13 12l2.5 2.5' : 'M13 9.5l2.5 2.5-2.5 2.5'}`} /></svg>
           </button>
           </div>
         </header>
@@ -290,8 +270,9 @@ export default function Chat() {
           />
         ) : (
           <>
-            <Thread turns={turns} loading={loadingThread} departmentName={departmentName} onRetry={retry} onHandoff={handOff} onLike={favourites.add} />
-            <Composer disabled={pending || !me || !departmentId} blockedReason={blockedReason} onSend={send} note={composerNote} />
+            <Thread turns={turns} loading={loadingThread} departmentName={departmentName} onRetry={retry} onHandoff={handOff}
+              composer={composer} />
+            {(loadingThread || turns.length > 0) && composer}
           </>
         )}
       </div>
@@ -299,12 +280,13 @@ export default function Chat() {
         conversations={conversations}
         titles={titles}
         favourites={favourites.ids}
+        archived={archived.ids}
         departments={departments}
         departmentId={departmentId}
         onDepartment={chooseDepartment}
         onToggleFavourite={favourites.toggle}
+        onToggleArchived={archived.toggle}
         onRename={renameConversation}
-        onHide={hideConversation}
         activeId={activeId}
         open={menuOpen}
         usage={usage}

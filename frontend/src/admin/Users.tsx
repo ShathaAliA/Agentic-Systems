@@ -7,6 +7,7 @@ import { Badge, Confirm, Panel, Result, Status, Table } from '../ui/kit'
 import { loadDirectory, members, type Person } from './directory'
 import { USER_STATUS } from './messages'
 import Modal from './Modal'
+import Select from '../ui/Select'
 
 /** Staff grouped by department, with search and status filters. */
 export default function Users() {
@@ -58,15 +59,15 @@ export default function Users() {
     }>
       <div className="ad-filters">
         <input className="ad-input" type="search" aria-label="بحث بالاسم أو البريد" placeholder="ابحث بالاسم أو البريد" value={search} onChange={(e) => setSearch(e.target.value)} />
-        <select className="ad-select" aria-label="القسم" value={department} onChange={(e) => setParams(e.target.value ? { department: e.target.value } : {})}>
+        <Select aria-label="القسم" value={department} onChange={(v) => setParams(v ? { department: v } : {})}>
           <option value="">كل الأقسام</option>
           {data?.departments.filter((d) => d.status !== 'archived').map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
-        </select>
-        <select className="ad-select" aria-label="الحالة" value={status} onChange={(e) => setStatus(e.target.value)}>
+        </Select>
+        <Select aria-label="الحالة" value={status} onChange={setStatus}>
           <option value="">كل الحالات</option>
           <option value="active">نشط</option>
           <option value="inactive">معطّل</option>
-        </select>
+        </Select>
       </div>
 
       <Status loading={page.loading && !data} error={page.error} empty={data && visible.length === 0 && 'لا يوجد موظفون بهذه المواصفات.'} />

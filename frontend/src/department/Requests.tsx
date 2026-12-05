@@ -6,6 +6,7 @@ import { fmtNumber, fmtWhen } from '../chat/format'
 import { useAction, useLoad } from '../ui/hooks'
 import { Badge, Block, Panel, Result, Status, Table } from '../ui/kit'
 import { HANDOFF_STATUS, shortId } from '../ui/labels'
+import Select from '../ui/Select'
 
 export function RequestList() {
   const [status, setStatus] = useState('')
@@ -15,10 +16,10 @@ export function RequestList() {
   return (
     <Panel title="طلبات الموظفين" actions={
       <>
-        <select className="ad-select" aria-label="تصفية بالحالة" value={status} onChange={(e) => setStatus(e.target.value)}>
+        <Select aria-label="تصفية بالحالة" value={status} onChange={setStatus}>
           <option value="">كل الحالات</option>
           {Object.entries(HANDOFF_STATUS).map(([v, t]) => <option key={v} value={v}>{t}</option>)}
-        </select>
+        </Select>
         <button type="button" className="ad-btn ad-btn--ghost" onClick={() => void page.reload()}>تحديث</button>
       </>
     }>
@@ -30,7 +31,7 @@ export function RequestList() {
               <td className="ad-ellipsis">{h.summary}</td>
               <td><Badge>{HANDOFF_STATUS[h.status] ?? h.status}</Badge></td>
               <td>{h.unread > 0 ? fmtNumber(h.unread) : '—'}</td>
-              <td>{fmtWhen(h.created_at)}</td>
+              <td data-sort={h.created_at}>{fmtWhen(h.created_at)}</td>
               <td><Link className="ad-btn ad-btn--ghost" to={`/department/requests/${h.handoff_id}`}>فتح</Link></td>
             </tr>
           ))}

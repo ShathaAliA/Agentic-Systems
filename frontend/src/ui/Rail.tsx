@@ -63,7 +63,7 @@ export default function Rail({ me, onNew }: { me: Me | null; onNew?: () => void 
     ? [{ to: '/admin', label: 'لوحة الأدمن', icon: 'admin' }]
     : [
         { to: '/app', label: 'المحادثة', icon: 'chat' },
-        ...(me && staffDepartment(me) ? [{ to: '/department', label: 'قسمي', icon: 'department' as const }] : []),
+        ...(me && staffDepartment(me) ? [{ to: '/department', label: 'قسمي', icon: 'folder' as const }] : []),
         { to: '/account', label: 'حسابي', icon: 'account' },
       ]
   return (

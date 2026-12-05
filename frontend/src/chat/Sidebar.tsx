@@ -4,13 +4,14 @@ import { DEPARTMENTS } from '../landing/departments'
 import Meter from '../ui/Meter'
 import { fmtWhen } from './format'
 
-type Tab = 'all' | 'fav'
+type Tab = 'all' | 'fav' | 'archived'
 
 interface Props {
   conversations: Conversation[]
   /** Each conversation's first question, once read; a conversation without one is named by its date. */
   titles: Record<string, string | null>
   favourites: string[]
+  archived: string[]
   /** The departments this person may ask, with the one the next question goes to. */
   departments: { id: string; name: string }[]
   departmentId: string | null
@@ -19,10 +20,9 @@ interface Props {
   open: boolean
   usage: Usage | null
   onToggleFavourite: (id: string) => void
+  onToggleArchived: (id: string) => void
   /** Renames one's own conversation; an empty name goes back to its first question. */
   onRename: (id: string, title: string) => Promise<void>
-  /** Takes a conversation off the list; the server keeps its history for audit. */
-  onHide: (id: string) => Promise<void>
   onSelect: (id: string) => void
   onClose: () => void
 }
@@ -79,53 +79,30 @@ function DepartmentPicker({ departments, value, onChange }: { departments: { id:
 }
 
 const STAR = 'M12 3.8l2.5 5.1 5.6.8-4 3.9.9 5.6-5-2.6-5 2.6.9-5.6-4-3.9 5.6-.8z'
+const ARCHIVE = 'M4.5 8.5 6.5 5h11l2 3.5 M4.5 8.5h15V18a1.5 1.5 0 0 1-1.5 1.5H6A1.5 1.5 0 0 1 4.5 18z M12 11v5 M9.5 13.5 12 16l2.5-2.5'
 
-/** A row's small menu: rename, or remove from the list (after a second, explicit confirmation). */
-function RowMenu({ title, onRename, onHide }: { title: string; onRename: () => void; onHide: () => Promise<void> }) {
+/** A row's small menu: rename. Taking a conversation off the list is done by archiving it. */
+function RowMenu({ title, onRename }: { title: string; onRename: () => void }) {
   const [open, setOpen] = useState(false)
-  const [confirm, setConfirm] = useState(false)
-  const [busy, setBusy] = useState(false)
-  const [failed, setFailed] = useState(false)
   const root = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (!open) return
-    const onDown = (e: MouseEvent) => { if (root.current && !root.current.contains(e.target as Node)) close() }
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') close() }
+    const onDown = (e: MouseEvent) => { if (root.current && !root.current.contains(e.target as Node)) setOpen(false) }
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false) }
     document.addEventListener('mousedown', onDown)
     document.addEventListener('keydown', onKey)
     return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey) }
   }, [open])
-  function close() { setOpen(false); setConfirm(false); setFailed(false) }
-  async function hide() {
-    setBusy(true); setFailed(false)
-    try { await onHide() } catch { setFailed(true); setBusy(false) }
-  }
   return (
     <div className="side__more" ref={root}>
-      <button type="button" className="side__more-btn" aria-haspopup="menu" aria-expanded={open} aria-label={`خيارات «${title}»`} onClick={() => (open ? close() : setOpen(true))}>
+      <button type="button" className="side__more-btn" aria-haspopup="menu" aria-expanded={open} aria-label={`خيارات «${title}»`} onClick={() => setOpen((v) => !v)}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="1.6" /><circle cx="12" cy="12" r="1.6" /><circle cx="18" cy="12" r="1.6" /></svg>
       </button>
       {open && (
         <div className="side__more-menu" role="menu">
-          {!confirm ? (
-            <>
-              <button type="button" role="menuitem" className="side__more-item" onClick={() => { close(); onRename() }}>
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4" /></svg>إعادة التسمية
-              </button>
-              <button type="button" role="menuitem" className="side__more-item side__more-item--danger" onClick={() => setConfirm(true)}>
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12" /></svg>حذف من القائمة
-              </button>
-            </>
-          ) : (
-            <div className="side__confirm" role="alertdialog" aria-label="تأكيد الحذف">
-              <p>تُحذف من قائمتك، ويبقى سجلها محفوظًا للتدقيق.</p>
-              {failed && <p className="side__confirm-error" role="alert">تعذّر الحذف. حاول مرة أخرى.</p>}
-              <div className="side__confirm-row">
-                <button type="button" className="side__confirm-yes" disabled={busy} onClick={() => void hide()}>{busy ? 'جارٍ الحذف…' : 'حذف'}</button>
-                <button type="button" className="side__confirm-no" disabled={busy} onClick={close}>إلغاء</button>
-              </div>
-            </div>
-          )}
+          <button type="button" role="menuitem" className="side__more-item" onClick={() => { setOpen(false); onRename() }}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4" /></svg>إعادة التسمية
+          </button>
         </div>
       )}
     </div>
@@ -163,7 +140,7 @@ function RenameField({ initial, onSave, onCancel }: { initial: string; onSave: (
 }
 
 export default function Sidebar({
-  conversations, titles, favourites, departments, departmentId, onDepartment, activeId, open, usage, onToggleFavourite, onRename, onHide, onSelect, onClose,
+  conversations, titles, favourites, archived, departments, departmentId, onDepartment, activeId, open, usage, onToggleFavourite, onToggleArchived, onRename, onSelect, onClose,
 }: Props) {
   const [tab, setTab] = useState<Tab>('all')
   const [query, setQuery] = useState('')
@@ -171,10 +148,15 @@ export default function Sidebar({
   const nameOf = (c: Conversation) => c.title || titles[c.conversation_id] || fmtWhen(c.created_at)
   // The API lists oldest first; people expect the newest on top.
   const all = [...conversations].reverse()
-  const inTab = tab === 'all' ? all : all.filter((c) => favourites.includes(c.conversation_id))
+  const inTab = all.filter((c) => {
+    const id = c.conversation_id
+    if (tab === 'archived') return archived.includes(id)
+    if (tab === 'fav') return favourites.includes(id)
+    return !archived.includes(id)
+  })
   const needle = query.trim().toLowerCase()
   const items = needle ? inTab.filter((c) => nameOf(c).toLowerCase().includes(needle)) : inTab
-  const tabs: { id: Tab; label: string }[] = [{ id: 'all', label: 'الكل' }, { id: 'fav', label: 'المفضلة' }]
+  const tabs: { id: Tab; label: string }[] = [{ id: 'all', label: 'الكل' }, { id: 'fav', label: 'المفضلة' }, { id: 'archived', label: 'المؤرشفة' }]
 
   return (
     <aside className="side" data-open={open} aria-label="المحادثات">
@@ -209,12 +191,19 @@ export default function Sidebar({
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4 4" /></svg>
           <span className="visually-hidden">ابحث في محادثاتك</span>
           <input type="search" className="side__search-input" placeholder="ابحث في محادثاتك" value={query} onChange={(e) => setQuery(e.target.value)} />
+          {query && (
+            <button type="button" className="side__search-clear" aria-label="مسح البحث" onClick={() => setQuery('')}>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" /></svg>
+            </button>
+          )}
         </label>
         <div id="side-panel" role="tabpanel" aria-labelledby={`side-tab-${tab}`} className="side__panel">
           {items.length === 0 ? (
             <p className="side__empty">
               {needle ? `لا توجد محادثة باسم «${query.trim()}».`
-                : tab === 'all' ? 'لا توجد محادثات بعد.' : 'لا محادثات مفضلة بعد. علّم محادثة بالنجمة، أو قيّم إجابة بأنها مفيدة.'}
+                : tab === 'all' ? 'لا توجد محادثات بعد.'
+                : tab === 'fav' ? 'لا محادثات مفضلة بعد. علّم محادثة بالنجمة.'
+                : 'لا محادثات مؤرشفة. أرشف محادثة من زر الصندوق بجانب النجمة.'}
             </p>
           ) : (
             <ul className="side__list">
@@ -222,6 +211,7 @@ export default function Sidebar({
                 const id = c.conversation_id
                 const title = nameOf(c)
                 const starred = favourites.includes(id)
+                const shelved = archived.includes(id)
                 if (renaming === id) {
                   return (
                     <li key={id} className="side__row side__row--editing">
@@ -250,7 +240,17 @@ export default function Sidebar({
                     >
                       <svg viewBox="0 0 24 24" aria-hidden="true"><path d={STAR} /></svg>
                     </button>
-                    <RowMenu title={title} onRename={() => setRenaming(id)} onHide={() => onHide(id)} />
+                    <button
+                      type="button"
+                      className="side__star side__archive"
+                      aria-pressed={shelved}
+                      aria-label={shelved ? `إعادة «${title}» من الأرشيف` : `أرشفة «${title}»`}
+                      title={shelved ? 'إلغاء الأرشفة' : 'أرشفة'}
+                      onClick={() => onToggleArchived(id)}
+                    >
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d={ARCHIVE} /></svg>
+                    </button>
+                    <RowMenu title={title} onRename={() => setRenaming(id)} />
                   </li>
                 )
               })}

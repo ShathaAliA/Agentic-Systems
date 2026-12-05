@@ -42,13 +42,13 @@ export default function Overview() {
       <progress className={`ad-meter${over ? ' ad-meter--over' : ''}`} max={100} value={share} aria-label="نسبة استهلاك الميزانية" />
       <table className="ad-table ad-table--plain">
         <tbody>
-          <tr><th scope="row">المصروف</th><td>{money(usage.spent_micro_usd)}</td></tr>
-          <tr><th scope="row">المحجوز لأسئلة قيد المعالجة</th><td>{money(usage.held_micro_usd)}</td></tr>
-          <tr><th scope="row">المتبقي</th><td>{money(usage.remaining_micro_usd)}</td></tr>
-          {over && <tr className="ad-row--alert"><th scope="row">تجاوز الميزانية</th><td>{money(usage.over_budget_micro_usd)}</td></tr>}
+          <tr><th scope="row">المصروف</th><td data-sort={usage.spent_micro_usd ?? 0}>{money(usage.spent_micro_usd)}</td></tr>
+          <tr><th scope="row">المحجوز لأسئلة قيد المعالجة</th><td data-sort={usage.held_micro_usd ?? 0}>{money(usage.held_micro_usd)}</td></tr>
+          <tr><th scope="row">المتبقي</th><td data-sort={usage.remaining_micro_usd ?? 0}>{money(usage.remaining_micro_usd)}</td></tr>
+          {over && <tr className="ad-row--alert"><th scope="row">تجاوز الميزانية</th><td data-sort={usage.over_budget_micro_usd ?? 0}>{money(usage.over_budget_micro_usd)}</td></tr>}
           <tr className={unresolved > 0 ? 'ad-row--alert' : undefined}>
             <th scope="row">طلبات غير محسومة</th>
-            <td>{fmtNumber(unresolved)}</td>
+            <td data-sort={unresolved}>{fmtNumber(unresolved)}</td>
           </tr>
         </tbody>
       </table>
