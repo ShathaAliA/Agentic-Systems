@@ -193,11 +193,12 @@ OCR_FALLBACK_DPI = 300
 
 
 def _normalize_arabic_forms(text):
-    """Map Arabic presentation forms (contextual glyph codes) back to ordinary letters."""
+    """Map Arabic presentation forms (contextual glyph codes) back to ordinary letters, and no-break spaces to plain
+    ones: both look the same on screen but do not match what people type, so search would miss them."""
     return "".join(
         unicodedata.normalize("NFKC", c) if "ﭐ" <= c <= "﷿" or "ﹰ" <= c <= "﻿" else c
         for c in text
-    )
+    ).replace(" ", " ").replace(" ", " ")
 
 
 def _is_rtl(text):
@@ -389,15 +390,86 @@ def _extract_csv(path):
     }
 
 
+_FORMULA_CALL = re.compile(r"^=\s*(SUM|AVERAGE|MIN|MAX|COUNT)\(([A-Z0-9:$,\s]+)\)\s*$", re.IGNORECASE)
+_FORMULA_REF = re.compile(r"^=\s*\$?([A-Z]{1,3})\$?(\d+)\s*$", re.IGNORECASE)
+
+
+def _formula_value(sheet, formula, seen=()):
+    """The value of a simple formula whose result was never saved (files written by scripts or some exports):
+    SUM/AVERAGE/MIN/MAX/COUNT over cells and ranges of the same sheet, or a single cell reference. Anything else is
+    None, and the caller marks the cell as not computed rather than leaving it silently empty."""
+    from openpyxl.utils import range_boundaries
+    if formula in seen or len(seen) > 20:
+        return None
+
+    unknown = object()
+
+    def cell(col, row):
+        value = sheet.get((col, row))
+        if isinstance(value, str) and value.startswith("="):
+            computed = _formula_value(sheet, value, seen + (formula,))
+            return unknown if computed is None else computed
+        return value
+
+    ref = _FORMULA_REF.match(formula)
+    if ref:
+        from openpyxl.utils import column_index_from_string
+        value = cell(column_index_from_string(ref.group(1).upper()), int(ref.group(2)))
+        return None if value is unknown else value
+    call = _FORMULA_CALL.match(formula)
+    if not call:
+        return None
+    numbers = []
+    for part in call.group(2).replace("$", "").split(","):
+        part = part.strip()
+        if not part:
+            continue
+        min_col, min_row, max_col, max_row = range_boundaries(part if ":" in part else f"{part}:{part}")
+        for c in range(min_col, max_col + 1):
+            for r in range(min_row, max_row + 1):
+                value = cell(c, r)
+                if value is unknown:
+                    return None  # a total over a cell we cannot compute would be wrong, not just incomplete
+                if isinstance(value, bool):
+                    continue
+                if isinstance(value, (int, float)):
+                    numbers.append(value)
+                elif value is not None and call.group(1).upper() != "COUNT":
+                    if not isinstance(value, str) or value.strip():
+                        return None  # text or an uncomputable formula inside the range: no guessing
+    name = call.group(1).upper()
+    if name == "COUNT":
+        return len(numbers)
+    if not numbers:
+        return 0 if name == "SUM" else None
+    result = {"SUM": sum, "MIN": min, "MAX": max}.get(name, lambda n: sum(n) / len(n))(numbers)
+    return int(result) if isinstance(result, float) and result.is_integer() else result
+
+
 def _extract_xlsx(path):
+    """Cell values as saved. A formula with no saved result is computed when simple, else shown as not computed."""
     workbook = load_workbook(str(path), read_only=True, data_only=True)
+    formulas = load_workbook(str(path), read_only=True, data_only=False)
     sheets = []
     all_text = []
     try:
-        for sheet_index, worksheet in enumerate(workbook.worksheets, start=1):
+        for sheet_index, (worksheet, raw) in enumerate(zip(workbook.worksheets, formulas.worksheets), start=1):
+            cached = [list(row) for row in worksheet.iter_rows(values_only=True)]
+            written = [list(row) for row in raw.iter_rows(values_only=True)]
+            grid = {}
+            for r, row in enumerate(written, start=1):
+                for c, value in enumerate(row, start=1):
+                    saved = cached[r - 1][c - 1] if r - 1 < len(cached) and c - 1 < len(cached[r - 1]) else None
+                    grid[(c, r)] = saved if saved is not None else value
             rows = []
-            for row in worksheet.iter_rows(values_only=True):
-                values = [str(v) if v is not None else "" for v in row]
+            for r, row in enumerate(written, start=1):
+                values = []
+                for c in range(1, len(row) + 1):
+                    value = grid.get((c, r))
+                    if isinstance(value, str) and value.startswith("="):
+                        computed = _formula_value(grid, value)
+                        value = computed if computed is not None else f"[صيغة غير محسوبة: {value}]"
+                    values.append(str(value) if value is not None else "")
                 rows.append(values)
                 all_text.append(" | ".join(values))
             sheets.append({
@@ -406,6 +478,7 @@ def _extract_xlsx(path):
             })
     finally:
         workbook.close()
+        formulas.close()
 
     return {
         "status": "extracted" if all_text else "no_text_extracted",
