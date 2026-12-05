@@ -6,7 +6,7 @@ from typing import Annotated, Callable
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from app.services.authorization import has_permission
+from app.services.authorization import has_permission, may_ask
 from app.usage import service
 from app.usage.processor import AccountingContext, ProcessingReceipt, run_once, transaction
 
@@ -61,7 +61,7 @@ def execute_question(engine, *, authenticated_user_id: str, command: QuestionCom
     def check_access():
         def check(session):
             service.user(session, authenticated_user_id, active=True)
-            if not all(has_permission(session, authenticated_user_id, "documents:read", department)
+            if not all(may_ask(session, authenticated_user_id, department)
                        for department in command.department_ids):
                 raise service.UsageError(403, "question_department_forbidden")
         transaction(engine, check)

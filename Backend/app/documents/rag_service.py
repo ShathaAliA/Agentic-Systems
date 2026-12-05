@@ -115,29 +115,29 @@ def process_and_store_chunks(
     db.flush()  # ⚠️ flush only — no commit
 
 
-def retrieve_relevant_chunks(db: Session, query: str, department_id: str, limit: int = 3, *, user_department_ids=(), user_role_ids=()):
-    """Retrieve chunks from CURRENT approved version only."""
+def retrieve_relevant_chunks(db: Session, query: str, department_id: str, limit: int = 3, *, user_department_ids=(),
+                             user_role_ids=(), with_distance: bool = False):
+    """Retrieve chunks from CURRENT approved version only. with_distance adds each chunk's cosine distance."""
     if not user_department_ids:
         return []
     from app.documents.audience_service import audience_predicate
     model = get_embedding_model()
     query_vector = model.encode(query).tolist()
+    distance = DocumentChunk.embedding.cosine_distance(query_vector)
 
-    stmt = select(DocumentChunk).join(
+    stmt = select(DocumentChunk, distance).join(
         Document, Document.id == DocumentChunk.document_id
     ).where(
         Document.department_id == department_id,
         Document.status == "approved",
         audience_predicate(user_department_ids, user_role_ids),
         DocumentChunk.version_number == Document.version,
-    ).order_by(
-        DocumentChunk.embedding.cosine_distance(query_vector)
-    ).limit(limit)
+    ).order_by(distance).limit(limit)
 
-    results = db.execute(stmt).scalars().all()
+    results = db.execute(stmt).all()
 
     filtered_results = []
-    for r in results:
+    for r, chunk_distance in results:
         if len(r.content.strip()) > 20:
             doc = db.query(Document).filter(Document.id == r.document_id).first()
             if doc:
@@ -149,6 +149,7 @@ def retrieve_relevant_chunks(db: Session, query: str, department_id: str, limit:
                     "version": doc.version,
                     "version_number": r.version_number,
                     "page_number": r.page_number,
+                    **({"distance": float(chunk_distance)} if with_distance else {}),
                 })
 
     return filtered_results

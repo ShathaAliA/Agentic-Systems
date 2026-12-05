@@ -13,7 +13,7 @@ from app.usage.question_adapter import QuestionCommand
 from app.usage.processor import ConfirmedTechnicalFailure
 from app.usage.service import UsageError
 from app.documents import provider_accounting
-from app.documents.commands import Publish, Revision, VersionCommand, Question, Metadata, AudienceChange
+from app.documents.commands import Publish, Revision, VersionCommand, Question, Metadata, AudienceChange, RouteQuestion
 from uuid import UUID
 from app.documents import guardrails
 from app.usage.external_results import PreparedQuestionResult
@@ -42,7 +42,7 @@ def process_file(*args, **kwargs):
 from app.documents import rag_service
 from app.auth.dependencies import get_current_user
 from app.models import User
-from app.services.authorization import has_permission
+from app.services.authorization import ASK, has_permission, may_ask
 
 logger = logging.getLogger(__name__)
 
@@ -403,7 +403,7 @@ def ask_question(
     current_user: User = Depends(get_current_user),
 ):
     department_id, query = body.department_id, body.question
-    if not has_permission(central_db, current_user.id, "documents:read", department_id):
+    if not may_ask(central_db, current_user.id, department_id):
         raise HTTPException(403, "Permission denied")
     # One C06 result authority: the injected factory binds owner, conversation and department
     # and installs the source authorizer. No environment fallback and no tenant dual-write.
@@ -425,7 +425,7 @@ def ask_question(
 
         def process(ctx, command):
             departments, roles = context_for_user()
-            with _open_department_session(current_user.id, department_id, "documents:read") as db:
+            with _open_department_session(current_user.id, department_id, ASK) as db:
                 chunks = rag_service.retrieve_relevant_chunks(db, query, department_id,
                     user_department_ids=departments, user_role_ids=roles)
                 allowed = [c for c in chunks if type(c.get("document_id")) is int
@@ -461,7 +461,7 @@ def ask_question(
             if user_id != current_user.id or cmd.department_ids != (department_id,):
                 return False
             with Session(central_engine) as session:
-                return has_permission(session, user_id, "documents:read", department_id)
+                return may_ask(session, user_id, department_id)
 
         result = _question_lifecycle(store, central_engine, settings).ask(
             conversation_id, body.request_key, query,
@@ -480,6 +480,46 @@ def ask_question(
     except Exception:
         logger.error("Question operation failed")
         raise HTTPException(503, "question_service_unavailable") from None
+
+
+# ------------------------------------------------------------------
+# Route a question to a department (the landing page's orchestrator)
+# ------------------------------------------------------------------
+@router.post("/route")
+def route_question(
+    body: RouteQuestion,
+    central_db: Session = Depends(get_central_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Pick the department to put a question to: the one holding the closest passage the asker may read.
+
+    Every candidate is a department the asker may ask, and each search runs in that department's own session with the
+    same audience filter as /ask, so the choice reveals nothing the asker could not get by asking there. Nothing is
+    stored and no model is called. With no readable match the asker's own department is chosen."""
+    from app.models import Department
+    from app.services.authorization import home_departments
+    homes = home_departments(central_db, current_user.id)
+    rows = central_db.execute(select(Department.id, Department.name).where(
+        Department.status == "active", Department.archived_at.is_(None)).order_by(Department.name)).all()
+    names = {id: name for id, name in rows if may_ask(central_db, current_user.id, id)}
+    if not names:
+        raise HTTPException(403, "Permission denied")
+    best = None
+    for department_id in names:
+        departments, roles = get_user_context(central_db, current_user.id, department_id)
+        try:
+            with _open_department_session(current_user.id, department_id, ASK) as db:
+                chunks = rag_service.retrieve_relevant_chunks(db, body.question, department_id,
+                    user_department_ids=departments, user_role_ids=roles, with_distance=True)
+        except HTTPException:
+            continue  # a department that cannot be searched right now is simply not a candidate
+        closest = min((c["distance"] for c in chunks), default=None)
+        if closest is not None and (best is None or closest < best[1]):
+            best = (department_id, closest)
+    if best:
+        return {"department_id": best[0], "name": names[best[0]], "routed_by": "sources"}
+    fallback = next((d for d in names if d in homes), next(iter(names)))
+    return {"department_id": fallback, "name": names[fallback], "routed_by": "home"}
 
 
 # ------------------------------------------------------------------

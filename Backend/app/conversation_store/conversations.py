@@ -6,7 +6,7 @@ from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
 from app.models import User
-from app.services.authorization import has_permission
+from app.services.authorization import has_permission, may_ask
 from app.usage.models import UsageRequest
 from app.usage.question_adapter import QuestionCommand
 from app.usage.service import UsageError
@@ -29,7 +29,7 @@ class ConversationService:
         with Session(self.central) as s:
             user = s.get(User, self.store.user_id)
             return (user is not None and user.status == "active" and
-                    all(has_permission(s, user.id, "documents:read", d) for d in departments))
+                    all(may_ask(s, user.id, d) for d in departments))
 
     def require_active(self):
         with Session(self.central) as s:

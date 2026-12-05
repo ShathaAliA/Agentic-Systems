@@ -17,7 +17,7 @@ def user_can_access_document(
       - (dept_id, role_id): both must match.
       - (dept_id, NULL): user in dept, any role.
       - (NULL, role_id): any dept, user has role.
-      - (NULL, NULL): visible to all (within dept scope already checked).
+      - (NULL, NULL): visible to everyone who may ask the department (members and other departments).
     """
     if not user_department_ids:
         return False
@@ -59,7 +59,17 @@ def get_user_context(db_central, user_id: str, department_id: str | None = None)
 
     if department_id is not None:
         if not has_permission(db_central, user_id, "documents:read", department_id):
-            return [], []
+            # Asking another department: the person is judged by who they are in their own departments, so only
+            # documents published company-wide or to their role there (or to their own department) can match.
+            from app.services.authorization import home_departments, may_ask
+            if not may_ask(db_central, user_id, department_id):
+                return [], []
+            homes = home_departments(db_central, user_id)
+            roles = db_central.scalars(select(RoleAssignment.role_id).join(Role).where(
+                RoleAssignment.user_id == user_id,
+                or_(and_(Role.scope == "global", RoleAssignment.department_id.is_(None)),
+                    and_(Role.scope == "department", RoleAssignment.department_id.in_(homes))))).all()
+            return list(homes), list(dict.fromkeys(roles))
         roles = db_central.scalars(select(RoleAssignment.role_id).join(Role).where(
             RoleAssignment.user_id == user_id,
             or_(and_(Role.scope == "global", RoleAssignment.department_id.is_(None)),

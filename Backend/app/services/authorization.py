@@ -104,3 +104,34 @@ def has_permission(
     )
 
     return department_permission is not None
+
+
+# Not a stored permission code: "may this person put a question to this department?" Asking is open to anyone
+# who reads documents somewhere in the company; what they get back is decided per document by its publication
+# audience (audience_service), so a department's text reaches only the people it was published to.
+ASK = "documents:ask"
+
+
+def home_departments(session: Session, user_id: str) -> list[str]:
+    """Active departments where the user is an active member and may read documents."""
+    member_of = session.scalars(select(DepartmentMembership.department_id).where(
+        DepartmentMembership.user_id == user_id, DepartmentMembership.status == "active")).all()
+    return [d for d in member_of if has_permission(session, user_id, "documents:read", d)]
+
+
+def may_ask(session: Session, user_id: str, department_id: str) -> bool:
+    """True when the user may ask the department: a reader there, or a reader in a department of their own while
+    the target department is active. Fresh Central reads on every call; nothing is cached."""
+    if has_permission(session, user_id, "documents:read", department_id):
+        return True
+    department = session.get(Department, department_id)
+    if department is None or department.archived_at is not None or department.status != "active":
+        return False
+    return bool(home_departments(session, user_id))
+
+
+def allowed(session: Session, user_id: str, permission_code: str, department_id: str) -> bool:
+    """has_permission, with ASK answered by may_ask."""
+    if permission_code == ASK:
+        return may_ask(session, user_id, department_id)
+    return has_permission(session, user_id, permission_code, department_id)

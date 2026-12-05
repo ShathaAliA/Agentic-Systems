@@ -27,6 +27,9 @@ class Question(Command):
     conversation_id: UUIDText
     request_key: str = Field(min_length=1, max_length=80, pattern=r"^[A-Za-z0-9][A-Za-z0-9_.:/-]*$")
 
+class RouteQuestion(Command):
+    question: str = Field(min_length=1, max_length=4000)
+
 class Metadata(VersionCommand):
     filename: str = Field(min_length=1, max_length=250)
 

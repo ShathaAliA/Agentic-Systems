@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 from app.conversation_store.schema import Answer
 from app.documents.models import Document, DocumentChunk, DocumentVersion
 from app.documents.audience_service import get_user_context, user_can_access_document
+from app.services.authorization import ASK
 from app.usage.service import UsageError
 
 
@@ -52,7 +53,7 @@ class DocumentSourceAuthorizer:
             if not departments:
                 return False
             with self.tenant_session(user_id=user_id, department_id=self.department_id,
-                    permission_code="documents:read") as db:
+                    permission_code=ASK) as db:
                 for source in answer.sources:
                     if source.department_id != self.department_id:
                         return False

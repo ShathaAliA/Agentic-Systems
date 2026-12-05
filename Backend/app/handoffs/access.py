@@ -18,7 +18,13 @@ def require_active(session: Session, user_id: str) -> None:
 
 
 def may_request(session: Session, user_id: str, department_id: str) -> bool:
-    return has_permission(session, user_id, REQUEST, department_id)
+    """A department's own requester, or someone who may ask that department and may request handoffs in a department
+    of their own: a question put to another department can be handed to that department's staff."""
+    if has_permission(session, user_id, REQUEST, department_id):
+        return True
+    from app.services.authorization import home_departments, may_ask
+    return may_ask(session, user_id, department_id) and any(
+        has_permission(session, user_id, REQUEST, d) for d in home_departments(session, user_id))
 
 
 def staff_departments(session: Session, user_id: str) -> frozenset[str]:

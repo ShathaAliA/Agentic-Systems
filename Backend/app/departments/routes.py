@@ -181,6 +181,23 @@ def my_departments(user: User = Depends(get_current_user), session: Session = De
     return [DepartmentName(id=id, name=name) for id, name in rows]
 
 
+class AskableDepartment(BaseModel):
+    id: str
+    name: str
+    home: bool
+
+
+@router.get("/me/askable-departments", response_model=list[AskableDepartment])
+def askable_departments(user: User = Depends(get_current_user), session: Session = Depends(get_central_session)):
+    """Every department this person may put a question to, for the chat picker. `home` marks their own departments.
+    Answers from the others come only from documents published to an audience that includes them."""
+    from app.services.authorization import home_departments, may_ask
+    homes = set(home_departments(session, user.id))
+    rows = session.execute(select(Department.id, Department.name).where(
+        Department.status == "active", Department.archived_at.is_(None)).order_by(Department.name)).all()
+    return [AskableDepartment(id=id, name=name, home=id in homes) for id, name in rows if may_ask(session, user.id, id)]
+
+
 @router.post("/admin/departments/{department_id}/head", response_model=DepartmentView)
 def bind_head(department_id: str, body: HeadBinding, user: User = Depends(admin),
               session: Session = Depends(get_central_session)):

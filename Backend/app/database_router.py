@@ -118,12 +118,8 @@ def authorized_department_session(
 
     with Session(central_engine) as central_session:
 
-        allowed = has_permission(
-            session=central_session,
-            user_id=user_id,
-            permission_code=permission_code,
-            department_id=department_id,
-        )
+        from app.services.authorization import allowed as permission_allowed
+        allowed = permission_allowed(central_session, user_id, permission_code, department_id)
 
         if not allowed:
             raise PermissionError(
