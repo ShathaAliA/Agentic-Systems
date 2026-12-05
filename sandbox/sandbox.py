@@ -23,7 +23,12 @@ import subprocess
 import sys
 import time
 
-REPO = Path(__file__).resolve().parents[1]
+# Windows Smart App Control can block SQLAlchemy's compiled extensions ("An Application Control policy has blocked
+# this file"), which stops the API from starting. SQLAlchemy's own pure-Python mode avoids loading them; it is
+# slightly slower and changes no security setting. Set before any SQLAlchemy import, and inherited by child processes.
+os.environ.setdefault("DISABLE_SQLALCHEMY_CEXT_RUNTIME", "1")
+
+REPO =Path(__file__).resolve().parents[1]
 BACKEND = REPO / "Backend"
 HOME = REPO / ".local" / "sandbox"
 STATE = HOME / "current"
