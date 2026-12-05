@@ -1,0 +1,18 @@
+# The web tier: the built frontend plus a reverse proxy to the backend, all on one origin.
+#   docker compose -f compose.web.yml up --build      then open http://localhost:8088 (WEB_PORT changes the port)
+# The backend itself runs as before (see Backend/docs); this only needs to reach it.
+services:
+  web:
+    build: ./frontend
+    image: ai-platform-web
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${WEB_PORT:-8088}:8080"
+    environment:
+      # Host and port of the running backend, as seen from this container.
+      BACKEND_UPSTREAM: ${BACKEND_UPSTREAM:-host.docker.internal:8000}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true

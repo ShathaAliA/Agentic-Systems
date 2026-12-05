@@ -19,6 +19,7 @@ login role. Only the separate provisioning worker creates databases/roles.
 - [Independent task U1: question credits, usage and company budget](Backend/docs/usage.md)
 - [Internal U1 question adapter and integration callbacks](Backend/docs/u1-question-adapter.md)
 - [Core backend roadmap and task status](Backend/docs/core-roadmap.md)
+- [Web tier: the frontend and the backend on one origin](docs/web-deployment.md)
 
 Authentication is disabled by default. Subtask 2.1 adds development-only password
 login, expiring/revocable opaque sessions, `GET /auth/me`, and reusable RBAC
