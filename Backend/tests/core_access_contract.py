@@ -24,6 +24,7 @@ OPERATIONS = [
     Operation("GET", "/api/handoffs", "self"),
     Operation("GET", "/api/handoffs/inbox", "self"),
     Operation("GET", "/api/handoffs/{handoff_id}", "self"),
+    Operation("GET", "/api/handoffs/{handoff_id}/handlers", "self"),
     Operation("GET", "/api/handoffs/{handoff_id}/messages", "self"),
     Operation("POST", "/api/handoffs/{handoff_id}/messages", "self", {}),
     Operation("POST", "/api/handoffs/{handoff_id}/read", "self", {}),

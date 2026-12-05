@@ -11,3 +11,13 @@ condition = "AND"
 paths = ['''Backend/contracts/document-api-examples\.json''']
 regexTarget = "line"
 regexes = ['''"request_key"\s*:\s*"synthetic-[a-z0-9-]+"''']
+
+[[allowlists]]
+# generic-api-key reads "access" in the table name c06_handoff_access_log as a keyword and the next table name in
+# the list as its value. Reviewed: these lines only list C06 table names (grants and ownership checks).
+description = "Lists of C06 table names where c06_handoff_access_log is followed by c06_conversation_labels"
+condition = "AND"
+paths = ['''Backend/app/conversation_store/postgres\.py''', '''Backend/tests/joint_real_infrastructure\.py''',
+         '''Backend/tests/test_c06_result_store_postgres\.py''', '''sandbox/sandbox\.py''']
+regexTarget = "line"
+regexes = ['''c06_handoff_access_log['"]?,\s*['"]?c06_conversation_labels['"]?[,)\s]''']

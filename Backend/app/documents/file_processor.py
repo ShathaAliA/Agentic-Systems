@@ -8,6 +8,8 @@ import csv
 import json
 import logging
 import os
+import re
+import unicodedata
 import uuid
 from typing import Any
 
@@ -174,44 +176,125 @@ def _ocr_image(path_or_image, lang="ara+eng"):
     return pytesseract.image_to_string(path_or_image, lang=lang).strip()
 
 
-def _extract_pdf(path):
-    """PDF extraction with OCR fallback for scanned pages AND mixed pages.
+_ARABIC_LETTER = "ؠ-يٮ-ۓۺ-ۼ"
+_ARABIC_RE = re.compile(f"[{_ARABIC_LETTER}]")
+_LATIN_RE = re.compile("[A-Za-zÀ-ſ]")
+# Signs that the text layer of a page cannot be trusted for Arabic:
+_GARBLED_PATTERNS = (
+    # a lam-alef ligature read backwards: "الأقل" -> "األقل", "الإجازات" -> "اإلجازات"
+    re.compile("ا[آأإ]"),
+    # a glyph mapped to an unrelated character inside an Arabic word (broken ToUnicode table)
+    re.compile(f"[{_ARABIC_LETTER}][ƀ-˿-�\x00-\x08\x0b-\x1f]"
+               f"|[ƀ-˿-�\x00-\x08\x0b-\x1f][{_ARABIC_LETTER}]"),
+    # letters stored in display order: a word cannot start with taa marbuta or alef maqsura
+    re.compile(f"(?<![{_ARABIC_LETTER}])[ةى][{_ARABIC_LETTER}]"),
+)
+OCR_FALLBACK_DPI = 300
 
-    - Scanned page (no text): OCR the whole page.
-    - Mixed page (text + images): append OCR of page images with [OCR] tag.
-    - Text-only page: use text directly.
-    """
+
+def _normalize_arabic_forms(text):
+    """Map Arabic presentation forms (contextual glyph codes) back to ordinary letters."""
+    return "".join(
+        unicodedata.normalize("NFKC", c) if "ﭐ" <= c <= "﷿" or "ﹰ" <= c <= "﻿" else c
+        for c in text
+    )
+
+
+def _is_rtl(text):
+    return len(_ARABIC_RE.findall(text)) > len(_LATIN_RE.findall(text))
+
+
+def _pdf_page_text(page):
+    """Text of a page in reading order, also for right-to-left lines.
+
+    MuPDF keeps the words of each of its lines in logical order, but a sorted extraction joins lines that share a
+    baseline from left to right. When a PDF draws each Arabic word separately, that reverses the words. Lines on one
+    baseline are therefore joined right to left when the row is mostly Arabic."""
+    lines = {}
+    for x0, y0, x1, y1, word, block, line, _ in page.get_text("words"):
+        entry = lines.setdefault((block, line), [x0, y0, x1, y1, []])
+        entry[0], entry[1] = min(entry[0], x0), min(entry[1], y0)
+        entry[2], entry[3] = max(entry[2], x1), max(entry[3], y1)
+        entry[4].append(_normalize_arabic_forms(word))
+    rows = []
+    for x0, y0, x1, y1, words in sorted(lines.values(), key=lambda e: (e[1] + e[3]) / 2):
+        centre = (y0 + y1) / 2
+        if rows and rows[-1]["top"] <= centre <= rows[-1]["bottom"]:
+            rows[-1]["lines"].append((x0, x1, " ".join(words)))
+        else:
+            rows.append({"top": y0, "bottom": y1, "lines": [(x0, x1, " ".join(words))]})
+    out = []
+    for row in rows:
+        joined = " ".join(t for _, _, t in row["lines"])
+        rtl = _is_rtl(joined)
+        ordered = sorted(row["lines"], key=lambda l: -l[1] if rtl else l[0])
+        out.append(" ".join(t for _, _, t in ordered))
+    return "\n".join(out).strip()
+
+
+def _looks_garbled(text):
+    """True when the extracted text of a page shows signs of a broken Arabic text layer."""
+    return any(p.search(text) for p in _GARBLED_PATTERNS)
+
+
+def _ocr_page(page, dpi):
     import io
 
+    pix = page.get_pixmap(dpi=dpi)
+    return _ocr_image(Image.open(io.BytesIO(pix.tobytes("png"))))
+
+
+def _extract_pdf(path):
+    """PDF extraction with OCR fallback for scanned pages, mixed pages and unreadable text layers.
+
+    - Scanned page (no text): OCR the whole page.
+    - Text layer that looks garbled (Arabic read backwards or mapped to wrong characters): OCR the whole page
+      instead, at a higher resolution.
+    - Mixed page (text + images): append OCR of page images with [OCR] tag.
+    - Text-only page: use text directly.
+
+    Each page records how its text was obtained in ``extraction_method``.
+    """
     pages = []
     all_text = []
 
     with pymupdf.open(str(path)) as doc:
         for page_index, page in enumerate(doc):
             page_num = page_index + 1
-            text = (page.get_text("text", sort=True) or "").strip()
+            text = _pdf_page_text(page)
             images = page.get_images(full=True)
+            method = "text"
+
+            if text and _looks_garbled(text):
+                try:
+                    ocr_text = _ocr_page(page, OCR_FALLBACK_DPI)
+                    if ocr_text:
+                        text, method, images = ocr_text, "ocr_fallback", []
+                    else:
+                        logger.warning("PDF page %d looks garbled and OCR found nothing", page_num)
+                except Exception as e:
+                    logger.warning("OCR fallback failed for PDF page %d: %s", page_num, e)
 
             if not text or images:
                 # OCR: scanned page (no text) OR mixed (text + images)
                 try:
-                    pix = page.get_pixmap(dpi=150)
-                    img_bytes = pix.tobytes("png")
-                    ocr_text = _ocr_image(Image.open(io.BytesIO(img_bytes)))
+                    ocr_text = _ocr_page(page, 150)
                     if ocr_text:
                         if text:
                             # Mixed: keep original text + append OCR (tagged)
                             text = f"{text}\n[OCR]:\n{ocr_text}"
+                            method = "text+ocr"
                         else:
                             # Scanned: OCR only
                             text = ocr_text
+                            method = "ocr"
                 except Exception as e:
                     logger.warning(
                         "OCR failed for PDF page %d: %s", page_num, e
                     )
 
             if text:
-                pages.append({"page_number": page_num, "text": text})
+                pages.append({"page_number": page_num, "text": text, "extraction_method": method})
                 all_text.append(text)
 
     return {

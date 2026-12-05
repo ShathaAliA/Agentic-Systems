@@ -55,6 +55,7 @@ Tests do not add a runtime universal authorization bypass or trust a role header
 | GET | `/api/handoffs` | self |
 | GET | `/api/handoffs/inbox` | self |
 | GET | `/api/handoffs/{handoff_id}` | self |
+| GET | `/api/handoffs/{handoff_id}/handlers` | self |
 | GET | `/api/handoffs/{handoff_id}/messages` | self |
 | POST | `/api/handoffs/{handoff_id}/messages` | self |
 | POST | `/api/handoffs/{handoff_id}/read` | self |
