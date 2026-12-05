@@ -6,7 +6,13 @@
 Docker Desktop يعمل، وPython 3.13، وNode. المنافذ المستخدمة: `55432` لقاعدة البيانات و`8000` للـAPI و`5173` للواجهة.
 
 ## التشغيل لأول مرة
-من مجلد المشروع:
+الفرع الافتراضي `main` على GitHub شبه فارغ. استخدم فرع `Frontend`:
+
+```powershell
+git checkout Frontend
+```
+
+ثم من مجلد المشروع:
 
 ```powershell
 python sandbox/sandbox.py setup
@@ -39,6 +45,14 @@ npm --prefix frontend run dev
 ```
 
 ثم افتح <http://localhost:5173/login>.
+
+## إذا ظهر «تعذّر الاتصال بالخدمة» في صفحة الدخول
+الواجهة لا تصل إلى API صالح على `127.0.0.1:8000`. تحقّق من التالي:
+- أن الـAPI يعمل بالأمر `python sandbox/sandbox.py serve`، لا بـ`uvicorn` مباشرة. تسجيل الدخول التجريبي (`/auth/dev/login`) لا يعمل إلا في وضع التطوير الذي يضبطه هذا الأمر، مع قاعدة بيانات البيئة وحساباتها.
+- أن قاعدة البيانات تعمل (`up`)، وأن نافذة `serve` لا تعرض خطأ. سبب المشكلة يظهر في تلك النافذة.
+- كلمات المرور تُولَّد على كل جهاز. خذها من `.local/sandbox/current/accounts.json` على الجهاز نفسه، لا من جهاز زميل.
+
+إذا ظهرت رسالة «An Application Control policy has blocked this file»، فهذا Smart App Control في Windows. `sandbox.py` يشغّل SQLAlchemy بوضع Python الخالص تلقائيًا لتجنّب ذلك، دون تغيير أي إعداد أمني.
 
 ## الشخصيات
 الأسماء وكلمات المرور المولّدة في `.local/sandbox/current/accounts.json` (خارج git).
