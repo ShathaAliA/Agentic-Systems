@@ -4,7 +4,7 @@ import Navbar from '../landing/Navbar'
 import { DEPT_KEY, DRAFT_KEY } from '../landing/departments'
 import { Icon } from '../ui/icons'
 import { fmtNumber } from '../chat/format'
-import { Faq, Footer, Problem, Security, Solution } from '../landing/Sections'
+import { Faq, Footer, Problem, Solution } from '../landing/Sections'
 import './Landing.css'
 
 const GradientBackground = lazy(() => import('../components/GradientBackground'))
@@ -180,7 +180,7 @@ function useReveal() {
   useEffect(() => {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return
     const targets = Array.from(document.querySelectorAll<HTMLElement>(
-      '.sec__title, .sec__lead, .rows__item, .bento__big, .bento__small, .specs__row, .faq__item, .foot__brand, .foot__col',
+      '.sec__title, .sec__lead, .rows__item, .bento__big, .bento__small, .faq__item, .foot__brand, .foot__col',
     ))
     const seen = new Map<Element, number>()
     targets.forEach((t) => {
@@ -249,7 +249,6 @@ export default function Landing() {
           <Example />
           <Problem />
           <Solution />
-          <Security />
           <Faq />
         </div>
       </main>

@@ -43,32 +43,6 @@ export function Solution() {
   )
 }
 
-const SPECS = [
-  ['جلسات تنتهي', 'تنتهي الجلسة تلقائيًا ولا تُجدَّد دون دخول جديد.'],
-  ['محاولات دخول محدودة', 'يُحدّ عدد المحاولات لكل حساب ولكل عنوان.'],
-  ['مستندات معتمدة فقط', 'لا يُجاب من مستند قبل اعتماده وتحديد من يراه.'],
-  ['سجل لا يُعدَّل', 'تُحفظ محادثاتك وردودها في سجل ثابت وخاص بك.'],
-  ['حدّ للتكلفة', 'حدود لكل موظف وميزانية شهرية للشركة.'],
-]
-
-export function Security() {
-  return (
-    <section className="sec sec--split" id="security" aria-labelledby="security-title">
-      <div className="sec__text">
-        <h2 id="security-title" className="sec__title">ضوابط المنصة</h2>
-      </div>
-      <dl className="specs">
-        {SPECS.map(([t, d]) => (
-          <div key={t} className="specs__row">
-            <dt>{t}</dt>
-            <dd>{d}</dd>
-          </div>
-        ))}
-      </dl>
-    </section>
-  )
-}
-
 const FAQ = [
   ['من أي مستندات تأتي الإجابات؟', 'من مستندات قسمك المعتمدة فقط، وتُعرض مع كل إجابة مصدرها لتتحقق منها بنفسك.'],
   ['ماذا يحدث إذا انتهى رصيد أسئلتي؟', 'يُقفل صندوق السؤال مع رسالة توضح السبب. الحدّ يومي وشهري ويُضبط بسياسة الشركة، وللتفاصيل تواصل مع مسؤول النظام.'],
@@ -110,7 +84,6 @@ export function Footer() {
           <h2 className="foot__h">الصفحة</h2>
           <a href="#problem">القضية اللي تحلها</a>
           <a href="#platform">ايش تقدّم المنصة</a>
-          <a href="#security">ضوابط المنصة</a>
           <a href="#faq">الأسئلة الشائعة</a>
         </nav>
       </div>

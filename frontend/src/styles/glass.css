@@ -536,14 +536,18 @@ fieldset.ad-audience { margin: 0; min-width: 0; border: 0; }
 @media (max-width: 860px) { #root .app .rail__pop { top: calc(100% + 10px); right: auto; left: 0; } }
 
 /* the top bar floats over a dark opening and a light band, so its capsules keep a deep emerald ground of their own */
-#root .nb .nb__links, #root .nb .nb__profile, #root .nb .nb__burger {
+#root .nb .nb__profile, #root .nb .nb__burger {
   background: var(--glass-sheen), rgb(3 36 28 / 0.78);
   color: #e9f4ef;
   box-shadow: var(--glass-rim), 0 10px 24px -12px rgb(2 30 23 / 0.7);
 }
-#root .nb .nb__links .nb__link { color: #cfe6dd; }
-#root .nb .nb__links .nb__link:hover { background: rgb(255 255 255 / 0.12); }
-#root .nb .nb__links .nb__link:is([aria-current='true'], [aria-expanded='true']) { background: linear-gradient(180deg, #ffffff, #e4f3ed); color: #07382b; }
+/* the page links are plain text, with no capsule behind them; the current one is only brighter */
+#root .nb .nb__links { background: none; padding: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+/* the links are light: they only ever sit on the dark hero */
+#root .nb .nb__links .nb__link { color: #b7d0c6; background: none; box-shadow: none; }
+#root .nb .nb__links .nb__link:is(:hover, [aria-current='true'], [aria-expanded='true']) { color: #fff; }
+/* no pane behind the bar, so it leaves with the hero: it would sit unreadable over the page if it stayed */
+#root .nb { position: relative; }
 
 /* ---------------------------------------------------------------- burgundy: what asks for attention (failed, low, errors) */
 #root :is(.ad-badge--failed, .credits--low, .turn__error, .ad-error) {
@@ -592,7 +596,6 @@ fieldset.ad-audience { margin: 0; min-width: 0; border: 0; }
   --nav-on-ink: var(--wine);
   --nav-lift: inset 0 1px 0 #fff, 0 0 0 1.5px var(--wine-line), 0 6px 14px -6px rgb(60 10 14 / 0.32);
 }
-#root .nb .nb__links .nb__link:is([aria-current='true'], [aria-expanded='true']) { color: var(--wine); }
 
 /* titles */
 #root .app :is(.ad-h2, .empty__title, .hand__title, .inbox__title, .sources__title),

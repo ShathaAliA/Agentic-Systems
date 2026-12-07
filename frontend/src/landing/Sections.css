@@ -6,7 +6,6 @@
   scroll-margin-top: 96px;
 }
 .sec--narrow { width: min(820px, 100%); }
-.sec--split { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(28px, 5vw, 64px); align-items: center; }
 .sec__title { font-size: clamp(2.125rem, 4vw, 3rem); line-height: 1.5; font-weight: 700; text-wrap: balance; text-shadow: var(--title-shadow); }
 .sec__title--center { text-align: center; margin-bottom: clamp(28px, 4vw, 48px); }
 .sec__lead { margin-top: 18px; color: var(--pearl-dim); font-size: 1.1875rem; line-height: 1.9; max-width: 52ch; text-wrap: pretty; }
@@ -30,11 +29,6 @@
 .quote__cap { display: block; margin-top: 10px; font-size: 0.75rem; color: var(--pearl-mute); }
 
 /* security: spec sheet */
-.specs { margin: 0; background: var(--face-well); border-radius: 22px; box-shadow: var(--shadow-well); overflow: hidden; }
-.specs__row { display: grid; grid-template-columns: 0.9fr 1.3fr; gap: 16px; padding: 16px 22px; border-bottom: 1px solid rgb(255 255 255 / 0.06); }
-.specs__row:last-child { border-bottom: 0; }
-.specs dt { font-weight: 600; color: var(--on-accent); }
-.specs dd { margin: 0; color: var(--pearl-dim); line-height: 1.8; }
 
 /* faq: keys that sink when open */
 .faq { display: flex; flex-direction: column; gap: 12px; }
@@ -58,11 +52,9 @@
 
 
 @media (max-width: 860px) {
-  .sec--split { grid-template-columns: 1fr; }
   .rows__item { grid-template-columns: 1fr; gap: 8px; }
   .bento { grid-template-columns: 1fr; }
   .bento__big { grid-row: auto; }
-  .specs__row { grid-template-columns: 1fr; gap: 4px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .faq__item summary::after, .cta__btn { transition: none; }

@@ -30,15 +30,11 @@
   white-space: nowrap;
 }
 
-/* centred group of pills, as a recessed track */
+/* centred group of plain text links */
 .nb__links {
   grid-column: 2;
   display: flex;
   gap: 4px;
-  padding: 5px;
-  background: var(--face-well);
-  border-radius: var(--radius-pill);
-  box-shadow: var(--shadow-well);
 }
 .nb__link {
   display: inline-flex;
@@ -54,14 +50,9 @@
   font: 500 0.9375rem var(--font-ui);
   text-decoration: none;
   cursor: pointer;
-  transition: color 0.2s, background 0.2s;
+  transition: color 0.2s;
 }
-.nb__link:hover { color: var(--pearl); }
-.nb__link[aria-current='true'] {
-  color: var(--pearl);
-  background: var(--face-raised);
-  box-shadow: var(--shadow-key);
-}
+.nb__link:hover, .nb__link[aria-current='true'] { color: var(--pearl); }
 .nb__caret { transition: transform 0.3s var(--ease-out); }
 .nb__link[aria-expanded='true'] .nb__caret { transform: rotate(180deg); }
 
