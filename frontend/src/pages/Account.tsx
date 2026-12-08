@@ -2,6 +2,7 @@ import { Link, Navigate, Route, Routes } from 'react-router-dom'
 import { getUsage, type Me } from '../api/chat'
 import { createFromGrant, myGrant, myHandoffs, myLedger, myRequests } from '../api/department'
 import { ApiError } from '../api/client'
+import type { LedgerEntry, UsageRequestRow } from '../api/manage'
 import { fmtNumber, fmtWhen } from '../chat/format'
 import { useAction, useLoad } from '../ui/hooks'
 import Meter from '../ui/Meter'
@@ -11,7 +12,7 @@ import Shell from '../ui/Shell'
 
 const NAV = [
   { to: '/account', label: 'رصيدي', icon: 'wallet' as const, end: true },
-  { to: '/account/requests', label: 'طلباتي', icon: 'requests' as const },
+  { to: '/account/requests', label: 'رد القسم', icon: 'requests' as const },
 ]
 
 /** Someone authorised to open a new department finds the button here. */
@@ -40,6 +41,31 @@ function Grant() {
   )
 }
 
+/** One log: every balance movement beside the question it belongs to, then any question with no movement yet. */
+function AuditLog({ requests, ledger }: { requests: UsageRequestRow[]; ledger: LedgerEntry[] }) {
+  const byId = new Map(requests.map((r) => [r.id, r]))
+  const moved = new Set(ledger.map((e) => e.request_id))
+  const rows = [
+    ...ledger.map((e) => ({ key: e.id, at: e.created_at, entry: e, request: byId.get(e.request_id) })),
+    ...requests.filter((r) => !moved.has(r.id)).map((r) => ({ key: r.id, at: r.created_at, entry: undefined, request: r })),
+  ].sort((a, b) => b.at.localeCompare(a.at))
+  if (rows.length === 0) return <Status empty="لا توجد حركات." />
+  return (
+    <Table head={['الوقت', 'الحدث', 'حالة السؤال', 'النتيجة', 'الأسئلة', 'التكلفة']}>
+      {rows.map(({ key, at, entry, request }) => (
+        <tr key={key}>
+          <td data-sort={at}>{fmtWhen(at)}</td>
+          <td>{usageName(entry?.event ?? null)}</td>
+          <td>{usageName(request?.state ?? null)}</td>
+          <td>{usageName(request?.outcome ?? null)}</td>
+          <td data-sort={entry?.question_delta ?? 0}>{entry ? fmtNumber(entry.question_delta) : '—'}</td>
+          <td data-sort={entry?.cost_micro_usd ?? 0}>{entry ? money(entry.cost_micro_usd) : '—'}</td>
+        </tr>
+      ))}
+    </Table>
+  )
+}
+
 function Balance({ me }: { me: Me }) {
   const page = useLoad(async () => {
     const [usage, requests, ledger] = await Promise.all([getUsage(), myRequests(), myLedger()])
@@ -49,12 +75,6 @@ function Balance({ me }: { me: Me }) {
   return (
     <Panel title="رصيدي">
       <p className="ad-lead">{me.email} · {me.roles.map((r) => ROLE_NAME[r.name] ?? r.name).join('، ') || 'بلا دور'}</p>
-      <div className="ad-card">
-        <p>الدردشة العامة: سؤال واحد يُطرح على كل الأقسام المتاحة لك.</p>
-        <div className="ad-actions">
-          <Link className="ad-btn ad-btn--primary" to="/app" state={{ general: true }}>فتح الدردشة العامة</Link>
-        </div>
-      </div>
       <Status loading={page.loading} error={page.error} />
       {data && (
         <>
@@ -64,21 +84,8 @@ function Balance({ me }: { me: Me }) {
               <div className="ad-card"><Meter label="أسئلة هذا الشهر" used={data.usage.monthly_used_or_held} left={data.usage.monthly_remaining} /></div>
             </div>
           ) : <p className="ad-note">لم تُضبط سياسة الاستخدام بعد.</p>}
-          <Block title="أسئلتي المحسوبة" collapsible defaultOpen={false}>
-            <Status empty={data.requests.length === 0 && 'لم تُرسل أسئلة بعد.'} />
-            {data.requests.length > 0 && (
-              <Table head={['الوقت', 'الحالة', 'النتيجة']}>
-                {data.requests.map((r) => <tr key={r.id}><td data-sort={r.created_at}>{fmtWhen(r.created_at)}</td><td>{usageName(r.state)}</td><td>{usageName(r.outcome)}</td></tr>)}
-              </Table>
-            )}
-          </Block>
-          <Block title="حركات الرصيد" collapsible defaultOpen={false}>
-            <Status empty={data.ledger.length === 0 && 'لا توجد حركات.'} />
-            {data.ledger.length > 0 && (
-              <Table head={['الوقت', 'الحدث', 'الأسئلة', 'التكلفة']}>
-                {data.ledger.map((e) => <tr key={e.id}><td data-sort={e.created_at}>{fmtWhen(e.created_at)}</td><td>{usageName(e.event)}</td><td data-sort={e.question_delta}>{fmtNumber(e.question_delta)}</td><td data-sort={e.cost_micro_usd ?? 0}>{money(e.cost_micro_usd)}</td></tr>)}
-              </Table>
-            )}
+          <Block title="سجل تدقيق الرصيد والأسئلة" collapsible defaultOpen={false}>
+            <AuditLog requests={data.requests} ledger={data.ledger} />
           </Block>
         </>
       )}
@@ -91,7 +98,7 @@ function Requests() {
   const page = useLoad(myHandoffs)
   const items = page.data?.items ?? []
   return (
-    <Panel title="طلباتي">
+    <Panel title="رد القسم">
       <Status loading={page.loading} error={page.error} empty={page.data && items.length === 0 && 'لم تحوّل أي سؤال إلى موظف.'} />
       {items.length > 0 && (
         <Table head={['الطلب', 'الحالة', 'غير مقروء', 'أُرسل في', '']}>
@@ -112,7 +119,7 @@ function Requests() {
 
 export default function Account() {
   return (
-    <Shell tone="app--soft" title="حسابي" nav={NAV} employeesOnly>
+    <Shell tone="app--soft" title="حسابي" nav={NAV} employeesOnly noList>
       {(me) => (
         <Routes>
           <Route index element={<Balance me={me} />} />

@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import type { Conversation, Usage } from '../api/chat'
+import { Mark } from '../ui/icons'
 import Meter from '../ui/Meter'
 import { fmtWhen } from './format'
 
@@ -11,12 +13,6 @@ interface Props {
   titles: Record<string, string | null>
   favourites: string[]
   archived: string[]
-  /** The departments this person may ask, with the one the next question goes to. */
-  departments: { id: string; name: string; home?: boolean }[]
-  departmentId: string | null
-  onDepartment: (id: string) => void
-  /** True in the general chat, where no single department is picked. */
-  general: boolean
   activeId: string | null
   open: boolean
   usage: Usage | null
@@ -26,52 +22,7 @@ interface Props {
   onRename: (id: string, title: string) => Promise<void>
   onSelect: (id: string) => void
   onClose: () => void
-}
-
-const SPARK = 'M12 3l1.8 4.6L18 9l-4.2 1.4L12 15l-1.8-4.6L6 9l4.2-1.4z'
-
-/** The department the questions go to, chosen from a short list under the chip; closes on an outside click or Escape. */
-function DepartmentPicker({ departments, value, general, onChange }: { departments: { id: string; name: string; home?: boolean }[]; value: string | null; general: boolean; onChange: (id: string) => void }) {
-  const [open, setOpen] = useState(false)
-  const root = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    if (!open) return
-    const onDown = (e: MouseEvent) => { if (root.current && !root.current.contains(e.target as Node)) setOpen(false) }
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false) }
-    document.addEventListener('mousedown', onDown)
-    document.addEventListener('keydown', onKey)
-    return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey) }
-  }, [open])
-  const chosen = departments.find((d) => d.id === value)
-  // one's own departments first, then the rest of the company: any may be asked
-  const homes = departments.filter((d) => d.home !== false)
-  const others = departments.filter((d) => d.home === false)
-  const option = (d: { id: string; name: string }, tip?: string) => (
-    <li key={d.id} role="option" aria-selected={!general && d.id === value} tabIndex={0} className="side__option" title={tip}
-      onClick={() => { onChange(d.id); setOpen(false) }}
-      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onChange(d.id); setOpen(false) } }}>
-      {d.name}
-      {!general && d.id === value && <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>}
-    </li>
-  )
-  if (!chosen) return <p className="side__empty">لا يوجد قسم مرتبط بحسابك.</p>
-  return (
-    <div className="side__picker" ref={root}>
-      <button type="button" className="side__dept" aria-haspopup="listbox" aria-expanded={open} aria-controls="side-departments" onClick={() => setOpen((v) => !v)}>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d={SPARK} /></svg>
-        <span className="side__dept-name">{general ? 'دردشة عامة' : chosen.name}</span>
-        <svg className="side__chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
-      </button>
-      {open && (
-        <ul id="side-departments" className="side__menu" role="listbox" aria-label="الأقسام">
-          <li role="presentation" className="side__menu-group">{homes.length > 1 ? 'أقسامك' : 'قسمك'}</li>
-          {homes.map((d) => option(d))}
-          {others.length > 0 && <li role="presentation" className="side__menu-group">أقسام الشركة</li>}
-          {others.map((d) => option(d, 'يجيب من المستندات المتاحة لك، أو يحوّل سؤالك لموظفي القسم'))}
-        </ul>
-      )}
-    </div>
-  )
+  onNew: () => void
 }
 
 const STAR = 'M12 3.8l2.5 5.1 5.6.8-4 3.9.9 5.6-5-2.6-5 2.6.9-5.6-4-3.9 5.6-.8z'
@@ -136,7 +87,7 @@ function RenameField({ initial, onSave, onCancel }: { initial: string; onSave: (
 }
 
 export default function Sidebar({
-  conversations, titles, favourites, archived, departments, departmentId, onDepartment, general, activeId, open, usage, onToggleFavourite, onToggleArchived, onRename, onSelect, onClose,
+  conversations, titles, favourites, archived, activeId, open, usage, onToggleFavourite, onToggleArchived, onRename, onSelect, onClose, onNew,
 }: Props) {
   const [tab, setTab] = useState<Tab>('all')
   const [query, setQuery] = useState('')
@@ -160,14 +111,30 @@ export default function Sidebar({
         <button type="button" className="side__close" onClick={onClose} aria-label="إغلاق القائمة">✕</button>
       </div>
 
-      <section className="side__group">
-        <h2 className="side__title">القسم</h2>
-        <DepartmentPicker departments={departments} value={departmentId} general={general} onChange={onDepartment} />
-      </section>
+      <Link className="side__brand" to="/">
+        <Mark />
+        منصة الذكاء الاصطناعي
+      </Link>
+
+      <div className="side__start">
+      <button type="button" className="side__new" onClick={onNew}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+        محادثة جديدة
+      </button>
+      <label className="side__search">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4 4" /></svg>
+        <span className="visually-hidden">ابحث في محادثاتك</span>
+        <input type="search" className="side__search-input" placeholder="ابحث في محادثاتك" value={query} onChange={(e) => setQuery(e.target.value)} />
+        {query && (
+          <button type="button" className="side__search-clear" aria-label="مسح البحث" onClick={() => setQuery('')}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" /></svg>
+          </button>
+        )}
+      </label>
+      </div>
 
       <section className="side__group side__group--list">
-        <h2 className="side__title" id="side-convos">محادثاتك</h2>
-        <div className="side__tabs" role="tablist" aria-labelledby="side-convos">
+        <div className="side__tabs" role="tablist" aria-label="محادثاتك">
           {tabs.map((t) => (
             <button
               key={t.id}
@@ -183,16 +150,6 @@ export default function Sidebar({
             </button>
           ))}
         </div>
-        <label className="side__search">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4 4" /></svg>
-          <span className="visually-hidden">ابحث في محادثاتك</span>
-          <input type="search" className="side__search-input" placeholder="ابحث في محادثاتك" value={query} onChange={(e) => setQuery(e.target.value)} />
-          {query && (
-            <button type="button" className="side__search-clear" aria-label="مسح البحث" onClick={() => setQuery('')}>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" /></svg>
-            </button>
-          )}
-        </label>
         <div id="side-panel" role="tabpanel" aria-labelledby={`side-tab-${tab}`} className="side__panel">
           {items.length === 0 ? (
             <p className="side__empty">

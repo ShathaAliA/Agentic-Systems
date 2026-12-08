@@ -56,7 +56,7 @@ export interface UsagePolicy {
 }
 export interface PolicyEvent { id: string; actor_user_id: string; created_at: string }
 export interface LedgerEntry {
-  id: string; user_id: string; event: string; question_day: string
+  id: string; request_id: string; user_id: string; event: string; question_day: string
   question_delta: number; cost_micro_usd: number; created_at: string
 }
 export interface UsageRequestRow { id: string; user_id: string; state: string; outcome: string | null; question_day: string; held_micro_usd: number; created_at: string }

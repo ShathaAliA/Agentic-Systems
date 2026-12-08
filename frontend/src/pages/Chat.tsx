@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import {
   ask, askMany, createConversation, findTurnSequence, labelConversation, firstQuestion, getAskableDepartments, getMe, getMyDepartments, getUsage, listConversations, listTurns, routeQuestion,
@@ -10,7 +10,6 @@ import { isAdmin } from '../ui/labels'
 import Rail from '../ui/Rail'
 
 // the same moving silk as the sign-in page, behind the chat window
-const GradientBackground = lazy(() => import('../components/GradientBackground'))
 import Modal from '../admin/Modal'
 import { DEPT_KEY, DRAFT_KEY } from '../landing/departments'
 import Composer from '../chat/Composer'
@@ -20,6 +19,7 @@ import HandoffThread from '../chat/HandoffThread'
 import Sidebar from '../chat/Sidebar'
 import Thread, { type Turn } from '../chat/Thread'
 import './Chat.css'
+import ModeSwitch from '../chat/ModeSwitch'
 
 const uid = () => crypto.randomUUID()
 
@@ -82,9 +82,9 @@ export default function Chat() {
   const [landingDept] = useState(() => (signedIn ? takeCarried(DEPT_KEY) : ''))
   const [missingDept, setMissingDept] = useState<string | null>(null)
   const [routed, setRouted] = useState<Routed | null>(null)
-  // The general chat is entered from the account page, by opening one of its conversations, or by a landing
-  // question that several departments can answer. Otherwise a single department is asked.
-  const [general, setGeneral] = useState(() => (location.state as { general?: boolean } | null)?.general === true)
+  // The chat opens on the general chat. A department picked from the switch, carried from the landing page, or
+  // belonging to an opened conversation is entered instead, with a way back.
+  const [general, setGeneral] = useState(true)
   const [toGeneral, setToGeneral] = useState('') // a landing question waiting for the departments to load
   const [draft, setDraft] = useState({ text: '', key: 0 }) // remounting the composer puts a question back in it
   const departmentId = departments.some((d) => d.id === chosenDept) ? chosenDept : departments[0]?.id ?? null
@@ -94,6 +94,7 @@ export default function Chat() {
   // Null while asking a single department.
   const combined = general && departments.length > 1
     ? departments.slice(0, 20).map((d) => d.id) : null
+  const insideDepartment = !combined && departments.length > 1
   const [handoffDept, setHandoffDept] = useState<string | null>(null) // the one just handed to, for its heading
 
   const refreshUsage = useCallback(() => getUsage().then(setUsage).catch(() => undefined), [])
@@ -113,7 +114,7 @@ export default function Chat() {
         if (landingDept) {
           const wanted = sameName(landingDept)
           const found = open.find((d) => sameName(d.name) === wanted)
-          if (found) setChosenDept(found.id)
+          if (found) { setChosenDept(found.id); setGeneral(false) }
           else setMissingDept(landingDept)
         }
         if (route && route.matches.length > 1) { setGeneral(true); setToGeneral(landingQuestion) }
@@ -209,6 +210,12 @@ export default function Chat() {
     newConversation() // a conversation stays with its departments
   }
 
+  function chooseGeneral() {
+    if (combined) return
+    setGeneral(true)
+    newConversation()
+  }
+
   async function run(turnKey: string, question: string, knownConversation: string | null, dept = departmentId, several = combined) {
     if (!dept) return
     try {
@@ -243,6 +250,7 @@ export default function Chat() {
     if (!routed) return
     setRouted(null)
     setChosenDept(routed.department_id)
+    setGeneral(false)
     send(landingQuestion, routed.department_id, null)
   }
 
@@ -309,10 +317,9 @@ export default function Chat() {
     blockedReason={blockedReason} onSend={(q) => send(q)} />
 
   return (
-    <div className="app app--world app--world-dark world-bg">
-      <Suspense fallback={null}><GradientBackground tone="dark" /></Suspense>
+    <div className="app app--plain">
       <div className={`app__window app__window--chat${panelOpen ? '' : ' app__window--nopanel'}`}>
-      <Rail me={me} onNew={newConversation} inbox={{
+      <Rail me={me} inbox={{
         refreshKey: inboxTick,
         departmentName: (id) => departments.find((d) => d.id === id)?.name ?? 'القسم',
         onOpen: (id, role) => {
@@ -327,8 +334,19 @@ export default function Chat() {
         <header className="bar">
           <div className="bar__start">
           <button type="button" className="bar__menu" onClick={() => setMenuOpen(true)} aria-label="فتح قائمة المحادثات">☰</button>
+          {insideDepartment && <h1 className="bar__dept">{departmentName}</h1>}
           </div>
+          {insideDepartment ? <span /> : (
+            <ModeSwitch departments={departments} departmentId={departmentId} general={Boolean(combined)}
+              onGeneral={chooseGeneral} onDepartment={chooseDepartment} />
+          )}
           <div className="bar__end">
+          {insideDepartment && (
+            <button type="button" className="bar__back" onClick={chooseGeneral}>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
+              رجوع
+            </button>
+          )}
           <button
             type="button"
             className="bar__panel"
@@ -386,14 +404,11 @@ export default function Chat() {
         </div>
       </Modal>
       <Sidebar
+        onNew={newConversation}
         conversations={conversations}
         titles={titles}
         favourites={favourites.ids}
         archived={archived.ids}
-        departments={departments}
-        departmentId={departmentId}
-        onDepartment={chooseDepartment}
-        general={Boolean(combined)}
         onToggleFavourite={favourites.toggle}
         onToggleArchived={archived.toggle}
         onRename={renameConversation}

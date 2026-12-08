@@ -24,10 +24,12 @@ interface Props {
   children: (me: Me) => ReactNode
   /** An extra class on the frame, for an area with its own ground (the admin's). */
   tone?: string
+  /** No section list: the area's pages are already icons on the rail. */
+  noList?: boolean
 }
 
 /** The frame shared by the signed-in management screens: icon rail, section list, content panel. */
-export default function Shell({ title, nav, allow, denied, employeesOnly, children, tone }: Props) {
+export default function Shell({ title, nav, allow, denied, employeesOnly, children, tone, noList }: Props) {
   const signedIn = Boolean(current())
   const [me, setMe] = useState<Me | null>(null)
   const [failed, setFailed] = useState(false)
@@ -55,9 +57,9 @@ export default function Shell({ title, nav, allow, denied, employeesOnly, childr
   return (
     <div className={`app app--world app--world-dark world-bg${tone ? ` ${tone}` : ''}`}>
       <Suspense fallback={null}><GradientBackground tone="dark" /></Suspense>
-      <div className="app__window">
+      <div className={`app__window${noList ? ' app__window--nolist' : ''}`}>
         <Rail me={me} />
-        <aside className="subnav">
+        {!noList && <aside className="subnav">
           <p className="subnav__title">{title}</p>
           <nav className="subnav__list" aria-label={`أقسام ${title}`}>
             {items.map((n, i) => (
@@ -70,8 +72,7 @@ export default function Shell({ title, nav, allow, denied, employeesOnly, childr
               </Fragment>
             ))}
           </nav>
-          <p className="subnav__user">{me.name}</p>
-        </aside>
+        </aside>}
         <main className="app__panel">
           <div className="ad-main">{children(me)}</div>
         </main>
