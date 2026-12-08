@@ -87,8 +87,10 @@ export default function Chat() {
   const departmentId = departments.some((d) => d.id === chosenDept) ? chosenDept : departments[0]?.id ?? null
   const departmentName = departments.find((d) => d.id === departmentId)?.name ?? 'قسمك'
   const nameOf = (id: string) => departments.find((d) => d.id === id)?.name ?? 'القسم'
-  // The departments of a question to several at once; null while asking a single one.
-  const [combined, setCombined] = useState<string[] | null>(null)
+  // With no department picked this is the general chat: one question to every department the person may ask
+  // (the server takes up to 20). Null while asking a single department.
+  const combined = departments.length > 1 && !departments.some((d) => d.id === chosenDept)
+    ? departments.slice(0, 20).map((d) => d.id) : null
   const [handoffDept, setHandoffDept] = useState<string | null>(null) // the one just handed to, for its heading
 
   const refreshUsage = useCallback(() => getUsage().then(setUsage).catch(() => undefined), [])
@@ -145,11 +147,9 @@ export default function Chat() {
     setMenuOpen(false)
     setHandoffId(null)
     setActiveId(id)
-    // an old conversation belongs to its departments: the picker follows it
+    // an old conversation belongs to its department, or to the general chat: the picker follows it
     const opened = conversations.find((c) => c.conversation_id === id)
-    const several = opened?.mode === 'orchestrator'
-    setCombined(several ? opened.department_ids : null)
-    if (opened && !several) setChosenDept(opened.department_ids[0])
+    if (opened) setChosenDept(opened.mode === 'orchestrator' ? null : opened.department_ids[0])
     setTurns([])
     setLoadingThread(true)
     try {
@@ -189,16 +189,8 @@ export default function Chat() {
 
   function chooseDepartment(id: string) {
     if (!combined && id === departmentId) return
-    setCombined(null)
     setChosenDept(id)
     newConversation() // a conversation stays with its departments
-  }
-
-  /** One question to every department the person may ask (the server takes up to 20), with no dialog. */
-  function askSeveral() {
-    setMenuOpen(false)
-    setCombined(departments.slice(0, 20).map((d) => d.id))
-    newConversation()
   }
 
   async function run(turnKey: string, question: string, knownConversation: string | null, dept = departmentId, several = combined) {
@@ -235,7 +227,6 @@ export default function Chat() {
     if (!routed) return
     setRouted(null)
     setChosenDept(routed.department_id)
-    setCombined(null)
     send(landingQuestion, routed.department_id, null)
   }
 
@@ -305,7 +296,7 @@ export default function Chat() {
     <div className="app app--world app--world-dark world-bg">
       <Suspense fallback={null}><GradientBackground tone="dark" /></Suspense>
       <div className={`app__window app__window--chat${panelOpen ? '' : ' app__window--nopanel'}`}>
-      <Rail me={me} onNew={newConversation} />
+      <Rail me={me} onNew={() => { setChosenDept(null); newConversation() }} />
       {menuOpen && <button type="button" className="scrim" aria-label="إغلاق القائمة" onClick={() => setMenuOpen(false)} />}
 
       <div className="chat__main app__panel">
@@ -372,7 +363,7 @@ export default function Chat() {
       </Modal>
       <Modal open={missingDept !== null} title="القسم غير متاح" onClose={() => setMissingDept(null)}>
         <p className="ad-note">
-          قسم <strong>{missingDept}</strong> غير متاح لك في المنصة حاليًا، ففتحنا لك {departmentName === 'قسمك' ? 'قسمك' : <>قسم <strong>{departmentName}</strong></>}.
+          قسم <strong>{missingDept}</strong> غير متاح لك في المنصة حاليًا، ففتحنا لك {combined ? 'الدردشة العامة' : departmentName === 'قسمك' ? 'قسمك' : <>قسم <strong>{departmentName}</strong></>}.
           يمكنك اختيار قسم آخر من القائمة.
         </p>
         <div className="ad-actions">
@@ -387,8 +378,7 @@ export default function Chat() {
         departments={departments}
         departmentId={departmentId}
         onDepartment={chooseDepartment}
-        combined={combined}
-        onCombine={askSeveral}
+        general={Boolean(combined)}
         onToggleFavourite={favourites.toggle}
         onToggleArchived={archived.toggle}
         onRename={renameConversation}
