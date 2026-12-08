@@ -1357,3 +1357,6 @@ h1, h2, .hero__title, .sec__title, .empty__title { font-family: var(--font-displ
   background: #f3f6f4; color: #154230; box-shadow: inset 0 1px 0 #fff, 0 0 0 1px rgb(21 66 48 / 0.08); font: 600 0.9375rem var(--font-ui); cursor: pointer; }
 #root .bar__back:hover { background: #e8f1ed; }
 .bar__back svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+/* the chat stands on one plain colour: no moving background */
+#root .app.app--plain { background: #eef4f1; }

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import {
   ask, askMany, createConversation, findTurnSequence, labelConversation, firstQuestion, getAskableDepartments, getMe, getMyDepartments, getUsage, listConversations, listTurns, routeQuestion,
@@ -10,7 +10,6 @@ import { isAdmin } from '../ui/labels'
 import Rail from '../ui/Rail'
 
 // the same moving silk as the sign-in page, behind the chat window
-const GradientBackground = lazy(() => import('../components/GradientBackground'))
 import Modal from '../admin/Modal'
 import { DEPT_KEY, DRAFT_KEY } from '../landing/departments'
 import Composer from '../chat/Composer'
@@ -318,8 +317,7 @@ export default function Chat() {
     blockedReason={blockedReason} onSend={(q) => send(q)} />
 
   return (
-    <div className="app app--world world-bg">
-      <Suspense fallback={null}><GradientBackground /></Suspense>
+    <div className="app app--plain">
       <div className={`app__window app__window--chat${panelOpen ? '' : ' app__window--nopanel'}`}>
       <Rail me={me} bare inbox={{
         refreshKey: inboxTick,
