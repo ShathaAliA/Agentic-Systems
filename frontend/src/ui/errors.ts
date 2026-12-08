@@ -32,6 +32,12 @@ const CODES: Record<string, string> = {
   password_has_outer_spaces: 'لا تبدأ كلمة المرور بمسافة ولا تنتهِ بها.',
   employee_role_not_installed: 'دور الموظف غير معرّف في هذه البيئة.',
   invalid_email: 'البريد الإلكتروني غير صالح.',
+  department_name_exists: 'يوجد قسم بهذا الاسم.',
+  department_name_reserved: 'هذا الاسم محجوز لقسم آخر.',
+  department_not_ready: 'لا يمكن تغيير حالة قسم لم يكتمل تجهيزه.',
+  department_archived: 'القسم محذوف.',
+  head_already_reserved_or_owner: 'هذا المستخدم يرأس قسمًا آخر أو لديه تفويض إنشاء قسم.',
+  head_must_be_active: 'اختر مستخدمًا نشطًا.',
   grant_not_found: 'لا يوجد تفويض لإنشاء قسم.',
   'Conversation store is not configured': 'مخزن المحادثات غير مفعّل في هذه البيئة.',
 }

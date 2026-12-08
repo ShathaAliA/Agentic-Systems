@@ -35,6 +35,14 @@ class HeadBinding(StrictBody):
     head_user_id: str = Field(min_length=1, max_length=36)
 
 
+class Rename(StrictBody):
+    name: str = Field(min_length=1, max_length=150)
+
+
+class Enablement(StrictBody):
+    enabled: bool
+
+
 class GrantView(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: str
@@ -119,7 +127,7 @@ def create(body: AdminCreation, user: User = Depends(admin), session: Session = 
 
 
 @router.get("/admin/departments", response_model=list[DepartmentView])
-def departments(state: Literal["provisioning", "active", "failed", "archived"] | None = None,
+def departments(state: Literal["provisioning", "active", "failed", "disabled", "archived"] | None = None,
                 offset: int = Query(0, ge=0), limit: int = Query(50, ge=1, le=100),
                 user: User = Depends(admin), session: Session = Depends(get_central_session)):
     query = select(Department)
@@ -202,4 +210,25 @@ def askable_departments(user: User = Depends(get_current_user), session: Session
 def bind_head(department_id: str, body: HeadBinding, user: User = Depends(admin),
               session: Session = Depends(get_central_session)):
     department = write(session, lambda: service.bind_head(session, user.id, department_id, body.head_user_id))
+    return view(session, department)
+
+
+@router.put("/admin/departments/{department_id}/head", response_model=DepartmentView)
+def change_head(department_id: str, body: HeadBinding, user: User = Depends(admin),
+                session: Session = Depends(get_central_session)):
+    department = write(session, lambda: service.change_head(session, user.id, department_id, body.head_user_id))
+    return view(session, department)
+
+
+@router.patch("/admin/departments/{department_id}", response_model=DepartmentView)
+def rename(department_id: str, body: Rename, user: User = Depends(admin),
+           session: Session = Depends(get_central_session)):
+    department = write(session, lambda: service.rename(session, user.id, department_id, body.name))
+    return view(session, department)
+
+
+@router.put("/admin/departments/{department_id}/enabled", response_model=DepartmentView)
+def enablement(department_id: str, body: Enablement, user: User = Depends(admin),
+               session: Session = Depends(get_central_session)):
+    department = write(session, lambda: service.set_enabled(session, user.id, department_id, body.enabled))
     return view(session, department)

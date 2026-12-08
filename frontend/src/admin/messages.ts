@@ -21,5 +21,6 @@ export const DEPT_STATUS: Record<string, string> = {
   provisioning: 'قيد التجهيز',
   active: 'نشط',
   failed: 'فشل التجهيز',
+  disabled: 'معطّل',
   archived: 'مؤرشف',
 }
