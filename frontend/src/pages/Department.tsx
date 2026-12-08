@@ -4,6 +4,7 @@ import DocumentDetail from '../department/DocumentDetail'
 import Documents from '../department/Documents'
 import Insights from '../department/Insights'
 import Members from '../department/Members'
+import Upload from '../department/Upload'
 import { RequestDetail, RequestList } from '../department/Requests'
 import { useLoad } from '../ui/hooks'
 import Shell from '../ui/Shell'
@@ -11,6 +12,7 @@ import { isHeadOf, reviewsDocuments, staffDepartment } from '../ui/labels'
 
 const NAV = [
   { to: '/department', label: 'المستندات', icon: 'file' as const, end: true },
+  { to: '/department/upload', label: 'رفع مستند', icon: 'upload' as const },
   { to: '/department/requests', label: 'طلبات الموظفين', icon: 'requests' as const },
   { to: '/department/insights', label: 'التحليلات', icon: 'chart' as const },
 ]
@@ -27,6 +29,7 @@ function Workspace({ me }: { me: Me }) {
   return (
     <Routes>
       <Route index element={<Documents departmentId={departmentId} canReview={canReview} />} />
+      <Route path="upload" element={<Upload departmentId={departmentId} canReview={canReview} />} />
       {isHead && <Route path="members" element={<Members departmentId={departmentId} />} />}
       {canReview && <Route path="documents/:documentId" element={<DocumentDetail departmentId={departmentId} departmentName={name}
         isHead={isHead} />} />}
