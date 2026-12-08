@@ -72,7 +72,6 @@ export default function Shell({ title, nav, allow, denied, employeesOnly, childr
               </Fragment>
             ))}
           </nav>
-          <p className="subnav__user">{me.name}</p>
         </aside>}
         <main className="app__panel">
           <div className="ad-main">{children(me)}</div>

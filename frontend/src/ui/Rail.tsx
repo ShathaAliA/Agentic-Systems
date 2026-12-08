@@ -4,7 +4,7 @@ import { getAskableDepartments, getMyDepartments, type Me } from '../api/chat'
 import type { Notification } from '../api/handoffs'
 import Inbox from '../chat/Inbox'
 import { logout } from '../auth/session'
-import { Icon, Mark, type IconName } from './icons'
+import { Icon, type IconName } from './icons'
 import { isAdmin, staffDepartment } from './labels'
 
 /** Sign-out, at the foot of the rail. */
@@ -55,8 +55,8 @@ function RailInbox({ hooks }: { hooks?: InboxHooks }) {
   )
 }
 
-/** The icon rail: the areas this person may open, their requests, notifications and account; sign-out at the foot. `bare` (the chat) leaves out the logo. */
-export default function Rail({ me, bare, inbox }: { me: Me | null; bare?: boolean; inbox?: InboxHooks }) {
+/** The icon rail: the areas this person may open, their requests, notifications and account; sign-out at the foot. */
+export default function Rail({ me, inbox }: { me: Me | null; inbox?: InboxHooks }) {
   // «رد القسم» lives under the account, so on it the account icon is not the current one.
   const onRequests = useLocation().pathname.startsWith('/account/requests')
   // The administrator manages the platform and does not use it: no chat, questions or personal pages.
@@ -71,7 +71,6 @@ export default function Rail({ me, bare, inbox }: { me: Me | null; bare?: boolea
       ]
   return (
     <div className="rail">
-      {!bare && <Link className="rail__logo" to="/" aria-label="الصفحة الرئيسية"><Mark /></Link>}
       <nav className="rail__nav" aria-label="أقسام المنصة">
         {/* the administrator manages the platform from its boards only: no home shortcut */}
         {!admin && <Link className="rail__item" to="/" aria-label="الصفحة الرئيسية" title="الصفحة الرئيسية"><Icon name="home" /></Link>}

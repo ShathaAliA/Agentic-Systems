@@ -319,7 +319,7 @@ export default function Chat() {
   return (
     <div className="app app--plain">
       <div className={`app__window app__window--chat${panelOpen ? '' : ' app__window--nopanel'}`}>
-      <Rail me={me} bare inbox={{
+      <Rail me={me} inbox={{
         refreshKey: inboxTick,
         departmentName: (id) => departments.find((d) => d.id === id)?.name ?? 'القسم',
         onOpen: (id, role) => {

@@ -1432,3 +1432,6 @@ h1, h2, .hero__title, .sec__title, .empty__title { font-family: var(--font-displ
   #root .app .app__window--chat .side__row:has(> .side__item[aria-current='true'])::before { right: 1px; background: radial-gradient(circle at 0 0, transparent 10.5px, rgb(21 66 48 / 0.12) 11px, rgb(21 66 48 / 0.12) 12px, #fff 12.5px); }
   #root .app .app__window--chat .side__row:has(> .side__item[aria-current='true'])::after { right: 1px; background: radial-gradient(circle at 0 100%, transparent 10.5px, rgb(21 66 48 / 0.12) 11px, rgb(21 66 48 / 0.12) 12px, #fff 12.5px); }
 }
+
+/* no logo on the rail: every screen starts its icons at the chat's height */
+@media (min-width: 861px) { #root .app.app--soft .app__window .rail .rail__nav { padding-top: clamp(56px, 12vh, 112px); } }
