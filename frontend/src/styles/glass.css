@@ -1407,3 +1407,21 @@ h1, h2, .hero__title, .sec__title, .empty__title { font-family: var(--font-displ
   }
   #root .app.app--soft .app__window .rail.rail .rail__nav a.rail__item.active::after { left: -27px; }
 }
+
+/* the open conversation: a tab that grows out of the chat's own ground into the list, with inward corners where
+   they meet (wide screens, where the two sit side by side) */
+@media (min-width: 861px) {
+  #root .app .app__window--chat > .chat__main { background: #fff; }
+  #root .app .app__window--chat > .side { position: relative; z-index: 2; overflow: visible; }
+  #root .app .app__window--chat :is(.side__group--list, .side__panel) { overflow: visible; display: flex; flex-direction: column; flex: 1; min-height: 0; }
+  #root .app .app__window--chat .side__list { margin-right: -15px; padding: 12px 0; }
+  #root .app .app__window--chat .side__row { position: relative; margin-right: 15px; }
+  #root .app .app__window--chat .side__row:has(> .side__item[aria-current='true']) { margin-right: 0; padding-right: 15px; background: #fff; border-radius: 12px 0 0 12px; }
+  #root .app .app__window--chat .side__row > .side__item[aria-current='true'] { background: transparent !important; box-shadow: none !important; border-color: transparent !important; }
+  #root .app .app__window--chat .side__row:has(> .side__item[aria-current='true'])::before,
+  #root .app .app__window--chat .side__row:has(> .side__item[aria-current='true'])::after {
+    content: ''; position: absolute; right: 0; width: 12px; height: 12px; pointer-events: none;
+  }
+  #root .app .app__window--chat .side__row:has(> .side__item[aria-current='true'])::before { bottom: 100%; background: radial-gradient(circle at 0 0, transparent 11.5px, #fff 12px); }
+  #root .app .app__window--chat .side__row:has(> .side__item[aria-current='true'])::after { top: 100%; background: radial-gradient(circle at 0 100%, transparent 11.5px, #fff 12px); }
+}
