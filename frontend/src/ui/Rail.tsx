@@ -86,7 +86,7 @@ function RailInbox({ hooks }: { hooks?: InboxHooks }) {
   )
 }
 
-/** The icon rail: the areas this person may open, their requests and notifications, then their account. On the chat it starts with a new conversation. */
+/** The icon rail: the areas this person may open, their requests and notifications, then their account. On the chat it ends with a new conversation. */
 export default function Rail({ me, onNew, inbox }: { me: Me | null; onNew?: () => void; inbox?: InboxHooks }) {
   // «طلباتي» lives under the account, so on it the account icon is not the current one.
   const onRequests = useLocation().pathname.startsWith('/account/requests')
@@ -96,28 +96,27 @@ export default function Rail({ me, onNew, inbox }: { me: Me | null; onNew?: () =
     ? [{ to: '/admin', label: 'لوحة الأدمن', icon: 'admin' }]
     : [
         { to: '/app', label: 'المحادثة', icon: 'chat' },
-        ...(me && staffDepartment(me) ? [{ to: '/department', label: 'قسمي', icon: 'folder' as const }] : []),
         { to: '/account/requests', label: 'طلباتي', icon: 'requests' },
+        ...(me && staffDepartment(me) ? [{ to: '/department', label: 'قسمي', icon: 'folder' as const }] : []),
         { to: '/account', label: 'حسابي', icon: 'account' },
       ]
   return (
     <div className="rail">
-      {onNew ? (
-        <button type="button" className="rail__new" aria-label="محادثة جديدة" title="محادثة جديدة" onClick={onNew}>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
-        </button>
-      ) : (
-        <Link className="rail__logo" to="/" aria-label="الصفحة الرئيسية"><Mark /></Link>
-      )}
+      {!onNew && <Link className="rail__logo" to="/" aria-label="الصفحة الرئيسية"><Mark /></Link>}
       <nav className="rail__nav" aria-label="أقسام المنصة">
         {/* the administrator manages the platform from its boards only: no home shortcut */}
         {!admin && <Link className="rail__item" to="/" aria-label="الصفحة الرئيسية" title="الصفحة الرئيسية"><Icon name="home" /></Link>}
+        {me && !admin && <RailInbox hooks={inbox} />}
         {areas.map((a) => (
           <NavLink key={a.to} to={a.to} end={a.to === '/account' && onRequests} className="rail__item" aria-label={a.label} title={a.label}>
             <Icon name={a.icon} />
           </NavLink>
         ))}
-        {me && !admin && <RailInbox hooks={inbox} />}
+        {onNew && (
+          <button type="button" className="rail__new" aria-label="محادثة جديدة" title="محادثة جديدة" onClick={onNew}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+          </button>
+        )}
       </nav>
       <div className="rail__end">
         <AccountMenu me={me} admin={admin} />

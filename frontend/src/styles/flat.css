@@ -53,7 +53,7 @@
 
 .rail { display: flex; flex-direction: column; align-items: center; gap: 8px; min-height: 0; padding: 18px 0 14px; background: var(--rail); color: var(--rail-ink); border-radius: 18px; }
 .rail__logo { display: grid; place-items: center; color: var(--rail-ink); margin-bottom: 18px; }
-.rail__nav { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 10px; }
+.rail__nav { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 10px; }
 .rail__end { display: flex; flex-direction: column; gap: 6px; }
 .rail__item, .theme-toggle.rail__item {
   display: grid; place-items: center; width: 48px; height: 48px; padding: 0;

@@ -765,7 +765,7 @@ fieldset.ad-audience { margin: 0; min-width: 0; border: 0; }
   display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; cursor: pointer; font: 700 15px var(--font-ui);
   transition: transform 0.16s var(--ease-snap), box-shadow 0.2s, background-color 0.2s;
 }
-#root .rail__new { width: 48px; height: 48px; margin-bottom: 18px; background: linear-gradient(180deg, #ffffff 0%, #eef3f1 100%); color: #154230;
+#root .rail__new { width: 48px; height: 48px; margin-top: 8px; background: linear-gradient(180deg, #ffffff 0%, #eef3f1 100%); color: #154230;
   box-shadow: inset 0 1px 0 #fff, 0 0 0 1px rgb(21 66 48 / 0.08), 0 8px 16px -8px rgb(3 38 25 / 0.45); }
 #root .rail__new svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
 #root .rail__avatar { width: 44px; height: 44px; background: linear-gradient(180deg, #f5e6e6 0%, #ebd2d2 100%); color: #5d1e21;
@@ -968,7 +968,7 @@ fieldset.ad-audience { margin: 0; min-width: 0; border: 0; }
 /* on narrow screens the panel drops from the top rail and must sit above the page's own buttons */
 @media (max-width: 860px) { #root .app .app__window > .rail:has(.inbox__panel) { position: relative; z-index: 40; } }
 @media (min-width: 861px) {
-  #root .app .rail .inbox__panel { top: auto; bottom: 0; inset-inline: auto; right: calc(100% + 16px); z-index: 40; max-height: 60svh; text-align: start; transform-origin: bottom right; }
+  #root .app .rail .inbox__panel { top: 0; bottom: auto; inset-inline: auto; right: calc(100% + 16px); z-index: 40; max-height: 60svh; text-align: start; transform-origin: top right; }
 }
 #root .app .rail .rail__item[aria-expanded='true'] { color: #154230; background: rgb(21 66 48 / 0.1); }
 #root .app .rail .inbox__panel {
