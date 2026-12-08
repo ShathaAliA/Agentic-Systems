@@ -15,6 +15,19 @@ const body = (method: string, value: unknown): RequestInit => ({ method, body: J
 const q = (departmentId: string) => `department_id=${encodeURIComponent(departmentId)}`
 
 export const listDocuments = (dept: string) => api<{ documents: Doc[] }>(`/api/documents/?${q(dept)}`)
+export const pendingDocuments = (dept: string) => api<{ documents: Doc[] }>(`/api/documents/pending?${q(dept)}`)
+
+export interface Member {
+  user_id: string; name: string; email: string; membership_status: string; account_status: string
+  roles: string[]; delegated: boolean; can_delegate: boolean; can_stop: boolean; can_restore: boolean
+  questions_month: number | null; questions_today: number | null; spent_micro_usd: number | null
+}
+const members = (dept: string) => `/api/departments/${encodeURIComponent(dept)}/members`
+export const listMembers = (dept: string) => api<Member[]>(members(dept))
+export const setDelegation = (dept: string, user: string, delegated: boolean) =>
+  api<Member>(`${members(dept)}/${encodeURIComponent(user)}/delegation`, body('PUT', { delegated }))
+export const setMemberStatus = (dept: string, user: string, status: 'active' | 'inactive') =>
+  api<Member>(`${members(dept)}/${encodeURIComponent(user)}/status`, body('PUT', { status }))
 export const getDocument = (dept: string, id: number) => api<Doc>(`/api/documents/${id}?${q(dept)}`)
 export function uploadDocument(dept: string, file: File) {
   const form = new FormData()

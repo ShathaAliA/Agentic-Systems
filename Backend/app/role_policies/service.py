@@ -8,7 +8,9 @@ from app.role_policies.models import RolePolicy, RolePolicyAudit
 READ = frozenset({"documents:read"})
 EMPLOYEE = READ | {"handoffs:request"}
 DEPARTMENT = EMPLOYEE | {"handoffs:handle", "documents:upload", "documents:update", "documents:archive", "documents:manage_permissions", "audit:read"}
-ALLOWED = {"Employee": EMPLOYEE, "Department Manager": DEPARTMENT, "Deputy Department Manager": DEPARTMENT}
+DELEGATE = EMPLOYEE | {"handoffs:handle", "documents:upload"}
+ALLOWED = {"Employee": EMPLOYEE, "Department Manager": DEPARTMENT, "Deputy Department Manager": DEPARTMENT,
+           "Department Delegate": DELEGATE}
 
 
 def snapshot(session, role_id):

@@ -603,6 +603,26 @@ async def list_documents(
 
 
 # ------------------------------------------------------------------
+# Waiting for approval: a first upload is not in the list above (it has no audience yet), so the
+# people who approve need their own way to find what a delegate added.
+# ------------------------------------------------------------------
+@router.get("/pending")
+async def pending_documents(
+    department_id: str,
+    central_db: Session = Depends(get_central_db),
+    current_user: User = Depends(get_current_user),
+):
+    if not has_permission(central_db, current_user.id, "documents:update", department_id):
+        raise HTTPException(status_code=403, detail="Permission denied")
+    with _open_department_session(current_user.id, department_id, "documents:update") as db:
+        rows = db.query(Document).filter(
+            Document.department_id == department_id, Document.status == "pending_review",
+        ).order_by(Document.upload_date, Document.id).all()
+        return {"documents": [{"id": d.id, "filename": d.filename, "file_type": d.file_type, "status": d.status,
+                               "version": d.version, "upload_date": d.upload_date} for d in rows]}
+
+
+# ------------------------------------------------------------------
 # Download
 # ------------------------------------------------------------------
 @router.get("/download/{document_id}")

@@ -13,6 +13,7 @@ from app.auth.routes import router as auth_router
 from app.departments.routes import router as departments_router
 from app.documents.router import router as documents_router
 from app.users.routes import router as users_router
+from app.members.routes import router as members_router
 from app.users.routes import administrator
 from app.usage.routes import router as usage_router
 from app.role_policies.routes import router as role_policies_router
@@ -65,6 +66,7 @@ def create_app(*, central_engine=None, auth_settings=None, document_result_store
     app.include_router(departments_router)
     app.include_router(documents_router)
     app.include_router(users_router)
+    app.include_router(members_router)
     app.include_router(usage_router)
     app.include_router(role_policies_router)
     app.include_router(conversations_router)
