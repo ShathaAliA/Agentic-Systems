@@ -1394,3 +1394,16 @@ h1, h2, .hero__title, .sec__title, .empty__title { font-family: var(--font-displ
   #root .app .app__window .rail .rail__nav { justify-content: flex-start; padding-top: clamp(16px, 6vh, 56px); }
   #root .app .app__window.app__window--chat .rail .rail__nav { padding-top: clamp(56px, 12vh, 112px); }
 }
+
+/* a pointer off the rail's inner edge beside the open page, and a soft shadow under the rail */
+@media (min-width: 861px) {
+  #root .app .app__window .rail.rail { box-shadow: -4px 14px 20px -6px rgb(40 12 14 / 0.38) !important; overflow: visible; }
+  #root .app .app__window .rail.rail .rail__nav { overflow: visible; }
+  #root .app .app__window .rail.rail .rail__nav a.rail__item.active { position: relative; overflow: visible; }
+  #root .app .app__window .rail.rail .rail__nav a.rail__item.active::after {
+    content: ''; position: absolute; top: 50%; width: 11px; height: 18px; translate: 0 -50%;
+    background: var(--wine); clip-path: polygon(100% 0, 0 50%, 100% 100%);
+    inset-inline: auto; left: -25px; right: auto; bottom: auto; border: 0; border-radius: 0; box-shadow: none; opacity: 1;
+  }
+  #root .app.app--soft .app__window .rail.rail .rail__nav a.rail__item.active::after { left: -27px; }
+}
