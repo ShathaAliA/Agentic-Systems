@@ -17,7 +17,6 @@ import Composer from '../chat/Composer'
 import { askErrorMessage } from '../chat/format'
 import { useArchived, useFavourites } from '../chat/local'
 import HandoffThread from '../chat/HandoffThread'
-import Inbox from '../chat/Inbox'
 import Sidebar from '../chat/Sidebar'
 import Thread, { type Turn } from '../chat/Thread'
 import './Chat.css'
@@ -313,22 +312,21 @@ export default function Chat() {
     <div className="app app--world app--world-dark world-bg">
       <Suspense fallback={null}><GradientBackground tone="dark" /></Suspense>
       <div className={`app__window app__window--chat${panelOpen ? '' : ' app__window--nopanel'}`}>
-      <Rail me={me} onNew={newConversation} />
+      <Rail me={me} onNew={newConversation} inbox={{
+        refreshKey: inboxTick,
+        departmentName: (id) => departments.find((d) => d.id === id)?.name ?? 'القسم',
+        onOpen: (id, role) => {
+          setMenuOpen(false)
+          if (role === 'staff') navigate(`/department/requests/${id}`)
+          else { setHandoffDept(null); setHandoffId(id) }
+        },
+      }} />
       {menuOpen && <button type="button" className="scrim" aria-label="إغلاق القائمة" onClick={() => setMenuOpen(false)} />}
 
       <div className="chat__main app__panel">
         <header className="bar">
           <div className="bar__start">
           <button type="button" className="bar__menu" onClick={() => setMenuOpen(true)} aria-label="فتح قائمة المحادثات">☰</button>
-          <Inbox
-            refreshKey={inboxTick}
-            departmentName={(id) => departments.find((d) => d.id === id)?.name ?? 'القسم'}
-            onOpen={(id, role) => {
-              setMenuOpen(false)
-              if (role === 'staff') navigate(`/department/requests/${id}`)
-              else { setHandoffDept(null); setHandoffId(id) }
-            }}
-          />
           </div>
           <div className="bar__end">
           <button

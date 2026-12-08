@@ -788,7 +788,7 @@ fieldset.ad-audience { margin: 0; min-width: 0; border: 0; }
   color: #154230; background: #ffffff; box-shadow: inset 0 1px 0 #fff, 0 0 0 1px rgb(21 66 48 / 0.1), 0 6px 14px -8px rgb(46 74 64 / 0.5);
 }
 
-/* the title bar: the inbox at the start, the name in the middle, the fold button at the end */
+/* the title bar: the conversation list button at the start, the name in the middle, the fold button at the end */
 #root .app__window--chat .bar { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 12px; padding: 16px 20px 6px; }
 .bar__start, .bar__end { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .bar__end { justify-content: flex-end; }
@@ -963,18 +963,20 @@ fieldset.ad-audience { margin: 0; min-width: 0; border: 0; }
 #root .app--soft .ad-btn--remove { color: var(--wine); }
 #root .app--soft .ad-btn--remove:hover:not(:disabled) { background: #f5e6e6; color: #5d1e21; }
 
-/* the inbox on the chat: it opens inward from the button (the panel clips anything past its edge), on solid white */
+/* the inbox on the rail: it opens beside the bell, towards the page, on solid white */
+#root .app .rail .inbox { display: grid; }
+/* on narrow screens the panel drops from the top rail and must sit above the page's own buttons */
+@media (max-width: 860px) { #root .app .app__window > .rail:has(.inbox__panel) { position: relative; z-index: 40; } }
 @media (min-width: 861px) {
-  #root .app__window--chat .inbox__panel { inset-inline-end: auto; inset-inline-start: 0; transform-origin: top right; }
+  #root .app .rail .inbox__panel { top: auto; bottom: 0; inset-inline: auto; right: calc(100% + 16px); z-index: 40; max-height: 60svh; text-align: start; transform-origin: bottom right; }
 }
-#root .app__window--chat .inbox__panel {
+#root .app .rail .rail__item[aria-expanded='true'] { color: #154230; background: rgb(21 66 48 / 0.1); }
+#root .app .rail .inbox__panel {
   background: #fff; border: 0; border-radius: 18px; color: #17201c;
   box-shadow: 0 0 0 1px rgb(21 66 48 / 0.08), 0 24px 48px -20px rgb(46 74 64 / 0.55);
   -webkit-backdrop-filter: none; backdrop-filter: none;
 }
-#root .app__window--chat .inbox__title { color: var(--wine); }
-#root .app__window--chat .inbox__btn { background: #f3f6f4; color: #154230; border: 0; box-shadow: inset 0 1px 0 #fff, 0 0 0 1px rgb(21 66 48 / 0.08); }
-#root .app__window--chat .inbox__btn[aria-expanded='true'] { background: #e3f1ea; }
+#root .app .rail .inbox__title { color: var(--wine); }
 
 /* the Arabic file field: a pale capsule holding a white pick button and the chosen file's name */
 .file { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 8px 10px; border-radius: 14px; cursor: pointer;
