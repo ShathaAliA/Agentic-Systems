@@ -1306,3 +1306,19 @@ h1, h2, .hero__title, .sec__title, .empty__title { font-family: var(--font-displ
 /* a folding department group in the admin staff list: the count pill rides inside the fold button */
 #root .staff-group__title .ad-fold { font-weight: inherit; }
 #root .staff-group__title .staff-group__count { margin-inline-start: 2px; }
+
+/* the chat on wide screens: the white page runs from the ceiling to the floor with no edges of its own, and the
+   icon rail and the conversation list are two separate cards beside it, each with its own border */
+@media (min-width: 861px) {
+  #root .app:has(> .app__window--chat) { padding-block: 0; }
+  #root .app .app__window.app__window--chat {
+    padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none;
+  }
+  #root .app .app__window--chat > :is(.rail, .side) {
+    margin-block: 14px; border-radius: 30px;
+    background: linear-gradient(160deg, rgb(255 255 255 / 0.92) 0%, rgb(244 249 247 / 0.86) 55%, rgb(228 240 234 / 0.9) 100%);
+    border: 1px solid rgb(21 66 48 / 0.12); box-shadow: 0 18px 40px -28px rgb(46 74 64 / 0.5);
+  }
+  #root .app .app__window--chat > .side { padding: 18px 12px; }
+  #root .app .app__window.app__window--chat > .chat__main { border-radius: 0; box-shadow: none; }
+}
