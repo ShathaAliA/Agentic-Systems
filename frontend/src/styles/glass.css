@@ -1425,3 +1425,10 @@ h1, h2, .hero__title, .sec__title, .empty__title { font-family: var(--font-displ
   #root .app .app__window--chat .side__row:has(> .side__item[aria-current='true'])::before { bottom: 100%; background: radial-gradient(circle at 0 0, transparent 11.5px, #fff 12px); }
   #root .app .app__window--chat .side__row:has(> .side__item[aria-current='true'])::after { top: 100%; background: radial-gradient(circle at 0 100%, transparent 11.5px, #fff 12px); }
 }
+
+/* the tab carries the same fine edge as the white card, around its curves too */
+@media (min-width: 861px) {
+  #root .app .app__window--chat .side__row:has(> .side__item[aria-current='true']) { border: 1px solid rgb(21 66 48 / 0.12); border-right: 0; }
+  #root .app .app__window--chat .side__row:has(> .side__item[aria-current='true'])::before { right: 1px; background: radial-gradient(circle at 0 0, transparent 10.5px, rgb(21 66 48 / 0.12) 11px, rgb(21 66 48 / 0.12) 12px, #fff 12.5px); }
+  #root .app .app__window--chat .side__row:has(> .side__item[aria-current='true'])::after { right: 1px; background: radial-gradient(circle at 0 100%, transparent 10.5px, rgb(21 66 48 / 0.12) 11px, rgb(21 66 48 / 0.12) 12px, #fff 12.5px); }
+}
