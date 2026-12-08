@@ -15,6 +15,9 @@ interface Props {
   departments: { id: string; name: string; home?: boolean }[]
   departmentId: string | null
   onDepartment: (id: string) => void
+  /** The departments of a combined question; null while asking a single one. */
+  combined: string[] | null
+  onCombine: () => void
   activeId: string | null
   open: boolean
   usage: Usage | null
@@ -29,7 +32,7 @@ interface Props {
 const SPARK = 'M12 3l1.8 4.6L18 9l-4.2 1.4L12 15l-1.8-4.6L6 9l4.2-1.4z'
 
 /** The department the questions go to, chosen from a short list under the chip; closes on an outside click or Escape. */
-function DepartmentPicker({ departments, value, onChange }: { departments: { id: string; name: string; home?: boolean }[]; value: string | null; onChange: (id: string) => void }) {
+function DepartmentPicker({ departments, value, combined, onChange, onCombine }: { departments: { id: string; name: string; home?: boolean }[]; value: string | null; combined: string[] | null; onChange: (id: string) => void; onCombine: () => void }) {
   const [open, setOpen] = useState(false)
   const root = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -45,11 +48,11 @@ function DepartmentPicker({ departments, value, onChange }: { departments: { id:
   const homes = departments.filter((d) => d.home !== false)
   const others = departments.filter((d) => d.home === false)
   const option = (d: { id: string; name: string }, tip?: string) => (
-    <li key={d.id} role="option" aria-selected={d.id === value} tabIndex={0} className="side__option" title={tip}
+    <li key={d.id} role="option" aria-selected={!combined && d.id === value} tabIndex={0} className="side__option" title={tip}
       onClick={() => { onChange(d.id); setOpen(false) }}
       onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onChange(d.id); setOpen(false) } }}>
       {d.name}
-      {d.id === value && <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>}
+      {!combined && d.id === value && <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>}
     </li>
   )
   if (!chosen) return <p className="side__empty">لا يوجد قسم مرتبط بحسابك.</p>
@@ -57,7 +60,7 @@ function DepartmentPicker({ departments, value, onChange }: { departments: { id:
     <div className="side__picker" ref={root}>
       <button type="button" className="side__dept" aria-haspopup="listbox" aria-expanded={open} aria-controls="side-departments" onClick={() => setOpen((v) => !v)}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d={SPARK} /></svg>
-        <span className="side__dept-name">{chosen.name}</span>
+        <span className="side__dept-name">{combined ? `عدة أقسام (${combined.length})` : chosen.name}</span>
         <svg className="side__chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
       </button>
       {open && (
@@ -66,6 +69,14 @@ function DepartmentPicker({ departments, value, onChange }: { departments: { id:
           {homes.map((d) => option(d))}
           {others.length > 0 && <li role="presentation" className="side__menu-group">أقسام الشركة</li>}
           {others.map((d) => option(d, 'يجيب من المستندات المتاحة لك، أو يحوّل سؤالك لموظفي القسم'))}
+          {departments.length > 1 && (
+            <li role="option" aria-selected={Boolean(combined)} tabIndex={0} className="side__option side__option--many"
+              onClick={() => { setOpen(false); onCombine() }}
+              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setOpen(false); onCombine() } }}>
+              عدة أقسام…
+              {combined && <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>}
+            </li>
+          )}
         </ul>
       )}
     </div>
@@ -134,7 +145,7 @@ function RenameField({ initial, onSave, onCancel }: { initial: string; onSave: (
 }
 
 export default function Sidebar({
-  conversations, titles, favourites, archived, departments, departmentId, onDepartment, activeId, open, usage, onToggleFavourite, onToggleArchived, onRename, onSelect, onClose,
+  conversations, titles, favourites, archived, departments, departmentId, onDepartment, combined, onCombine, activeId, open, usage, onToggleFavourite, onToggleArchived, onRename, onSelect, onClose,
 }: Props) {
   const [tab, setTab] = useState<Tab>('all')
   const [query, setQuery] = useState('')
@@ -160,7 +171,7 @@ export default function Sidebar({
 
       <section className="side__group">
         <h2 className="side__title">القسم</h2>
-        <DepartmentPicker departments={departments} value={departmentId} onChange={onDepartment} />
+        <DepartmentPicker departments={departments} value={departmentId} combined={combined} onChange={onDepartment} onCombine={onCombine} />
       </section>
 
       <section className="side__group side__group--list">

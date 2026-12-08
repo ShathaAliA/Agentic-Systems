@@ -3,7 +3,6 @@ import type { Answer as AnswerData } from '../api/chat'
 import { handoffErrorMessage, sourceLabel } from './format'
 
 const NOTES: Partial<Record<AnswerData['status'], string>> = {
-  partial: 'إجابة جزئية: لم تتوفر معلومات من بعض الأقسام.',
   conflict: 'تعارض بين مصدرين. راجعهما قبل الاعتماد على الإجابة.',
 }
 
@@ -11,10 +10,16 @@ interface Props {
   data: AnswerData
   question: string
   departmentName: string
-  onHandoff: (data: AnswerData, summary: string) => Promise<void>
+  combined: boolean
+  nameOf: (departmentId: string) => string
+  onHandoff: (data: AnswerData, summary: string, departmentId?: string) => Promise<void>
 }
 
-function HandoffBox({ data, question, departmentName, onHandoff }: Props) {
+function HandoffBox({ data, question, departmentName, nameOf, onHandoff }: Props) {
+  // a combined answer names the departments with nothing to offer; the person picks which one gets the question
+  const targets = data.unanswered_departments
+  const [target, setTarget] = useState(targets[0])
+  const to = target ? nameOf(target) : departmentName
   const [open, setOpen] = useState(false)
   const [summary, setSummary] = useState(question)
   const [busy, setBusy] = useState(false)
@@ -24,7 +29,7 @@ function HandoffBox({ data, question, departmentName, onHandoff }: Props) {
     if (!summary.trim() || busy) return
     setBusy(true); setError('')
     try {
-      await onHandoff(data, summary.trim())
+      await onHandoff(data, summary.trim(), target)
     } catch (e) {
       setError(handoffErrorMessage(e))
       setBusy(false)
@@ -34,13 +39,25 @@ function HandoffBox({ data, question, departmentName, onHandoff }: Props) {
   if (!open) {
     return (
       <div className="handoff">
-        <p className="handoff__text">لم نجد إجابة في المستندات. يمكنك إرسال سؤالك إلى موظف في {departmentName}.</p>
+        <p className="handoff__text">
+          {data.status === 'partial'
+            ? 'يمكنك إرسال سؤالك إلى موظف في قسم لم يُجب.'
+            : `لم نجد إجابة في المستندات. يمكنك إرسال سؤالك إلى موظف في ${targets.length > 1 ? 'أحد الأقسام' : to}.`}
+        </p>
         <button type="button" className="handoff__btn" onClick={() => setOpen(true)}>تحويل إلى موظف</button>
       </div>
     )
   }
   return (
     <div className="handoff">
+      {targets.length > 1 && (
+        <label className="handoff__label">
+          القسم
+          <select className="composer__input handoff__select" value={target} disabled={busy} onChange={(e) => setTarget(e.target.value)}>
+            {targets.map((id) => <option key={id} value={id}>{nameOf(id)}</option>)}
+          </select>
+        </label>
+      )}
       <label className="handoff__label" htmlFor={`handoff-${data.question_request_id}`}>ما الذي تريد أن يعرفه الموظف؟</label>
       <textarea
         id={`handoff-${data.question_request_id}`}
@@ -100,7 +117,7 @@ function CopyAnswer({ text }: { text: string }) {
 }
 
 /** The documents an answer came from, as chips under it; choosing one shows the passage quoted from it. */
-function Sources({ data }: { data: AnswerData }) {
+function Sources({ data, combined, nameOf }: { data: AnswerData; combined: boolean; nameOf: (id: string) => string }) {
   const [open, setOpen] = useState<number | null>(null)
   const shown = open === null ? null : data.sources[open]
   return (
@@ -116,7 +133,7 @@ function Sources({ data }: { data: AnswerData }) {
               aria-controls={`quote-${data.question_request_id}`}
               onClick={() => setOpen(open === i ? null : i)}
             >
-              {i === 0 ? 'المصدر: ' : ''}<bdi>{sourceLabel(s.name, s.location)}</bdi>
+              <span>{i === 0 ? 'المصدر: ' : ''}{combined && <><bdi>{nameOf(s.department_id)}</bdi> · </>}<bdi>{sourceLabel(s.name, s.location)}</bdi></span>
             </button>
           </li>
         ))}
@@ -131,21 +148,23 @@ function Sources({ data }: { data: AnswerData }) {
   )
 }
 
-export default function Answer({ data, question, departmentName, onHandoff }: Props) {
+export default function Answer(props: Props) {
+  const { data, combined, nameOf } = props
   const notice = data.status === 'no_answer'
   return (
     <div className="reply">
       <article className={`answer${notice ? ' answer--notice' : ''}`}>
+        {data.status === 'partial' && (
+          <p className="answer__flag">إجابة جزئية: لا توجد معلومات متاحة لك في {data.unanswered_departments.map(nameOf).join('، ') || 'بعض الأقسام'}.</p>
+        )}
         {NOTES[data.status] && <p className="answer__flag">{NOTES[data.status]}</p>}
         <p className="answer__text">{data.answer}</p>
         {data.answer_kind === 'verbatim_excerpt' && (
           <p className="answer__meta">اقتباس مباشر من المستند، دون توليد.</p>
         )}
-        {data.sources.length > 0 && <Sources data={data} />}
+        {data.sources.length > 0 && <Sources data={data} combined={combined} nameOf={nameOf} />}
         {!notice && <div className="answer__foot"><CopyAnswer text={data.answer} /></div>}
-        {notice && data.handoff_available && (
-          <HandoffBox data={data} question={question} departmentName={departmentName} onHandoff={onHandoff} />
-        )}
+        {data.handoff_available && (notice || data.status === 'partial') && <HandoffBox {...props} />}
       </article>
     </div>
   )

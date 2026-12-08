@@ -1,6 +1,11 @@
 # Plan: one question to several departments ("all my departments")
 
-Status: proposal for the owner's review. Nothing here is built yet.
+Status: built (`POST /api/documents/ask-many` and the chat picker). Where the text below differs, this is what was built:
+
+- The choice is «عدة أقسام…»: the person ticks any two to twenty departments they may ask (all ticked at first),
+  since asking is open company-wide; answers still use only documents published to them.
+- One question is charged once. Losing any department in the scope refuses the whole question.
+- `partial` names only departments with nothing readable. Retrieval has no relevance threshold.
 
 ## What the person sees
 

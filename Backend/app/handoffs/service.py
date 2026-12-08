@@ -178,13 +178,14 @@ class HandoffService:
                 raise UsageError(404, "conversation_not_found")
             if department_id not in owned["departments"]:
                 raise UsageError(422, "handoff_department_not_in_conversation")
-            turn = c.execute(text("""SELECT r.outcome FROM public.c06_turns t JOIN public.c06_results r
+            turn = c.execute(text("""SELECT r.outcome, r.payload->'unanswered_departments' AS unanswered FROM public.c06_turns t JOIN public.c06_results r
                 ON r.request_id=t.request_id AND r.owner_id=t.owner_id
                 WHERE t.conversation_id=CAST(:i AS uuid) AND t.sequence=:q AND t.owner_id=:o"""),
                 dict(i=conversation, q=turn_sequence, o=self.user_id)).mappings().one_or_none()
             if turn is None:
                 raise UsageError(404, "turn_not_found")
-            if turn["outcome"] != "no_answer":
+            # A combined answer may be answered overall and still have nothing from this department.
+            if turn["outcome"] != "no_answer" and department_id not in (turn["unanswered"] or []):
                 raise UsageError(409, "handoff_turn_answered")
             if exhausted:
                 # Credit is used up: only the last unanswered question of the conversation may still be handed over.

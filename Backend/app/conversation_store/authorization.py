@@ -60,7 +60,7 @@ class ConversationResultStoreFactory:
     def metadata_for(self, user_id):
         return self._store(user_id)
 
-    def __call__(self, user_id, conversation_id, department_id):
+    def __call__(self, user_id, conversation_id, department_id=None):
         store = self._store(user_id)
         service = ConversationService(store, self.central_engine)
         binding = bind_conversation(service, conversation_id, department_id)

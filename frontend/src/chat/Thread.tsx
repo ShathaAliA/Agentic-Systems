@@ -15,13 +15,16 @@ interface Props {
   turns: Turn[]
   loading: boolean
   departmentName: string
+  /** True while the conversation asks several departments at once. */
+  combined: boolean
+  nameOf: (departmentId: string) => string
   onRetry: (key: string) => void
-  onHandoff: (data: AnswerData, summary: string) => Promise<void>
+  onHandoff: (data: AnswerData, summary: string, departmentId?: string) => Promise<void>
   /** The question box, shown between the title and the note while the conversation is empty. */
   composer: ReactNode
 }
 
-export default function Thread({ turns, loading, departmentName, onRetry, onHandoff, composer }: Props) {
+export default function Thread({ turns, loading, departmentName, combined, nameOf, onRetry, onHandoff, composer }: Props) {
   const end = useRef<HTMLDivElement>(null)
   useEffect(() => {
     end.current?.scrollIntoView({ block: 'end', behavior: 'smooth' })
@@ -44,8 +47,8 @@ export default function Thread({ turns, loading, departmentName, onRetry, onHand
       {turns.map((t) => (
         <section key={t.key} className="turn">
           <p className="bubble">{t.question}</p>
-          {t.state === 'pending' && <p className="pending" role="status">جارٍ البحث في مستندات القسم…</p>}
-          {t.state === 'done' && t.response && <Answer data={t.response} question={t.question} departmentName={departmentName} onHandoff={onHandoff} />}
+          {t.state === 'pending' && <p className="pending" role="status">{combined ? 'جارٍ البحث في مستندات الأقسام…' : 'جارٍ البحث في مستندات القسم…'}</p>}
+          {t.state === 'done' && t.response && <Answer data={t.response} question={t.question} departmentName={departmentName} combined={combined} nameOf={nameOf} onHandoff={onHandoff} />}
           {t.state === 'unavailable' && <p className="turn__note">{t.note}</p>}
           {t.state === 'error' && (
             <div className="turn__error" role="alert">
