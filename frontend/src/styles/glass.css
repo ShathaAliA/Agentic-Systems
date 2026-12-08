@@ -1359,4 +1359,4 @@ h1, h2, .hero__title, .sec__title, .empty__title { font-family: var(--font-displ
 .bar__back svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
 /* the chat stands on one plain colour: no moving background */
-#root .app.app--plain { background: #fff; }
+#root .app.app--plain { background: #F4F0EF; }
