@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { getAskableDepartments, getMyDepartments, type Me } from '../api/chat'
 import type { Notification } from '../api/handoffs'
@@ -7,53 +7,22 @@ import { logout } from '../auth/session'
 import { Icon, Mark, type IconName } from './icons'
 import { isAdmin, staffDepartment } from './labels'
 
-/** The person's initial at the foot of the rail; it opens their name, their account and sign-out. */
-function AccountMenu({ me, admin }: { me: Me | null; admin: boolean }) {
+/** The administrator has no account page, so sign-out stays on the rail for them. */
+function SignOut() {
   const navigate = useNavigate()
-  const [open, setOpen] = useState(false)
-  const root = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    if (!open) return
-    const onDown = (e: MouseEvent) => { if (root.current && !root.current.contains(e.target as Node)) setOpen(false) }
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false) }
-    document.addEventListener('mousedown', onDown)
-    document.addEventListener('keydown', onKey)
-    return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey) }
-  }, [open])
-  const name = me?.name ?? ''
   return (
-    <div className="rail__menu rail__menu--end" ref={root}>
-      <button
-        type="button"
-        className="rail__avatar"
-        aria-label={name ? `حسابي: ${name}` : 'حسابي'}
-        aria-expanded={open}
-        aria-controls="rail-account"
-        onClick={() => setOpen((v) => !v)}
-      >
-        {name.trim().charAt(0) || '؟'}
-      </button>
-      {open && (
-        <div id="rail-account" className="rail__pop rail__pop--up" role="region" aria-label="حسابي">
-          <p className="rail__pop-title">{name}</p>
-          <ul className="rail__pop-list">
-            {!admin && <li><Link className="rail__pop-link" to="/account" onClick={() => setOpen(false)}>حسابي</Link></li>}
-            <li>
-              <button
-                type="button"
-                className="rail__pop-link"
-                onClick={async () => {
-                  await logout()
-                  navigate('/login', { replace: true })
-                }}
-              >
-                خروج
-              </button>
-            </li>
-          </ul>
-        </div>
-      )}
-    </div>
+    <button
+      type="button"
+      className="rail__item"
+      aria-label="تسجيل الخروج"
+      title="تسجيل الخروج"
+      onClick={async () => {
+        await logout()
+        navigate('/login', { replace: true })
+      }}
+    >
+      <Icon name="logout" />
+    </button>
   )
 }
 
@@ -86,7 +55,7 @@ function RailInbox({ hooks }: { hooks?: InboxHooks }) {
   )
 }
 
-/** The icon rail: the areas this person may open, their requests and notifications, then their account. `bare` (the chat) leaves out the logo. */
+/** The icon rail: the areas this person may open, their requests, notifications and account, centred. `bare` (the chat) leaves out the logo. */
 export default function Rail({ me, bare, inbox }: { me: Me | null; bare?: boolean; inbox?: InboxHooks }) {
   // «طلباتي» lives under the account, so on it the account icon is not the current one.
   const onRequests = useLocation().pathname.startsWith('/account/requests')
@@ -113,9 +82,11 @@ export default function Rail({ me, bare, inbox }: { me: Me | null; bare?: boolea
           </NavLink>
         ))}
       </nav>
-      <div className="rail__end">
-        <AccountMenu me={me} admin={admin} />
-      </div>
+      {admin && (
+        <div className="rail__end">
+          <SignOut />
+        </div>
+      )}
     </div>
   )
 }

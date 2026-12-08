@@ -1,7 +1,8 @@
-import { Link, Navigate, Route, Routes } from 'react-router-dom'
+import { Link, Navigate, Route, Routes, useNavigate } from 'react-router-dom'
 import { getUsage, type Me } from '../api/chat'
 import { createFromGrant, myGrant, myHandoffs, myLedger, myRequests } from '../api/department'
 import { ApiError } from '../api/client'
+import { logout } from '../auth/session'
 import { fmtNumber, fmtWhen } from '../chat/format'
 import { useAction, useLoad } from '../ui/hooks'
 import Meter from '../ui/Meter'
@@ -41,6 +42,7 @@ function Grant() {
 }
 
 function Balance({ me }: { me: Me }) {
+  const navigate = useNavigate()
   const page = useLoad(async () => {
     const [usage, requests, ledger] = await Promise.all([getUsage(), myRequests(), myLedger()])
     return { usage, requests, ledger }
@@ -83,6 +85,11 @@ function Balance({ me }: { me: Me }) {
         </>
       )}
       <Grant />
+      <div className="ad-actions">
+        <button type="button" className="ad-btn ad-btn--ghost" onClick={async () => { await logout(); navigate('/login', { replace: true }) }}>
+          تسجيل الخروج
+        </button>
+      </div>
     </Panel>
   )
 }

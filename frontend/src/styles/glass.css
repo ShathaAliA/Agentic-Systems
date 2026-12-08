@@ -1384,3 +1384,6 @@ h1, h2, .hero__title, .sec__title, .empty__title { font-family: var(--font-displ
 /* an area without a section list: the rail and the page only */
 #root .app.app--soft .app__window.app__window--nolist { grid-template-columns: 76px minmax(0, 1fr); }
 @media (max-width: 860px) { #root .app.app--soft .app__window.app__window--nolist { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); } }
+
+/* the rail's icons stand in the middle of its height */
+@media (min-width: 861px) { #root .app .app__window .rail .rail__nav { justify-content: center; } }
