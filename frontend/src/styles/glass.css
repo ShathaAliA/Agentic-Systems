@@ -1360,3 +1360,11 @@ h1, h2, .hero__title, .sec__title, .empty__title { font-family: var(--font-displ
 
 /* the chat stands on one plain colour: no moving background */
 #root .app.app--plain { background: #F4F0EF; }
+
+/* the list's frame runs on behind the icon rail; the rail itself keeps its width and look */
+@media (min-width: 861px) {
+  #root .app .app__window.app__window--chat { grid-template-columns: 88px 0 minmax(0, 1fr) 268px; }
+  #root .app .app__window.app__window--chat.app__window--nopanel { grid-template-columns: 88px 0 minmax(0, 1fr); }
+  #root .app__window--chat::before { grid-area: 1 / 1 / 2 / -1; }
+  #root .app .app__window--chat > .rail { margin: 8px; height: auto; min-height: 0; position: relative; }
+}
