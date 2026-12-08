@@ -143,8 +143,8 @@
 .dept-card__facts { display: grid; grid-template-columns: 1fr auto; gap: 16px; margin: 0; }
 .dept-card__facts dt { color: var(--pearl-mute); font-size: 0.75rem; }
 .dept-card__facts dd { margin: 4px 0 0; font-weight: 600; }
-.dept-card__actions { display: flex; gap: 8px; align-items: center; justify-content: space-between; margin-top: auto; padding-top: 14px; border-top: 1px solid var(--line-soft); }
-.dept-card__actions .ad-btn { min-height: 38px; }
+.dept-card__actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin-top: auto; padding-top: 14px; border-top: 1px solid var(--line-soft); }
+.dept-card__actions .ad-btn { min-height: 38px; white-space: nowrap; }
 
 .staff-group { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .staff-group__title { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 1rem; font-weight: 700; }
