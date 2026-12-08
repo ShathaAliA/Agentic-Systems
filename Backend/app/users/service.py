@@ -11,7 +11,8 @@ from app.models import (Department, DepartmentMembership, Permission, Role,
 from app.users.models import UserAudit
 
 ROLE_SCOPES = {"Admin": "global", "Department Manager": "department",
-               "Deputy Department Manager": "department", "Employee": "department"}
+               "Deputy Department Manager": "department", "Department Delegate": "department",
+               "Employee": "department"}
 
 
 def admin_ids(session):

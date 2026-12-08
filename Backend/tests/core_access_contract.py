@@ -81,6 +81,9 @@ OPERATIONS = [
     Operation("GET", "/admin/usage/users/{user_id}", "core_admin"),
     Operation("GET", "/admin/usage/ledger", "core_admin"),
     Operation("GET", "/admin/usage/unresolved", "core_admin"),
+    Operation("GET", "/api/departments/{department_id}/members", "self"),
+    Operation("PUT", "/api/departments/{department_id}/members/{user_id}/delegation", "self", {"delegated": True}),
+    Operation("PUT", "/api/departments/{department_id}/members/{user_id}/status", "self", {"status": "inactive"}),
 ]
 # Documents remain tenant-scoped; these entries also join the invalid-identity matrix.
 OPERATIONS += [Operation(method, "/api/documents" + path, "document") for method, path in [
@@ -89,7 +92,7 @@ OPERATIONS += [Operation(method, "/api/documents" + path, "document") for method
     ("POST", "/{document_id}/archive"), ("GET", "/{document_id}"), ("PATCH", "/{document_id}"),
     ("POST", "/{document_id}/version"), ("POST", "/{document_id}/permissions"),
     ("GET", "/{document_id}/permissions"), ("DELETE", "/{document_id}/permissions/{audience_id}"),
-    ("GET", "/audience-options")]]
+    ("GET", "/audience-options"), ("GET", "/pending")]]
 TOOLING = {"/docs", "/docs/oauth2-redirect", "/redoc", "/openapi.json"}
 PROTECTED = [op for op in OPERATIONS if op.policy not in {"public", "login"}]
 ADMIN = [op for op in OPERATIONS if op.policy in {"core_admin", "department_admin"}]

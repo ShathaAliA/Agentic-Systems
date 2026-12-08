@@ -10,10 +10,12 @@ import Rail from './Rail'
 // the sign-in page's moving silk, behind every signed-in screen
 const GradientBackground = lazy(() => import('../components/GradientBackground'))
 
+interface NavItem { to: string; label: string; icon: IconName; end?: boolean; group?: string }
+
 interface Props {
   title: string
   /** Consecutive items sharing a `group` are listed under that heading. */
-  nav: { to: string; label: string; icon: IconName; end?: boolean; group?: string }[]
+  nav: NavItem[] | ((me: Me) => NavItem[])
   /** Who may see this area; the server enforces the same rule on every call. */
   allow?: (me: Me) => boolean
   denied?: string
@@ -48,6 +50,8 @@ export default function Shell({ title, nav, allow, denied, employeesOnly, childr
     )
   }
 
+  const items = typeof nav === 'function' ? nav(me) : nav
+
   return (
     <div className={`app app--world app--world-dark world-bg${tone ? ` ${tone}` : ''}`}>
       <Suspense fallback={null}><GradientBackground tone="dark" /></Suspense>
@@ -56,9 +60,9 @@ export default function Shell({ title, nav, allow, denied, employeesOnly, childr
         <aside className="subnav">
           <p className="subnav__title">{title}</p>
           <nav className="subnav__list" aria-label={`أقسام ${title}`}>
-            {nav.map((n, i) => (
+            {items.map((n, i) => (
               <Fragment key={n.to}>
-                {n.group && n.group !== nav[i - 1]?.group && <p className="subnav__group">{n.group}</p>}
+                {n.group && n.group !== items[i - 1]?.group && <p className="subnav__group">{n.group}</p>}
                 <NavLink to={n.to} end={n.end} className="subnav__item">
                   <Icon name={n.icon} size={20} />
                   {n.label}

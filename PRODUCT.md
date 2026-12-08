@@ -11,12 +11,12 @@ delegated: user left the choice open. Recommended and recorded: React + TypeScri
 
 ## Users
 Company employees, using it internally. Three roles from the backend RBAC, each with a different job:
-- Employee: asks questions about their own department's documents and reads past conversations.
-- Department head: manages members of their one owned department and watches their usage.
+- Employee: asks about their own department's documents, and may ask any other active department too, receiving answers only from documents whose publication audience includes them. Reads past conversations.
+- Department head: manages the members of their one owned department: delegates an employee to add documents and answer handed-off questions (approval and publication stay with the head), follows each member's question counts and cost without ever seeing question text, and stops a membership (the account is disabled when it was the person's only department).
 - Admin: manages users, departments, roles, the audit log and the company question budget.
 
 ## Product Purpose
-An internal AI platform where each department has an isolated database and restricted access. An employee asks the AI about their department's documents only, within a defined question credit allowance. Success: staff get answers from their own department's material quickly, and nobody can reach another department's data or overspend the budget.
+An internal AI platform where each department has an isolated database and restricted access. An employee asks the AI about their own department or any other active department, within a defined question credit allowance. An answer uses only documents the asker is allowed to see: each document carries a publication audience chosen when it is approved, and a document with no matching audience is never retrieved, quoted or cited. Success: staff get answers quickly from material they are entitled to, nobody sees a document that was not published to them, and nobody overspends the budget.
 
 ## Positioning
 Department-isolated data plus per-department RBAC, question credits and a full audit trail. A generic chat tool cannot truthfully promise that boundary.
@@ -35,6 +35,8 @@ Backend docs under `Backend/docs/`, `README.md`, `TENANT_CONTRACT.md`. Sample Ar
 
 ## Product Principles
 - The department boundary is always visible: users should always know which department and which data they are working in.
+- Asking is open, reading is not: any department can be asked, and the document's audience decides what may answer.
+- Two ways to reach a department: a question typed on the landing page is routed by the orchestrator to the most suitable department (the asker confirms it); inside the chat the asker picks the department from the dropdown.
 - Remaining question credits are never a surprise: show them before the user asks, not after they are refused.
 - Every consequential action is traceable, and the interface says so plainly.
 - Arabic RTL is the primary experience, not a mirrored afterthought.
