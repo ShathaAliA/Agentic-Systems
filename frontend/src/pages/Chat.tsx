@@ -312,7 +312,7 @@ export default function Chat() {
     <div className="app app--world world-bg">
       <Suspense fallback={null}><GradientBackground /></Suspense>
       <div className={`app__window app__window--chat${panelOpen ? '' : ' app__window--nopanel'}`}>
-      <Rail me={me} onNew={newConversation} inbox={{
+      <Rail me={me} bare inbox={{
         refreshKey: inboxTick,
         departmentName: (id) => departments.find((d) => d.id === id)?.name ?? 'القسم',
         onOpen: (id, role) => {
@@ -386,6 +386,7 @@ export default function Chat() {
         </div>
       </Modal>
       <Sidebar
+        onNew={newConversation}
         conversations={conversations}
         titles={titles}
         favourites={favourites.ids}

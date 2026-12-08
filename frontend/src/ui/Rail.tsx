@@ -86,8 +86,8 @@ function RailInbox({ hooks }: { hooks?: InboxHooks }) {
   )
 }
 
-/** The icon rail: the areas this person may open, their requests and notifications, then their account. On the chat it ends with a new conversation. */
-export default function Rail({ me, onNew, inbox }: { me: Me | null; onNew?: () => void; inbox?: InboxHooks }) {
+/** The icon rail: the areas this person may open, their requests and notifications, then their account. `bare` (the chat) leaves out the logo. */
+export default function Rail({ me, bare, inbox }: { me: Me | null; bare?: boolean; inbox?: InboxHooks }) {
   // «طلباتي» lives under the account, so on it the account icon is not the current one.
   const onRequests = useLocation().pathname.startsWith('/account/requests')
   // The administrator manages the platform and does not use it: no chat, questions or personal pages.
@@ -102,7 +102,7 @@ export default function Rail({ me, onNew, inbox }: { me: Me | null; onNew?: () =
       ]
   return (
     <div className="rail">
-      {!onNew && <Link className="rail__logo" to="/" aria-label="الصفحة الرئيسية"><Mark /></Link>}
+      {!bare && <Link className="rail__logo" to="/" aria-label="الصفحة الرئيسية"><Mark /></Link>}
       <nav className="rail__nav" aria-label="أقسام المنصة">
         {/* the administrator manages the platform from its boards only: no home shortcut */}
         {!admin && <Link className="rail__item" to="/" aria-label="الصفحة الرئيسية" title="الصفحة الرئيسية"><Icon name="home" /></Link>}
@@ -112,11 +112,6 @@ export default function Rail({ me, onNew, inbox }: { me: Me | null; onNew?: () =
             <Icon name={a.icon} />
           </NavLink>
         ))}
-        {onNew && (
-          <button type="button" className="rail__new" aria-label="محادثة جديدة" title="محادثة جديدة" onClick={onNew}>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
-          </button>
-        )}
       </nav>
       <div className="rail__end">
         <AccountMenu me={me} admin={admin} />

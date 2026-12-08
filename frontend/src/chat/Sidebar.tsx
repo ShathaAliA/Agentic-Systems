@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import type { Conversation, Usage } from '../api/chat'
+import { Mark } from '../ui/icons'
 import Meter from '../ui/Meter'
 import { fmtWhen } from './format'
 
@@ -26,6 +28,7 @@ interface Props {
   onRename: (id: string, title: string) => Promise<void>
   onSelect: (id: string) => void
   onClose: () => void
+  onNew: () => void
 }
 
 const SPARK = 'M12 3l1.8 4.6L18 9l-4.2 1.4L12 15l-1.8-4.6L6 9l4.2-1.4z'
@@ -136,7 +139,7 @@ function RenameField({ initial, onSave, onCancel }: { initial: string; onSave: (
 }
 
 export default function Sidebar({
-  conversations, titles, favourites, archived, departments, departmentId, onDepartment, general, activeId, open, usage, onToggleFavourite, onToggleArchived, onRename, onSelect, onClose,
+  conversations, titles, favourites, archived, departments, departmentId, onDepartment, general, activeId, open, usage, onToggleFavourite, onToggleArchived, onRename, onSelect, onClose, onNew,
 }: Props) {
   const [tab, setTab] = useState<Tab>('all')
   const [query, setQuery] = useState('')
@@ -158,6 +161,28 @@ export default function Sidebar({
     <aside className="side" data-open={open} aria-label="المحادثات">
       <div className="side__top">
         <button type="button" className="side__close" onClick={onClose} aria-label="إغلاق القائمة">✕</button>
+      </div>
+
+      <Link className="side__brand" to="/">
+        <Mark />
+        منصة الذكاء الاصطناعي
+      </Link>
+
+      <div className="side__start">
+      <button type="button" className="side__new" onClick={onNew}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+        محادثة جديدة
+      </button>
+      <label className="side__search">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4 4" /></svg>
+        <span className="visually-hidden">ابحث في محادثاتك</span>
+        <input type="search" className="side__search-input" placeholder="ابحث في محادثاتك" value={query} onChange={(e) => setQuery(e.target.value)} />
+        {query && (
+          <button type="button" className="side__search-clear" aria-label="مسح البحث" onClick={() => setQuery('')}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" /></svg>
+          </button>
+        )}
+      </label>
       </div>
 
       <section className="side__group">
@@ -183,16 +208,6 @@ export default function Sidebar({
             </button>
           ))}
         </div>
-        <label className="side__search">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4 4" /></svg>
-          <span className="visually-hidden">ابحث في محادثاتك</span>
-          <input type="search" className="side__search-input" placeholder="ابحث في محادثاتك" value={query} onChange={(e) => setQuery(e.target.value)} />
-          {query && (
-            <button type="button" className="side__search-clear" aria-label="مسح البحث" onClick={() => setQuery('')}>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" /></svg>
-            </button>
-          )}
-        </label>
         <div id="side-panel" role="tabpanel" aria-labelledby={`side-tab-${tab}`} className="side__panel">
           {items.length === 0 ? (
             <p className="side__empty">
