@@ -97,6 +97,13 @@ def isolated_postgres():
     with admin.connect() as c:
         assert historical_rows(c) == historical
         assert c.scalar(text("SELECT status FROM department_databases WHERE id='existing-registry'")) == "failed"
+    # delegate001 ships a role and the permissions it holds; the synthetic seed below defines its own.
+    with admin.begin() as c:
+        delegate = "SELECT id FROM roles WHERE name='Department Delegate'"
+        c.execute(text(f"DELETE FROM role_permissions WHERE role_id IN ({delegate})"))
+        c.execute(text("DELETE FROM roles WHERE name='Department Delegate'"))
+        c.execute(text("DELETE FROM permissions WHERE code IN ('documents:read','documents:upload',"
+                       "'handoffs:request','handoffs:handle') AND id NOT IN (SELECT permission_id FROM role_permissions)"))
     password = seed_auth_users(admin)
     api_password = secrets.token_urlsafe(32)
     params = dict(host=admin_url.host, port=admin_url.port or 5432, dbname=admin_url.database,
