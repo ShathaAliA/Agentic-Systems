@@ -1350,3 +1350,10 @@ h1, h2, .hero__title, .sec__title, .empty__title { font-family: var(--font-displ
 #root .app .app__window .rail.rail .rail__logo { color: #fff; }
 #root .app .rail .inbox__badge { background: #fff; color: var(--wine); box-shadow: 0 0 0 2px var(--wine); }
 #root .app .rail :is(.inbox__panel, .rail__pop) { --rail-ink: var(--wine); }
+
+/* inside a department: its name at the start of the bar, the way back at the end */
+.bar__dept { margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #154230; font: 700 1.0625rem var(--font-ui); }
+#root .bar__back { display: flex; flex: none; align-items: center; gap: 4px; min-height: 40px; padding: 0 16px; border: 0; border-radius: 999px;
+  background: #f3f6f4; color: #154230; box-shadow: inset 0 1px 0 #fff, 0 0 0 1px rgb(21 66 48 / 0.08); font: 600 0.9375rem var(--font-ui); cursor: pointer; }
+#root .bar__back:hover { background: #e8f1ed; }
+.bar__back svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
