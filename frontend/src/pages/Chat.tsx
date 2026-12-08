@@ -20,6 +20,7 @@ import HandoffThread from '../chat/HandoffThread'
 import Sidebar from '../chat/Sidebar'
 import Thread, { type Turn } from '../chat/Thread'
 import './Chat.css'
+import ModeSwitch from '../chat/ModeSwitch'
 
 const uid = () => crypto.randomUUID()
 
@@ -202,11 +203,16 @@ export default function Chat() {
     setMenuOpen(false)
   }
 
-  // With no department list in the chat, a new conversation is also the way back from the general chat or
-  // from another department to one's own.
-  function startOver() {
-    setChosenDept(null)
+  function chooseDepartment(id: string) {
+    if (!combined && id === departmentId) return
+    setChosenDept(id)
     setGeneral(false)
+    newConversation() // a conversation stays with its departments
+  }
+
+  function chooseGeneral() {
+    if (combined) return
+    setGeneral(true)
     newConversation()
   }
 
@@ -329,6 +335,8 @@ export default function Chat() {
           <div className="bar__start">
           <button type="button" className="bar__menu" onClick={() => setMenuOpen(true)} aria-label="فتح قائمة المحادثات">☰</button>
           </div>
+          <ModeSwitch departments={departments} departmentId={departmentId} general={Boolean(combined)}
+            onGeneral={chooseGeneral} onDepartment={chooseDepartment} />
           <div className="bar__end">
           <button
             type="button"
@@ -387,7 +395,7 @@ export default function Chat() {
         </div>
       </Modal>
       <Sidebar
-        onNew={startOver}
+        onNew={newConversation}
         conversations={conversations}
         titles={titles}
         favourites={favourites.ids}
