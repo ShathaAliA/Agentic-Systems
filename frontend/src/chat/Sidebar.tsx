@@ -73,7 +73,7 @@ function DepartmentPicker({ departments, value, combined, onChange, onCombine }:
             <li role="option" aria-selected={Boolean(combined)} tabIndex={0} className="side__option side__option--many"
               onClick={() => { setOpen(false); onCombine() }}
               onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setOpen(false); onCombine() } }}>
-              عدة أقسام…
+              عدة أقسام
               {combined && <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>}
             </li>
           )}

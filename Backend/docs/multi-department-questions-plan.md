@@ -2,8 +2,8 @@
 
 Status: built (`POST /api/documents/ask-many` and the chat picker). Where the text below differs, this is what was built:
 
-- The choice is «عدة أقسام…»: the person ticks any two to twenty departments they may ask (all ticked at first),
-  since asking is open company-wide; answers still use only documents published to them.
+- The choice is «عدة أقسام»: it takes every department the person may ask (up to twenty), with no dialog;
+  answers still use only documents published to them. The reply is one message, department by department.
 - One question is charged once. Losing any department in the scope refuses the whole question.
 - `partial` names only departments with nothing readable. Retrieval has no relevance threshold.
 

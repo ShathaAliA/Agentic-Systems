@@ -299,8 +299,6 @@
   .inbox__panel { position: fixed; top: 72px; inset-inline: 12px; width: auto; }
 }
 
-/* choosing several departments, and which one gets an unanswered question */
-.many { border: 0; margin: 0; padding: 0; display: grid; gap: 4px; max-height: 40vh; overflow-y: auto; }
-.many__row { display: flex; align-items: center; gap: 10px; min-height: 40px; cursor: pointer; }
-.many__row input { width: 18px; height: 18px; }
+/* a combined answer's department headings, and which department gets an unanswered question */
+.answer__dept { display: block; font-weight: 700; }
 .handoff__select { display: block; width: 100%; margin-top: 6px; }

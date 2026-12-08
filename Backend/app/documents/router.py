@@ -536,7 +536,11 @@ def ask_many(
             sources = [source for _, source in sorted(found, key=lambda pair: pair[0])[:COMBINED_SOURCES]]
 
             def labelled():
-                return "\n\n".join(f"[{names[s['department_id']]}]\n{s['quote']}" for s in sources)
+                # a department's passages sit together, the department with the closest passage first
+                order = list(dict.fromkeys(s["department_id"] for s in sources))
+                return guardrails.ByDepartment("\n\n".join(
+                    f"[{names[s['department_id']]}]\n{s['quote']}"
+                    for s in sorted(sources, key=lambda s: order.index(s["department_id"]))))
 
             had_sources = bool(sources)
             while sources and guardrails.prompt_size(query, labelled()) + 512 > settings.input_limit:

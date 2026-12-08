@@ -148,6 +148,21 @@ function Sources({ data, combined, nameOf }: { data: AnswerData; combined: boole
   )
 }
 
+/** A combined answer is written department by department; each part opens with a line naming its department. */
+function Text({ data, nameOf }: { data: AnswerData; nameOf: (id: string) => string }) {
+  const endings = [...new Set(data.sources.map((s) => `قسم ${nameOf(s.department_id)}`))]
+  return (
+    <p className="answer__text">
+      {data.answer.split('\n').map((line, i) => {
+        const clean = line.replace(/[*#]/g, '').trim()
+        return endings.some((e) => clean.endsWith(e))
+          ? <strong key={i} className="answer__dept">{clean}</strong>
+          : <span key={i}>{line}{'\n'}</span>
+      })}
+    </p>
+  )
+}
+
 export default function Answer(props: Props) {
   const { data, combined, nameOf } = props
   const notice = data.status === 'no_answer'
@@ -158,7 +173,7 @@ export default function Answer(props: Props) {
           <p className="answer__flag">إجابة جزئية: لا توجد معلومات متاحة لك في {data.unanswered_departments.map(nameOf).join('، ') || 'بعض الأقسام'}.</p>
         )}
         {NOTES[data.status] && <p className="answer__flag">{NOTES[data.status]}</p>}
-        <p className="answer__text">{data.answer}</p>
+        {combined ? <Text data={data} nameOf={nameOf} /> : <p className="answer__text">{data.answer}</p>}
         {data.answer_kind === 'verbatim_excerpt' && (
           <p className="answer__meta">اقتباس مباشر من المستند، دون توليد.</p>
         )}

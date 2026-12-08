@@ -172,3 +172,12 @@ def test_a_failing_department_refunds_and_leaks_nothing(combined, monkeypatch):
     assert response.status_code == 503 and "PRIVATE_TENANT_ERROR" not in response.text
     assert generate.call_count == 0 and debit(central) == 0
     assert count(service, "c06_turns", identity) == 0
+
+
+def test_only_a_departmental_context_asks_for_headed_parts():
+    from app.documents import guardrails
+
+    rule = guardrails.BY_DEPARTMENT_RULE
+    plain = guardrails.build_prompt("q", "[x]\ntext").messages[0]["content"]
+    grouped = guardrails.build_prompt("q", guardrails.ByDepartment("[x]\ntext")).messages[0]["content"]
+    assert rule not in plain and rule in grouped

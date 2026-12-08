@@ -87,9 +87,8 @@ export default function Chat() {
   const departmentId = departments.some((d) => d.id === chosenDept) ? chosenDept : departments[0]?.id ?? null
   const departmentName = departments.find((d) => d.id === departmentId)?.name ?? 'قسمك'
   const nameOf = (id: string) => departments.find((d) => d.id === id)?.name ?? 'القسم'
-  // A question to several departments at once: the person ticks them; null while asking a single one.
+  // The departments of a question to several at once; null while asking a single one.
   const [combined, setCombined] = useState<string[] | null>(null)
-  const [picking, setPicking] = useState<string[] | null>(null) // the ticks while the dialog is open
   const [handoffDept, setHandoffDept] = useState<string | null>(null) // the one just handed to, for its heading
 
   const refreshUsage = useCallback(() => getUsage().then(setUsage).catch(() => undefined), [])
@@ -195,16 +194,10 @@ export default function Chat() {
     newConversation() // a conversation stays with its departments
   }
 
-  /** Opens the dialog with the current choice ticked, or every department (the server takes up to 20). */
-  function openPicking() {
+  /** One question to every department the person may ask (the server takes up to 20), with no dialog. */
+  function askSeveral() {
     setMenuOpen(false)
-    setPicking(combined ?? departments.slice(0, 20).map((d) => d.id))
-  }
-
-  function confirmPicking() {
-    if (!picking || picking.length < 2) return
-    setCombined(picking)
-    setPicking(null)
+    setCombined(departments.slice(0, 20).map((d) => d.id))
     newConversation()
   }
 
@@ -377,27 +370,6 @@ export default function Chat() {
           </>
         )}
       </Modal>
-      <Modal open={picking !== null} title="اسأل عدة أقسام" onClose={() => setPicking(null)}>
-        <p className="ad-note">سؤال واحد وإجابة واحدة من مستندات الأقسام المختارة المتاحة لك، ويُحسب سؤالًا واحدًا.</p>
-        <fieldset className="many">
-          <legend className="visually-hidden">الأقسام</legend>
-          {departments.map((d) => {
-            const ticked = picking?.includes(d.id) ?? false
-            return (
-              <label key={d.id} className="many__row">
-                <input type="checkbox" checked={ticked} disabled={!ticked && (picking?.length ?? 0) >= 20}
-                  onChange={() => setPicking((p) => p && (ticked ? p.filter((x) => x !== d.id) : [...p, d.id]))} />
-                {d.name}
-              </label>
-            )
-          })}
-        </fieldset>
-        {(picking?.length ?? 0) < 2 && <p className="ad-note" role="status">اختر قسمين على الأقل.</p>}
-        <div className="ad-actions">
-          <button type="button" className="ad-btn ad-btn--ghost" onClick={() => setPicking(null)}>إلغاء</button>
-          <button type="button" className="ad-btn ad-btn--primary" disabled={(picking?.length ?? 0) < 2} onClick={confirmPicking}>اختيار</button>
-        </div>
-      </Modal>
       <Modal open={missingDept !== null} title="القسم غير متاح" onClose={() => setMissingDept(null)}>
         <p className="ad-note">
           قسم <strong>{missingDept}</strong> غير متاح لك في المنصة حاليًا، ففتحنا لك {departmentName === 'قسمك' ? 'قسمك' : <>قسم <strong>{departmentName}</strong></>}.
@@ -416,7 +388,7 @@ export default function Chat() {
         departmentId={departmentId}
         onDepartment={chooseDepartment}
         combined={combined}
-        onCombine={openPicking}
+        onCombine={askSeveral}
         onToggleFavourite={favourites.toggle}
         onToggleArchived={archived.toggle}
         onRename={renameConversation}
