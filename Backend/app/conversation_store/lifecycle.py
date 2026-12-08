@@ -25,12 +25,13 @@ class QuestionLifecycleService:
     def store(self):
         return self.conversations.store
 
-    def _intent(self, conversation_id, request_key, question):
+    def _intent(self, conversation_id, request_key, question, mode):
         """Durably record the question once; replays reuse the stored context revision."""
         owner = self.store.user_id
         with self.store.connection() as c:
             conv = self.conversations.owned(c, conversation_id)
-            if conv["mode"] != "department" or len(conv["departments"]) != 1:
+            # Each route states the one mode it serves, so a combined conversation never reaches the single path.
+            if conv["mode"] != mode or (mode == "department" and len(conv["departments"]) != 1):
                 raise UsageError(403, "question_mode_unsupported")
             if not self.conversations.scope_allowed(conv["departments"]):
                 raise UsageError(403, "conversation_scope_forbidden")
@@ -61,7 +62,8 @@ class QuestionLifecycleService:
 
     def ask(self, conversation_id: str, request_key: str, question: str, *,
             authorize_content: Callable[[str, QuestionCommand], bool],
-            process: Callable[[AccountingContext, QuestionCommand], PreparedQuestionResult]) -> dict:
+            process: Callable[[AccountingContext, QuestionCommand], PreparedQuestionResult],
+            mode: str = "department") -> dict:
         """Trusted synchronous call; run off the async loop. Identity is the store's bound user."""
         try:  # A malformed identifier must be a client error, not a masked database failure.
             conversation_id = str(UUID(str(conversation_id)))
@@ -73,7 +75,7 @@ class QuestionLifecycleService:
         if not callable(authorize_content) or not callable(process):
             raise UsageError(422, "question_callbacks_required")
         try:
-            command = self._intent(conversation_id, request_key, question)
+            command = self._intent(conversation_id, request_key, question, mode)
         except ValueError:
             raise UsageError(422, "invalid_question_command") from None
         quote = self.quote_provider(command)

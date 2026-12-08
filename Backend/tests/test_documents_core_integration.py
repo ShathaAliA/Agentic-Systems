@@ -63,11 +63,13 @@ def test_symlinked_configuration_is_refused(tmp_path):
         build_result_store_factory(object(), None, environ={SETTING: str(link)})
 
 
-def test_provider_refuses_multi_department_conversations_and_binds_single_scope():
+def test_provider_binds_exactly_the_stored_scope():
     provider = DocumentSourceAuthorizerProvider("central", "tenant")
     with pytest.raises(UsageError) as error:
-        provider.authorizer_for("user", "conversation", ("a", "b"))
+        provider.authorizer_for("user", "conversation", ())
     assert error.value.status == 503 and error.value.code == "source_authorizer_unavailable"
+    combined = provider.authorizer_for("user", "conversation", ("a", "b"))
+    assert set(combined.departments) == {"a", "b"} and combined.conversation_id == "conversation"
     authorizer = provider.authorizer_for("user", "conversation", ("dept",))
     assert (authorizer.user_id, authorizer.department_id, authorizer.conversation_id) == ("user", "dept", "conversation")
 

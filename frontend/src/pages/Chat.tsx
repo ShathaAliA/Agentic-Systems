@@ -1,7 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import {
-  ask, createConversation, findTurnSequence, labelConversation, firstQuestion, getAskableDepartments, getMe, getMyDepartments, getUsage, listConversations, listTurns, routeQuestion,
+  ask, askMany, createConversation, findTurnSequence, labelConversation, firstQuestion, getAskableDepartments, getMe, getMyDepartments, getUsage, listConversations, listTurns, routeQuestion,
   type Answer, type Routed, type Conversation, type Me, type Usage,
 } from '../api/chat'
 import { createHandoff } from '../api/handoffs'
@@ -86,6 +86,12 @@ export default function Chat() {
   const [draft, setDraft] = useState({ text: '', key: 0 }) // remounting the composer puts a question back in it
   const departmentId = departments.some((d) => d.id === chosenDept) ? chosenDept : departments[0]?.id ?? null
   const departmentName = departments.find((d) => d.id === departmentId)?.name ?? 'قسمك'
+  const nameOf = (id: string) => departments.find((d) => d.id === id)?.name ?? 'القسم'
+  // With no department picked this is the general chat: one question to every department the person may ask
+  // (the server takes up to 20). Null while asking a single department.
+  const combined = departments.length > 1 && !departments.some((d) => d.id === chosenDept)
+    ? departments.slice(0, 20).map((d) => d.id) : null
+  const [handoffDept, setHandoffDept] = useState<string | null>(null) // the one just handed to, for its heading
 
   const refreshUsage = useCallback(() => getUsage().then(setUsage).catch(() => undefined), [])
 
@@ -141,9 +147,9 @@ export default function Chat() {
     setMenuOpen(false)
     setHandoffId(null)
     setActiveId(id)
-    // an old conversation belongs to its department: the picker follows it
-    const dept = conversations.find((c) => c.conversation_id === id)?.department_ids[0]
-    if (dept) setChosenDept(dept)
+    // an old conversation belongs to its department, or to the general chat: the picker follows it
+    const opened = conversations.find((c) => c.conversation_id === id)
+    if (opened) setChosenDept(opened.mode === 'orchestrator' ? null : opened.department_ids[0])
     setTurns([])
     setLoadingThread(true)
     try {
@@ -182,17 +188,17 @@ export default function Chat() {
   }
 
   function chooseDepartment(id: string) {
-    if (id === departmentId) return
+    if (!combined && id === departmentId) return
     setChosenDept(id)
-    newConversation() // a conversation stays with one department
+    newConversation() // a conversation stays with its departments
   }
 
-  async function run(turnKey: string, question: string, knownConversation: string | null, dept = departmentId) {
+  async function run(turnKey: string, question: string, knownConversation: string | null, dept = departmentId, several = combined) {
     if (!dept) return
     try {
       let conversationId = knownConversation
       if (!conversationId) {
-        const created = await createConversation(dept, uid())
+        const created = await createConversation(several ?? [dept], uid())
         conversationId = created.conversation_id
         conversationFor.current.set(turnKey, conversationId)
         setActiveId(conversationId)
@@ -200,7 +206,9 @@ export default function Chat() {
         setTitles((t) => ({ ...t, [id]: question }))
         setConversations((c) => (c.some((x) => x.conversation_id === created.conversation_id) ? c : [...c, created]))
       }
-      const response = await ask({ question, departmentId: dept, conversationId, requestKey: turnKey })
+      const response = several
+        ? await askMany({ question, conversationId, requestKey: turnKey })
+        : await ask({ question, departmentId: dept, conversationId, requestKey: turnKey })
       setTurns((t) => t.map((x) => (x.key === turnKey ? { ...x, state: 'done', response, error: undefined } : x)))
       refreshUsage()
     } catch (error) {
@@ -208,10 +216,10 @@ export default function Chat() {
     }
   }
 
-  function send(question: string, dept = departmentId) {
+  function send(question: string, dept = departmentId, several = combined) {
     const key = uid() // doubles as the idempotency key, so a retry never charges twice
     setTurns((t) => [...t, { key, question, state: 'pending' }])
-    void run(key, question, activeId, dept)
+    void run(key, question, activeId, dept, several)
   }
 
   /** Go ahead with the assistant's choice: that department, a new conversation, the question sent. */
@@ -219,7 +227,7 @@ export default function Chat() {
     if (!routed) return
     setRouted(null)
     setChosenDept(routed.department_id)
-    send(landingQuestion, routed.department_id)
+    send(landingQuestion, routed.department_id, null)
   }
 
   /** Decline: nothing is sent; the question waits in the field for the person to pick a department. */
@@ -235,19 +243,22 @@ export default function Chat() {
     void run(key, turn.question, conversationFor.current.get(key) ?? activeId)
   }
 
-  async function handOff(answer: Answer, summary: string) {
-    if (!departmentId) throw new Error('no department')
+  async function handOff(answer: Answer, summary: string, target?: string) {
+    const to = target ?? departmentId
+    if (!to) throw new Error('no department')
     // The stored sequence of this turn is only known to the server, so read it back from the conversation.
     const sequence = await findTurnSequence(answer.conversation_id, answer.question_request_id)
     // Never guess another turn: handing over the wrong question is worse than reporting a failure.
     if (sequence === null) throw new Error('turn not found')
     const created = await createHandoff({
-      requestKey: `handoff-${answer.question_request_id}`,
+      // one hand-over per department: a combined answer may go to more than one
+      requestKey: target ? `h-${answer.question_request_id}-${target}` : `handoff-${answer.question_request_id}`,
       conversationId: answer.conversation_id,
       turnSequence: sequence,
-      departmentId,
+      departmentId: to,
       summary,
     })
+    setHandoffDept(to)
     setInboxTick((n) => n + 1)
     setHandoffId(created.handoff_id)
   }
@@ -285,7 +296,7 @@ export default function Chat() {
     <div className="app app--world app--world-dark world-bg">
       <Suspense fallback={null}><GradientBackground tone="dark" /></Suspense>
       <div className={`app__window app__window--chat${panelOpen ? '' : ' app__window--nopanel'}`}>
-      <Rail me={me} onNew={newConversation} />
+      <Rail me={me} onNew={() => { setChosenDept(null); newConversation() }} />
       {menuOpen && <button type="button" className="scrim" aria-label="إغلاق القائمة" onClick={() => setMenuOpen(false)} />}
 
       <div className="chat__main app__panel">
@@ -298,7 +309,7 @@ export default function Chat() {
             onOpen={(id, role) => {
               setMenuOpen(false)
               if (role === 'staff') navigate(`/department/requests/${id}`)
-              else setHandoffId(id)
+              else { setHandoffDept(null); setHandoffId(id) }
             }}
           />
           </div>
@@ -318,13 +329,14 @@ export default function Chat() {
         {handoffId ? (
           <HandoffThread
             handoffId={handoffId}
-            departmentName={departmentName}
+            departmentName={handoffDept ? nameOf(handoffDept) : departmentName}
             onRead={() => setInboxTick((n) => n + 1)}
             onBack={() => setHandoffId(null)}
           />
         ) : (
           <>
-            <Thread turns={turns} loading={loadingThread} departmentName={departmentName} onRetry={retry} onHandoff={handOff}
+            <Thread turns={turns} loading={loadingThread} departmentName={departmentName} combined={Boolean(combined)}
+              nameOf={nameOf} onRetry={retry} onHandoff={handOff}
               composer={composer} />
             {(loadingThread || turns.length > 0) && composer}
           </>
@@ -351,7 +363,7 @@ export default function Chat() {
       </Modal>
       <Modal open={missingDept !== null} title="القسم غير متاح" onClose={() => setMissingDept(null)}>
         <p className="ad-note">
-          قسم <strong>{missingDept}</strong> غير متاح لك في المنصة حاليًا، ففتحنا لك {departmentName === 'قسمك' ? 'قسمك' : <>قسم <strong>{departmentName}</strong></>}.
+          قسم <strong>{missingDept}</strong> غير متاح لك في المنصة حاليًا، ففتحنا لك {combined ? 'الدردشة العامة' : departmentName === 'قسمك' ? 'قسمك' : <>قسم <strong>{departmentName}</strong></>}.
           يمكنك اختيار قسم آخر من القائمة.
         </p>
         <div className="ad-actions">
@@ -366,6 +378,7 @@ export default function Chat() {
         departments={departments}
         departmentId={departmentId}
         onDepartment={chooseDepartment}
+        general={Boolean(combined)}
         onToggleFavourite={favourites.toggle}
         onToggleArchived={archived.toggle}
         onRename={renameConversation}

@@ -13,7 +13,7 @@ from app.usage.question_adapter import QuestionCommand
 from app.usage.processor import ConfirmedTechnicalFailure
 from app.usage.service import UsageError
 from app.documents import provider_accounting
-from app.documents.commands import Publish, Revision, VersionCommand, Question, Metadata, AudienceChange, RouteQuestion
+from app.documents.commands import Publish, Revision, VersionCommand, Question, Metadata, AudienceChange, RouteQuestion, CombinedQuestion
 from uuid import UUID
 from app.documents import guardrails
 from app.usage.external_results import PreparedQuestionResult
@@ -465,6 +465,115 @@ def ask_question(
 
         result = _question_lifecycle(store, central_engine, settings).ask(
             conversation_id, body.request_key, query,
+            authorize_content=authorize_content, process=process)
+        if result["response"] is not None:
+            return result["response"]
+        if result["status"] == "refunded":
+            raise HTTPException(503, "question_technical_failure_refunded")
+        raise HTTPException(409, "question_processing_or_uncertain")
+    except UsageError as error:
+        raise HTTPException(error.status, error.code) from None
+    except HTTPException:
+        raise
+    except ValidationError:
+        raise HTTPException(422, "invalid_question_or_answer") from None
+    except Exception:
+        logger.error("Question operation failed")
+        raise HTTPException(503, "question_service_unavailable") from None
+
+
+# ------------------------------------------------------------------
+# Ask several departments at once: one answer, one charge
+# ------------------------------------------------------------------
+COMBINED_SOURCES = 8
+
+
+@router.post("/ask-many")
+def ask_many(
+    request: Request,
+    body: CombinedQuestion,
+    central_db: Session = Depends(get_central_db),
+    current_user: User = Depends(get_current_user),
+):
+    query = body.question
+    factory = request.app.state.document_result_store_factory
+    if factory is None:
+        raise HTTPException(503, "document_result_integration_unavailable")
+    try:
+        conversation_id = str(UUID(body.conversation_id))
+        # The factory refuses unless this person owns the conversation and may ask every department in it.
+        store = factory(current_user.id, conversation_id, None)
+        if (not isinstance(store, PostgresResultStore) or store.user_id != current_user.id
+                or store.authorize is None):
+            raise UsageError(503, "document_result_integration_unavailable")
+        settings = provider_accounting.Settings.from_environment()
+        central_engine = request.app.state.central_engine or central_db.get_bind()
+
+        def process(ctx, command):
+            from app.documents.source_authorization import source_for_chunk
+            from app.models import Department
+            found, silent = [], []
+            with Session(central_engine) as session:
+                names = {d: session.get(Department, d).name for d in command.department_ids}
+                contexts = {d: get_user_context(session, current_user.id, d) for d in command.department_ids}
+            try:
+                for department_id in command.department_ids:  # one tenant session at a time, never shared
+                    departments, roles = contexts[department_id]
+                    with _open_department_session(current_user.id, department_id, ASK) as db:
+                        chunks = rag_service.retrieve_relevant_chunks(db, query, department_id,
+                            user_department_ids=departments, user_role_ids=roles, with_distance=True)
+                        mine = [(c["distance"], source_for_chunk(db, department_id, c)) for c in chunks
+                                if type(c.get("document_id")) is int
+                                and user_can_access_document(db, c["document_id"], departments, roles)]
+                    found += mine
+                    if not mine:
+                        silent.append(department_id)
+            except UsageError:
+                raise
+            except Exception:
+                # Nothing has been sent to the provider: refund rather than answer from part of the scope.
+                raise ConfirmedTechnicalFailure() from None
+            sources = [source for _, source in sorted(found, key=lambda pair: pair[0])[:COMBINED_SOURCES]]
+
+            def labelled():
+                # a department's passages sit together, the department with the closest passage first
+                order = list(dict.fromkeys(s["department_id"] for s in sources))
+                return guardrails.ByDepartment("\n\n".join(
+                    f"[{names[s['department_id']]}]\n{s['quote']}"
+                    for s in sorted(sources, key=lambda s: order.index(s["department_id"]))))
+
+            had_sources = bool(sources)
+            while sources and guardrails.prompt_size(query, labelled()) + 512 > settings.input_limit:
+                sources.pop()  # the farthest passage goes first
+            if had_sources and not sources:
+                raise ConfirmedTechnicalFailure()
+            payload = dict(question_request_id=ctx.request_id, conversation_id=conversation_id, status="no_answer",
+                answer="لم يتم العثور على معلومات مسموح لك بالوصول إليها.", answer_kind="system_notice",
+                llm_called=False, sources=[], unanswered_departments=list(command.department_ids),
+                handoff_available=True)
+            if sources:
+                def call(attempt_id):
+                    answer, receipt = provider_accounting.generate(settings, query, labelled(), attempt_id)
+                    if guardrails.is_blocked(answer):
+                        payload.update(answer=guardrails.BLOCKED_NOTICE, llm_called=True)
+                    else:
+                        payload.update(status="partial" if silent else "answered", answer=answer,
+                            answer_kind="generated", llm_called=True, sources=sources,
+                            unanswered_departments=silent, handoff_available=bool(silent))
+                    return receipt
+                ctx.perform("generation", "openai", settings.model, settings.envelope, call)
+            validated = Answer.model_validate(payload).model_dump(mode="json")
+            # Accounting knows two outcomes; a partial answer is an answered one.
+            return PreparedQuestionResult("no_answer" if payload["status"] == "no_answer" else "answered", validated)
+
+        def authorize_content(user_id, cmd):
+            if user_id != current_user.id or len(cmd.department_ids) < 2:
+                return False
+            with Session(central_engine) as session:
+                return all(may_ask(session, user_id, d) for d in cmd.department_ids)
+
+        result = _question_lifecycle(store, central_engine, settings).ask(
+            conversation_id, body.request_key, query, mode="orchestrator",
             authorize_content=authorize_content, process=process)
         if result["response"] is not None:
             return result["response"]

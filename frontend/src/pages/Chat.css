@@ -298,3 +298,7 @@
   .chat { grid-template-columns: minmax(0, 1fr); }
   .inbox__panel { position: fixed; top: 72px; inset-inline: 12px; width: auto; }
 }
+
+/* a combined answer's department headings, and which department gets an unanswered question */
+.answer__dept { display: block; font-weight: 700; }
+.handoff__select { display: block; width: 100%; margin-top: 6px; }

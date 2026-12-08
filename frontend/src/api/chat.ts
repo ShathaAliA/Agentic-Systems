@@ -83,10 +83,15 @@ export const getMyDepartmentName = () =>
 export const listConversations = () =>
   api<{ items: Conversation[]; next_cursor: string | null }>('/api/conversations?limit=100')
 
-export const createConversation = (departmentId: string, requestKey: string) =>
+/** One department makes a department conversation; several make a combined one. The scope never changes later. */
+export const createConversation = (departmentIds: string[], requestKey: string) =>
   api<Conversation>('/api/conversations', {
     method: 'POST',
-    body: JSON.stringify({ request_key: requestKey, mode: 'department', department_ids: [departmentId] }),
+    body: JSON.stringify({
+      request_key: requestKey,
+      mode: departmentIds.length > 1 ? 'orchestrator' : 'department',
+      department_ids: departmentIds,
+    }),
   })
 
 /** Rename (title=null clears it) or hide a conversation. Hiding takes it off the list; its history is kept. */
@@ -113,6 +118,13 @@ export async function findTurnSequence(conversationId: string, questionRequestId
     after = items[items.length - 1].sequence
   }
 }
+
+/** One answer from every department of a combined conversation; the departments come from the conversation. */
+export const askMany = (p: { question: string; conversationId: string; requestKey: string }) =>
+  api<Answer>('/api/documents/ask-many', {
+    method: 'POST',
+    body: JSON.stringify({ question: p.question, conversation_id: p.conversationId, request_key: p.requestKey }),
+  })
 
 export const ask = (p: { question: string; departmentId: string; conversationId: string; requestKey: string }) =>
   api<Answer>('/api/documents/ask', {
