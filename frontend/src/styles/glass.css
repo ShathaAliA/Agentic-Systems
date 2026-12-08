@@ -1368,3 +1368,10 @@ h1, h2, .hero__title, .sec__title, .empty__title { font-family: var(--font-displ
   #root .app__window--chat::before { grid-area: 1 / 1 / 2 / -1; }
   #root .app .app__window--chat > .rail { margin: 8px; height: auto; min-height: 0; position: relative; }
 }
+
+/* softer corners on the signed-in screens: 16 for the frame, 12 for panels, 8 for controls. Circles stay round.
+   !important because these radii are set by many earlier, more specific rules */
+#root .app :is(.app__window, .rail), #root .app .app__window--chat::before { border-radius: 16px !important; }
+#root .app :is(.chat__main, .side, .subnav, .ad-card, .ad-panel, .ad-scroll, .ad-modal, .in-tile, .in-list, .in-trend__bars, .inbox__panel, .rail__pop, .answer) { border-radius: 12px !important; }
+#root .app :is(.side__new, .side__search, .side__search-input, .side__tabs, .side__usage, .side__menu, .subnav__item, .subnav__user, .mode, .composer__input, .bubble, .ad-btn, .ad-input, .ad-select, .ad-text, .in-period, .alert) { border-radius: 10px !important; }
+#root .app :is(.side__tab, .side__item, .side__option, .mode__tab, .bar__back, .bar__panel, .bar__menu, .rail__item:not(.rail__me), .in-period__btn) { border-radius: 8px !important; }
