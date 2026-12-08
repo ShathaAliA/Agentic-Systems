@@ -57,7 +57,7 @@ function RailInbox({ hooks }: { hooks?: InboxHooks }) {
 
 /** The icon rail: the areas this person may open, their requests, notifications and account; sign-out at the foot. `bare` (the chat) leaves out the logo. */
 export default function Rail({ me, bare, inbox }: { me: Me | null; bare?: boolean; inbox?: InboxHooks }) {
-  // «طلباتي» lives under the account, so on it the account icon is not the current one.
+  // «رد القسم» lives under the account, so on it the account icon is not the current one.
   const onRequests = useLocation().pathname.startsWith('/account/requests')
   // The administrator manages the platform and does not use it: no chat, questions or personal pages.
   const admin = Boolean(me && isAdmin(me))
@@ -65,7 +65,7 @@ export default function Rail({ me, bare, inbox }: { me: Me | null; bare?: boolea
     ? [{ to: '/admin', label: 'لوحة الأدمن', icon: 'admin' }]
     : [
         { to: '/app', label: 'المحادثة', icon: 'chat' },
-        { to: '/account/requests', label: 'طلباتي', icon: 'requests' },
+        { to: '/account/requests', label: 'رد القسم', icon: 'requests' },
         ...(me && staffDepartment(me) ? [{ to: '/department', label: 'قسمي', icon: 'folder' as const }] : []),
         { to: '/account', label: 'حسابي', icon: 'account' },
       ]
