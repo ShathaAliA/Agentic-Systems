@@ -1380,3 +1380,7 @@ h1, h2, .hero__title, .sec__title, .empty__title { font-family: var(--font-displ
 #root :is(.auth .card, .stack__item .proof, .proof.win, .rows, .bento__big, .bento__small, .specs, .nb__mega, .nb__mobile) { border-radius: 16px !important; }
 #root :is(.ask__box, .faq__item, .faq__item summary, .quote, .win__reply, .win .proof__question, .win__meter) { border-radius: 12px !important; }
 #root :is(.auth .input, .auth .submit, .auth .alert, .auth .input-wrap__toggle, .ask__send, .nb__links, .nb__link, .nb__cta, .nb__burger, .theme-toggle:not(.rail__item), .cta__btn, .win__field, .win__dept, .win__row, .chip) { border-radius: 10px !important; }
+
+/* an area without a section list: the rail and the page only */
+#root .app.app--soft .app__window.app__window--nolist { grid-template-columns: 76px minmax(0, 1fr); }
+@media (max-width: 860px) { #root .app.app--soft .app__window.app__window--nolist { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); } }

@@ -112,7 +112,7 @@ function Requests() {
 
 export default function Account() {
   return (
-    <Shell tone="app--soft" title="حسابي" nav={NAV} employeesOnly>
+    <Shell tone="app--soft" title="حسابي" nav={NAV} employeesOnly noList>
       {(me) => (
         <Routes>
           <Route index element={<Balance me={me} />} />
