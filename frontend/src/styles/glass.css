@@ -1375,3 +1375,8 @@ h1, h2, .hero__title, .sec__title, .empty__title { font-family: var(--font-displ
 #root .app :is(.chat__main, .side, .subnav, .ad-card, .ad-panel, .ad-scroll, .ad-modal, .in-tile, .in-list, .in-trend__bars, .inbox__panel, .rail__pop, .answer) { border-radius: 12px !important; }
 #root .app :is(.side__new, .side__search, .side__search-input, .side__tabs, .side__usage, .side__menu, .subnav__item, .subnav__user, .mode, .composer__input, .bubble, .ad-btn, .ad-input, .ad-select, .ad-text, .in-period, .alert) { border-radius: 10px !important; }
 #root .app :is(.side__tab, .side__item, .side__option, .mode__tab, .bar__back, .bar__panel, .bar__menu, .rail__item:not(.rail__me), .in-period__btn) { border-radius: 8px !important; }
+
+/* the same softer corners on the landing page and the sign-in screen */
+#root :is(.auth .card, .stack__item .proof, .proof.win, .rows, .bento__big, .bento__small, .specs, .nb__mega, .nb__mobile) { border-radius: 16px !important; }
+#root :is(.ask__box, .faq__item, .faq__item summary, .quote, .win__reply, .win .proof__question, .win__meter) { border-radius: 12px !important; }
+#root :is(.auth .input, .auth .submit, .auth .alert, .auth .input-wrap__toggle, .ask__send, .nb__links, .nb__link, .nb__cta, .nb__burger, .theme-toggle:not(.rail__item), .cta__btn, .win__field, .win__dept, .win__row, .chip) { border-radius: 10px !important; }
