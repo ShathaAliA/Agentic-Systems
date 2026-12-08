@@ -53,8 +53,8 @@ export default function Shell({ title, nav, allow, denied, employeesOnly, childr
   const items = typeof nav === 'function' ? nav(me) : nav
 
   return (
-    <div className={`app app--world world-bg${tone ? ` ${tone}` : ''}`}>
-      <Suspense fallback={null}><GradientBackground /></Suspense>
+    <div className={`app app--world app--world-dark world-bg${tone ? ` ${tone}` : ''}`}>
+      <Suspense fallback={null}><GradientBackground tone="dark" /></Suspense>
       <div className="app__window">
         <Rail me={me} />
         <aside className="subnav">
