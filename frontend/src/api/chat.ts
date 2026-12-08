@@ -73,7 +73,7 @@ export const getAskableDepartments = () =>
 
 /** The department the assistant picks for a question: where the closest passage this person may read lives
  * (`sources`), else their own department (`home`). Null if the server cannot say. */
-export interface Routed { department_id: string; name: string; routed_by: 'sources' | 'home' }
+export interface Routed { department_id: string; name: string; routed_by: 'sources' | 'home'; matches: string[] }
 export const routeQuestion = (question: string) =>
   api<Routed>('/api/documents/route', { method: 'POST', body: JSON.stringify({ question }) }).catch(() => null)
 

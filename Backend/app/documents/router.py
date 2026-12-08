@@ -649,6 +649,16 @@ def ask_many(
 # ------------------------------------------------------------------
 # Route a question to a department (the landing page's orchestrator)
 # ------------------------------------------------------------------
+def answering_departments(closest):
+    """The departments whose nearest readable passage is close enough to count as holding an answer: within
+    ROUTE_MAX_DISTANCE, and no farther than ROUTE_MARGIN behind the best one. Nearest first.
+    Both numbers are cosine distances to be tuned on the deployed embedding model."""
+    limit = float(os.getenv("ROUTE_MAX_DISTANCE", "0.6"))
+    margin = float(os.getenv("ROUTE_MARGIN", "0.1"))
+    near = sorted((distance, department) for department, distance in closest.items() if distance <= limit)
+    return [department for distance, department in near if distance - near[0][0] <= margin]
+
+
 @router.post("/route")
 def route_question(
     body: RouteQuestion,
@@ -656,6 +666,7 @@ def route_question(
     current_user: User = Depends(get_current_user),
 ):
     """Pick the department to put a question to: the one holding the closest passage the asker may read.
+    `matches` lists every department close enough to answer; with two or more the page asks the general chat.
 
     Every candidate is a department the asker may ask, and each search runs in that department's own session with the
     same audience filter as /ask, so the choice reveals nothing the asker could not get by asking there. Nothing is
@@ -668,7 +679,7 @@ def route_question(
     names = {id: name for id, name in rows if may_ask(central_db, current_user.id, id)}
     if not names:
         raise HTTPException(403, "Permission denied")
-    best = None
+    found = {}
     for department_id in names:
         departments, roles = get_user_context(central_db, current_user.id, department_id)
         try:
@@ -678,12 +689,14 @@ def route_question(
         except HTTPException:
             continue  # a department that cannot be searched right now is simply not a candidate
         closest = min((c["distance"] for c in chunks), default=None)
-        if closest is not None and (best is None or closest < best[1]):
-            best = (department_id, closest)
-    if best:
-        return {"department_id": best[0], "name": names[best[0]], "routed_by": "sources"}
+        if closest is not None:
+            found[department_id] = closest
+    if found:
+        best = min(found, key=found.get)
+        return {"department_id": best, "name": names[best], "routed_by": "sources",
+                "matches": answering_departments(found)}
     fallback = next((d for d in names if d in homes), next(iter(names)))
-    return {"department_id": fallback, "name": names[fallback], "routed_by": "home"}
+    return {"department_id": fallback, "name": names[fallback], "routed_by": "home", "matches": []}
 
 
 # ------------------------------------------------------------------
