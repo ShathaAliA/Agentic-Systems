@@ -134,8 +134,7 @@ export default function Sidebar({
       </div>
 
       <section className="side__group side__group--list">
-        <h2 className="side__title" id="side-convos">محادثاتك</h2>
-        <div className="side__tabs" role="tablist" aria-labelledby="side-convos">
+        <div className="side__tabs" role="tablist" aria-label="محادثاتك">
           {tabs.map((t) => (
             <button
               key={t.id}
