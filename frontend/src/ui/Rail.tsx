@@ -7,7 +7,7 @@ import { logout } from '../auth/session'
 import { Icon, Mark, type IconName } from './icons'
 import { isAdmin, staffDepartment } from './labels'
 
-/** The administrator has no account page, so sign-out stays on the rail for them. */
+/** Sign-out, at the foot of the rail. */
 function SignOut() {
   const navigate = useNavigate()
   return (
@@ -55,7 +55,7 @@ function RailInbox({ hooks }: { hooks?: InboxHooks }) {
   )
 }
 
-/** The icon rail: the areas this person may open, their requests, notifications and account, centred. `bare` (the chat) leaves out the logo. */
+/** The icon rail: the areas this person may open, their requests, notifications and account; sign-out at the foot. `bare` (the chat) leaves out the logo. */
 export default function Rail({ me, bare, inbox }: { me: Me | null; bare?: boolean; inbox?: InboxHooks }) {
   // «طلباتي» lives under the account, so on it the account icon is not the current one.
   const onRequests = useLocation().pathname.startsWith('/account/requests')
@@ -82,11 +82,9 @@ export default function Rail({ me, bare, inbox }: { me: Me | null; bare?: boolea
           </NavLink>
         ))}
       </nav>
-      {admin && (
-        <div className="rail__end">
-          <SignOut />
-        </div>
-      )}
+      <div className="rail__end">
+        <SignOut />
+      </div>
     </div>
   )
 }
