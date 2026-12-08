@@ -309,8 +309,8 @@ export default function Chat() {
     blockedReason={blockedReason} onSend={(q) => send(q)} />
 
   return (
-    <div className="app app--world app--world-dark world-bg">
-      <Suspense fallback={null}><GradientBackground tone="dark" /></Suspense>
+    <div className="app app--world world-bg">
+      <Suspense fallback={null}><GradientBackground /></Suspense>
       <div className={`app__window app__window--chat${panelOpen ? '' : ' app__window--nopanel'}`}>
       <Rail me={me} onNew={newConversation} inbox={{
         refreshKey: inboxTick,
