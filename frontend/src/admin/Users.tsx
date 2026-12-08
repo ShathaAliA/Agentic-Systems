@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { createUser, setUserStatus, type AdminUser } from '../api/admin'
+import { createUser, setUserStatus, type AdminUser, type IssuedAccount } from '../api/admin'
 import { fmtNumber } from '../chat/format'
 import { useAction, useLoad } from '../ui/hooks'
 import { Badge, Confirm, Panel, Result, Status, Table } from '../ui/kit'
@@ -8,6 +8,7 @@ import { loadDirectory, members, type Person } from './directory'
 import { USER_STATUS } from './messages'
 import Modal from './Modal'
 import Select from '../ui/Select'
+import IssuedPassword from '../ui/IssuedPassword'
 
 /** Staff grouped by department, with search and status filters. */
 export default function Users() {
@@ -27,10 +28,12 @@ export default function Users() {
   const [toggle, setToggle] = useState<AdminUser | null>(null)
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
+  const [joins, setJoins] = useState('')
+  const [issued, setIssued] = useState<IssuedAccount | null>(null)
 
   const data = page.data
   const department = params.get('department') ?? ''
-  const close = () => { setCreating(false); setToggle(null); setName(''); setEmail(''); action.clear() }
+  const close = () => { setCreating(false); setToggle(null); setName(''); setEmail(''); setJoins(''); setIssued(null); action.clear() }
 
   const wanted = search.trim().toLowerCase()
   const matches = (p: Person) =>
@@ -55,7 +58,8 @@ export default function Users() {
   async function submitCreate(e: FormEvent) {
     e.preventDefault()
     if (!name.trim() || !email.trim()) return
-    if (await action.run(() => createUser(name.trim(), email.trim()))) { close(); await page.reload() }
+    const created = await action.run(async () => setIssued(await createUser(name.trim(), email.trim(), joins || null)))
+    if (created) await page.reload()
   }
 
   const disabling = toggle?.status === 'active'
@@ -110,20 +114,26 @@ export default function Users() {
       ))}
 
       <Modal open={creating} title="موظف جديد" onClose={close}>
-        <form onSubmit={submitCreate} noValidate className="ad-form">
-          <p className="ad-note">يُنشأ الحساب بلا كلمة مرور. افتح الموظف بعد إنشائه لإضافته إلى قسم.</p>
+        {issued ? <IssuedPassword email={issued.email} password={issued.temporary_password} onDone={close} /> : <form onSubmit={submitCreate} noValidate className="ad-form">
+          <p className="ad-note">يُنشأ الحساب بكلمة مرور مؤقتة تظهر لك مرة واحدة. اختيار القسم يضيفه إليه بدور موظف.</p>
           <label className="ad-field">الاسم
             <input className="ad-input" value={name} onChange={(e) => setName(e.target.value)} maxLength={150} autoFocus />
           </label>
           <label className="ad-field">البريد الإلكتروني
             <input className="ad-input ad-ltr" type="email" dir="ltr" value={email} onChange={(e) => setEmail(e.target.value)} maxLength={255} />
           </label>
+          <label className="ad-field">القسم
+            <Select aria-label="قسم الموظف الجديد" value={joins} onChange={setJoins}>
+              <option value="">بلا قسم</option>
+              {data?.departments.filter((d) => d.status === 'active').map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+            </Select>
+          </label>
           <Result error={action.error} />
           <div className="ad-actions">
             <button type="button" className="ad-btn ad-btn--ghost" onClick={close}>إلغاء</button>
             <button type="submit" className="ad-btn ad-btn--primary" disabled={action.busy || !name.trim() || !email.trim()}>إنشاء</button>
           </div>
-        </form>
+        </form>}
       </Modal>
 
       <Confirm open={Boolean(toggle)} title={disabling ? 'تعطيل الموظف' : 'تفعيل الموظف'} confirm={disabling ? 'تعطيل' : 'تفعيل'}

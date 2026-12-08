@@ -2,7 +2,8 @@ from datetime import datetime, timezone
 import re
 import unicodedata
 
-from sqlalchemy import select, text, update
+from sqlalchemy import func, select, text, update
+from app.auth import temporary
 from app.auth.models import DevelopmentCredential, DevelopmentSession
 from app.departments.models import CreationGrant
 from app.departments.service import DepartmentError
@@ -23,7 +24,7 @@ def admin_ids(session):
         .join(Role, Role.id == RoleAssignment.role_id)
         .join(RolePermission, RolePermission.role_id == Role.id)
         .join(Permission, Permission.id == RolePermission.permission_id)
-        .where(User.status == "active", Role.name == "Admin", Role.scope == "global",
+        .where(User.status == "active", DevelopmentCredential.must_change.is_(False), Role.name == "Admin", Role.scope == "global",
                RoleAssignment.department_id.is_(None), Permission.code == "users:manage")))
 
 
@@ -64,20 +65,54 @@ def normalize_email(value):
     return email
 
 
-def create_user(session, actor, name, email):
+def create_user(session, actor, name, email, department_id=None):
+    """A new account with a temporary password, optionally as an employee of one department."""
     writer_lock(session, actor)
+    user, password = register_account(session, actor, name, email)
+    if department_id is not None:
+        join_as_employee(session, actor, user.id, department_id)
+    return user, password
+
+
+def join_as_employee(session, actor, user_id, department_id):
+    """Membership plus the Employee role in one active department. The caller has already authorized."""
+    department(session, department_id)
+    role = session.scalar(select(Role).where(Role.name == "Employee", Role.scope == "department"))
+    if role is None:
+        raise DepartmentError(409, "employee_role_not_installed")
+    session.add(DepartmentMembership(user_id=user_id, department_id=department_id, status="active"))
+    session.add(RoleAssignment(user_id=user_id, role_id=role.id, department_id=department_id))
+    audit(session, actor, user_id, "membership_changed", after={"department_id": department_id, "status": "active"})
+    audit(session, actor, user_id, "role_assigned", after={"role_id": role.id, "department_id": department_id})
+
+
+def register_account(session, actor, name, email):
+    """The account and its temporary password. The caller has already authorized the actor."""
     name = name.strip()
     if not name or len(name) > 150 or any(unicodedata.category(c).startswith("C") for c in name):
         raise DepartmentError(422, "invalid_user_name")
     email = normalize_email(email)
-    from sqlalchemy import func
     if session.scalar(select(User.id).where(func.lower(func.trim(User.email)) == email)):
         raise DepartmentError(409, "email_already_registered")
     user = User(name=name, email=email, status="active")
     session.add(user)
     session.flush()
     audit(session, actor, user.id, "user_created", after={"status": "active"})
-    return user
+    return user, temporary.issue(session, user.id)
+
+
+def reissue_password(session, actor, user_id):
+    """Only for someone who has not chosen a password yet (lost the temporary one, or never had any)."""
+    writer_lock(session, actor)
+    user = target(session, user_id)
+    if actor == user_id or user.status != "active":
+        raise DepartmentError(409, "user_not_active")
+    password = temporary.issue(session, user_id)
+    if password is None:
+        raise DepartmentError(409, "password_already_chosen")
+    revoke_sessions(session, user_id)
+    audit(session, actor, user_id, "temporary_password_issued")
+    return user, password
 
 
 def set_status(session, actor, user_id, status):
@@ -153,7 +188,8 @@ def grant_role(session, actor, user_id, role_id, department_id):
     if role.scope == "global":
         if department_id is not None:
             raise DepartmentError(422, "global_role_has_no_department")
-        if session.get(DevelopmentCredential, user_id) is None:
+        credential = session.get(DevelopmentCredential, user_id)
+        if credential is None or credential.must_change:  # an administrator must have signed in once
             raise DepartmentError(409, "admin_login_identity_required")
     else:
         if department_id is None:

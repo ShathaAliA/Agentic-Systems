@@ -107,3 +107,17 @@ def test_head_cannot_undo_what_the_admin_did(head):
     assert (response.status_code, response.json()["detail"]) == (409, "restore_requires_admin")
     with Session(engine) as s:
         assert s.get(User, "employee").status == "inactive"
+
+
+def test_head_adds_a_new_employee_who_must_choose_a_password(head):
+    client, _, manager, others, _ = head
+    body = {"name": "عضو جديد", "email": "joiner@example.invalid"}
+    assert client.post(BASE, headers=others["employee"], json=body).status_code == 403
+    added = client.post(BASE, headers=manager, json=body)
+    assert added.status_code == 201
+    assert added.json()["member"]["roles"] == ["Employee"]
+    assert client.post(BASE, headers=manager, json=body).status_code == 409
+    login = client.post("/auth/dev/login", json={"email": body["email"], "password": added.json()["temporary_password"]})
+    mine = {"Authorization": "Bearer " + login.json()["access_token"]}
+    assert client.get("/auth/me", headers=mine).json()["must_change_password"] is True
+    assert client.get("/me/usage", headers=mine).json()["detail"] == "password_change_required"

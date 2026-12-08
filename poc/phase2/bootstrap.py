@@ -116,6 +116,8 @@ def bootstrap(folder, state, identity_only=False):
             set_password(session, f"poc2-{actor}@example.invalid", secrets["accounts"][actor])
     with owner.begin() as c:
         c.execute(text("GRANT SELECT ON users,departments,department_memberships,roles,permissions,role_permissions,role_assignments,department_databases,auth_development_credentials,user_audit_events TO poc2_api"))
+        c.execute(text("GRANT EXECUTE ON FUNCTION auth_issue_password(varchar,varchar,varchar),"
+                       "auth_choose_password(varchar,varchar,varchar) TO poc2_api"))
         c.execute(text("GRANT SELECT ON role_policies,role_policy_audit_events,department_creation_grants,department_audit_events TO poc2_api"))
         c.execute(text("GRANT SELECT,INSERT,UPDATE ON auth_development_sessions,auth_login_windows TO poc2_api"))
         c.execute(text("GRANT SELECT,UPDATE ON departments,department_databases TO poc2_registry"))

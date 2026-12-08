@@ -81,6 +81,7 @@ def login(session, settings, email, password, client_ip):
 class AuthContext:
     user: User
     session_record: DevelopmentSession
+    must_change_password: bool = False
 
 
 class DevelopmentSessionValidator:
@@ -97,4 +98,4 @@ class DevelopmentSessionValidator:
         credential = session.get(DevelopmentCredential, record.user_id)
         if user is None or user.status != "active" or credential is None or credential.version != record.credential_version:
             raise unauthorized()
-        return AuthContext(user, record)
+        return AuthContext(user, record, bool(credential.must_change))

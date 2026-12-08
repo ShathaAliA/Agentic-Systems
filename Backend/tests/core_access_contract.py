@@ -43,6 +43,7 @@ OPERATIONS = [
     Operation("GET", "/health/db", "core_admin"),
     Operation("GET", "/auth/me", "self"),
     Operation("POST", "/auth/logout", "self"),
+    Operation("POST", "/auth/password", "self", {"new_password": "synthetic-new-password"}),
     Operation("GET", "/me/department-creation-grant", "self"),
     Operation("POST", "/departments/from-grant", "self", {}),
     Operation("GET", "/me/department", "self"),
@@ -60,6 +61,7 @@ OPERATIONS = [
     Operation("GET", "/admin/users/{user_id}", "core_admin"),
     Operation("PATCH", "/admin/users/{user_id}/status", "core_admin", {"status": "inactive"}),
     Operation("GET", "/admin/roles", "core_admin"),
+    Operation("POST", "/admin/users/{user_id}/temporary-password", "core_admin"),
     Operation("GET", "/admin/users/{user_id}/memberships", "core_admin"),
     Operation("PUT", "/admin/users/{user_id}/memberships/{department_id}", "core_admin", {"status": "active"}),
     Operation("GET", "/admin/users/{user_id}/roles", "core_admin"),
@@ -82,6 +84,7 @@ OPERATIONS = [
     Operation("GET", "/admin/usage/ledger", "core_admin"),
     Operation("GET", "/admin/usage/unresolved", "core_admin"),
     Operation("GET", "/api/departments/{department_id}/members", "self"),
+    Operation("POST", "/api/departments/{department_id}/members", "self", {"name": "Synthetic", "email": "member@example.invalid"}),
     Operation("PUT", "/api/departments/{department_id}/members/{user_id}/delegation", "self", {"delegated": True}),
     Operation("PUT", "/api/departments/{department_id}/members/{user_id}/status", "self", {"status": "inactive"}),
 ]

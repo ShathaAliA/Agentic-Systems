@@ -27,6 +27,11 @@ const CODES: Record<string, string> = {
   handoff_transfer_target_invalid: 'الموظف المحدد لا يمكنه استلام هذا الطلب.',
   handoff_policy_version_conflict: 'تغيّرت السياسة. أعد التحميل ثم حاول.',
   handoff_closed: 'هذا الطلب مغلق.',
+  password_already_chosen: 'اختار صاحب الحساب كلمة مرور بنفسه، فلا تُصدر له كلمة مؤقتة.',
+  password_unchanged: 'اختر كلمة مرور غير المؤقتة.',
+  password_has_outer_spaces: 'لا تبدأ كلمة المرور بمسافة ولا تنتهِ بها.',
+  employee_role_not_installed: 'دور الموظف غير معرّف في هذه البيئة.',
+  invalid_email: 'البريد الإلكتروني غير صالح.',
   grant_not_found: 'لا يوجد تفويض لإنشاء قسم.',
   'Conversation store is not configured': 'مخزن المحادثات غير مفعّل في هذه البيئة.',
 }

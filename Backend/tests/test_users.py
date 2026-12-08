@@ -72,7 +72,7 @@ def test_safe_user_creation_uniqueness_and_no_password_or_roles(users):
     response = client.post("/admin/users", headers=headers["admin"], json=body)
     assert response.status_code == 201
     value = response.json()
-    assert set(value) == {"id", "name", "email", "status", "created_at"}
+    assert set(value) == {"id", "name", "email", "status", "created_at", "temporary_password"}
     assert value["email"] == "new@example.invalid"
     assert response.headers["cache-control"] == "no-store"
     assert client.post("/admin/users", headers=headers["admin"], json=body).status_code == 409
@@ -81,7 +81,8 @@ def test_safe_user_creation_uniqueness_and_no_password_or_roles(users):
     assert client.get("/admin/users?limit=101", headers=headers["admin"]).status_code == 422
     assert client.get("/admin/users/missing", headers=headers["admin"]).status_code == 404
     with Session(engine) as s:
-        assert s.get(DevelopmentCredential, value["id"]) is None
+        credential = s.get(DevelopmentCredential, value["id"])
+        assert credential.must_change and value["temporary_password"] not in credential.password_hash
         assert s.scalar(select(RoleAssignment).where(RoleAssignment.user_id == value["id"])) is None
         assert s.scalar(select(UserAudit)).actor_user_id == "admin"
     assert client.post(f"/admin/users/{value['id']}/roles", headers=headers["admin"],

@@ -1,6 +1,6 @@
 import { lazy, Suspense, useId, useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
-import { current, login, type LoginFailure } from '../auth/session'
+import { choosePassword, clearLocal, current, login, mustChangePassword, type LoginFailure } from '../auth/session'
 import './Login.css'
 
 const GradientBackground = lazy(() => import('../components/GradientBackground'))
@@ -21,7 +21,28 @@ export default function Login() {
   const [errors, setErrors] = useState<{ email?: string; password?: string; form?: string }>({})
   const [busy, setBusy] = useState(false)
 
-  if (current()) return <Navigate to="/app" replace />
+  // set while the person is replacing a temporary password
+  const [replacing, setReplacing] = useState(false)
+  const [fresh, setFresh] = useState('')
+
+  if (current() && !busy && !replacing) return <Navigate to="/app" replace />
+
+  async function onChoose(e: FormEvent) {
+    e.preventDefault()
+    if (busy) return
+    const next = fresh.trim()
+    if (next.length < 12) return setErrors({ password: 'اثنا عشر حرفًا على الأقل.' })
+    setBusy(true)
+    const failure = await choosePassword(next)
+    if (failure) {
+      setBusy(false)
+      return setErrors({ form: failure === 'password_unchanged' ? 'اختر كلمة مرور غير المؤقتة.' : 'تعذّر حفظ كلمة المرور. أعد المحاولة.' })
+    }
+    clearLocal()
+    const result = await login(email.trim(), next)
+    if (result.ok) navigate('/app', { replace: true })
+    else { setReplacing(false); setPassword(''); setBusy(false) }
+  }
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
@@ -36,7 +57,10 @@ export default function Login() {
 
     setBusy(true)
     const result = await login(email.trim(), pass)
+    const temporary = result.ok && await mustChangePassword(result.session)
+    if (temporary) setReplacing(true)
     setBusy(false)
+    if (temporary) return
     if (result.ok) {
       navigate('/app', { replace: true })
     } else {
@@ -61,6 +85,20 @@ export default function Login() {
       </header>
 
       <main className="auth__main">
+        {replacing ? (
+          <form className="card" onSubmit={onChoose} noValidate aria-labelledby="password-title">
+            <h1 id="password-title" className="card__title">اختر كلمة مرورك</h1>
+            <p className="card__lead">كلمة المرور الحالية مؤقتة. اختر غيرها لتكمل.</p>
+            {errors.form && <p className="alert" role="alert">{errors.form}</p>}
+            <div className="field">
+              <label htmlFor={ids.password}>كلمة المرور الجديدة</label>
+              <input id={ids.password} className="input input--ltr" type="password" dir="ltr" autoComplete="new-password" autoFocus
+                maxLength={128} value={fresh} onChange={(e) => setFresh(e.target.value)} />
+              {errors.password && <span className="field__error">{errors.password}</span>}
+            </div>
+            <button className="submit" type="submit" disabled={busy}>{busy ? 'جارٍ الحفظ…' : 'حفظ والدخول'}</button>
+          </form>
+        ) : (
         <form className="card" onSubmit={onSubmit} noValidate aria-labelledby="login-title">
           <h1 id="login-title" className="card__title">تسجيل الدخول</h1>
           <p className="card__lead">ادخل ببريدك في الشركة.</p>
@@ -118,6 +156,7 @@ export default function Login() {
             {busy ? 'جارٍ التحقق…' : 'تسجيل الدخول'}
           </button>
         </form>
+        )}
 
         <Link className="auth__back" to="/">العودة إلى الصفحة الرئيسية</Link>
       </main>

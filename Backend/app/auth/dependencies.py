@@ -39,6 +39,9 @@ def get_auth_context(
 
 
 def get_current_user(context=Depends(get_auth_context)) -> User:
+    # A temporary password opens only /auth/me, /auth/password and /auth/logout.
+    if context.must_change_password:
+        raise HTTPException(403, "password_change_required")
     return context.user
   
 def require_department_permission(permission_code: str):

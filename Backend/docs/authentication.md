@@ -91,6 +91,9 @@ database router must receive `user.id` from this dependency, never a caller ID.
    -- psql variable api_role must name the existing restricted central API role.
    GRANT SELECT ON auth_development_credentials TO :"api_role";
    GRANT SELECT, INSERT, UPDATE ON auth_development_sessions, auth_login_windows TO :"api_role";
+   -- Migration auth002: accounts created in the platform get a temporary password through these only.
+   GRANT EXECUTE ON FUNCTION auth_issue_password(varchar,varchar,varchar),
+     auth_choose_password(varchar,varchar,varchar) TO :"api_role";
    ```
 
    Retain existing SELECT access to users, roles, permissions, role assignments,

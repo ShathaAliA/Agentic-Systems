@@ -44,6 +44,7 @@ class StrictBody(BaseModel):
 class NewUser(StrictBody):
     name: str = Field(min_length=1, max_length=150)
     email: str = Field(min_length=3, max_length=255)
+    department_id: str | None = Field(default=None, min_length=1, max_length=36)
 
 
 class StatusBody(StrictBody):
@@ -62,6 +63,15 @@ class UserView(BaseModel):
     email: str
     status: str
     created_at: datetime
+
+
+class IssuedAccount(UserView):
+    temporary_password: str  # shown once to whoever created the account; only its hash is stored
+
+
+def issued(pair):
+    user, password = pair
+    return IssuedAccount(**UserView.model_validate(user).model_dump(), temporary_password=password)
 
 
 class RoleView(BaseModel):
@@ -107,9 +117,14 @@ def users(status: Literal["active", "inactive"] | None = None, offset: int = Que
     return session.scalars(query.order_by(User.created_at, User.id).offset(offset).limit(limit)).all()
 
 
-@router.post("/users", response_model=UserView, status_code=201)
+@router.post("/users", response_model=IssuedAccount, status_code=201)
 def create(body: NewUser, actor=Depends(administrator), session: Session = Depends(get_central_session)):
-    return write(session, lambda: service.create_user(session, actor.id, body.name, body.email))
+    return write(session, lambda: issued(service.create_user(session, actor.id, body.name, body.email, body.department_id)))
+
+
+@router.post("/users/{user_id}/temporary-password", response_model=IssuedAccount)
+def temporary_password(user_id: str, actor=Depends(administrator), session: Session = Depends(get_central_session)):
+    return write(session, lambda: issued(service.reissue_password(session, actor.id, user_id)))
 
 
 @router.get("/users/{user_id}", response_model=UserView)

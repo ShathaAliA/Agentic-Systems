@@ -117,6 +117,8 @@ def isolated_postgres():
         c.execute("GRANT USAGE ON SCHEMA public TO auth_test_api")
         c.execute("GRANT SELECT ON users,departments,department_memberships,roles,permissions,role_permissions,role_assignments,auth_development_credentials TO auth_test_api")
         c.execute("GRANT SELECT,INSERT,UPDATE ON auth_development_sessions,auth_login_windows TO auth_test_api")
+        c.execute("GRANT EXECUTE ON FUNCTION auth_issue_password(varchar,varchar,varchar),"
+                  "auth_choose_password(varchar,varchar,varchar) TO auth_test_api")
     runtime = restrict_runtime_engine(create_engine(admin_url.set(username="auth_test_api", password=api_password), hide_parameters=True))
     yield admin, runtime, password
     runtime.dispose()

@@ -10,6 +10,9 @@ import Meter from '../ui/Meter'
 import { Badge, Block, Confirm, Panel, Result, Status, Table } from '../ui/kit'
 import { EVENT_NAME, ROLE_NAME, money } from '../ui/labels'
 import { USER_STATUS } from './messages'
+import Modal from './Modal'
+import IssuedPassword from '../ui/IssuedPassword'
+import { issuePassword, type IssuedAccount } from '../api/admin'
 import Select from '../ui/Select'
 
 export default function UserDetail() {
@@ -27,6 +30,7 @@ export default function UserDetail() {
   const [roleId, setRoleId] = useState('')
   const [roleDept, setRoleDept] = useState('')
   const [revoking, setRevoking] = useState<Assignment | null>(null)
+  const [issued, setIssued] = useState<IssuedAccount | null>(null)
 
   const data = page.data
   if (!data) return <Panel title="المستخدم"><Status loading={page.loading} error={page.error} /></Panel>
@@ -59,7 +63,14 @@ export default function UserDetail() {
   }
 
   return (
-    <Panel title={data.user.name} actions={<Link className="ad-btn ad-btn--ghost" to="/admin/users">كل الموظفين</Link>}>
+    <Panel title={data.user.name} actions={<>
+      <button type="button" className="ad-btn ad-btn--ghost" disabled={action.busy}
+        onClick={() => void action.run(async () => setIssued(await issuePassword(userId)))}>كلمة مرور مؤقتة</button>
+      <Link className="ad-btn ad-btn--ghost" to="/admin/users">كل الموظفين</Link>
+    </>}>
+      <Modal open={issued !== null} title="كلمة مرور مؤقتة" onClose={() => setIssued(null)}>
+        {issued && <IssuedPassword email={issued.email} password={issued.temporary_password} onDone={() => setIssued(null)} />}
+      </Modal>
       <p className="ad-lead">
         <span dir="ltr">{data.user.email}</span> · <Badge tone={data.user.status}>{USER_STATUS[data.user.status] ?? data.user.status}</Badge>
       </p>

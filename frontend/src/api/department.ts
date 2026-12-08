@@ -24,6 +24,8 @@ export interface Member {
 }
 const members = (dept: string) => `/api/departments/${encodeURIComponent(dept)}/members`
 export const listMembers = (dept: string) => api<Member[]>(members(dept))
+export const addMember = (dept: string, name: string, email: string) =>
+  api<{ member: Member; temporary_password: string }>(members(dept), body('POST', { name, email }))
 export const setDelegation = (dept: string, user: string, delegated: boolean) =>
   api<Member>(`${members(dept)}/${encodeURIComponent(user)}/delegation`, body('PUT', { delegated }))
 export const setMemberStatus = (dept: string, user: string, status: 'active' | 'inactive') =>

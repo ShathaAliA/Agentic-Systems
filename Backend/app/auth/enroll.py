@@ -26,6 +26,7 @@ def set_password(session, email, password):
     credential.password_hash = encoded
     credential.version = str(uuid.uuid4())
     credential.updated_at = datetime.now(timezone.utc)
+    credential.must_change = False
     session.execute(update(DevelopmentSession).where(DevelopmentSession.user_id == user.id)
                     .values(revoked_at=datetime.now(timezone.utc)))
     session.commit()

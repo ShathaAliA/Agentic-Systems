@@ -162,6 +162,7 @@
 .ad-modal::backdrop { background: rgb(var(--shade) / 0.6); }
 .ad-modal__body { display: flex; flex-direction: column; gap: 16px; padding: 26px 26px 22px; }
 .ad-modal__title { font-size: 1.625rem; font-weight: 700; }
+.ad-secret { border: 1px dashed currentColor; border-radius: 8px; padding: 12px; text-align: center; user-select: all; overflow-wrap: anywhere; }
 .ad-form { display: flex; flex-direction: column; gap: 10px; }
 .ad-form label { font-size: 0.9375rem; font-weight: 500; margin-top: 4px; }
 .ad-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 8px; }

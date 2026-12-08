@@ -101,7 +101,8 @@ def test_valid_profile_safe_storage_and_server_identity(auth):
     assert profile["id"] == "employee"
     assert profile["production_ready"] is False
     assert profile["roles"] == [{"name": "Reader", "scope": "department", "department_id": "hr"}]
-    assert set(profile) == {"id", "name", "email", "status", "roles", "authentication_provider", "production_ready"}
+    assert set(profile) == {"id", "name", "email", "status", "roles", "authentication_provider", "production_ready",
+                            "must_change_password"}
     token = headers["Authorization"].split()[1]
     with Session(engine) as s:
         record = s.scalar(select(DevelopmentSession))
