@@ -283,6 +283,8 @@ def bootstrap(info):
         c.execute("GRANT SELECT,INSERT,UPDATE,DELETE ON ALL TABLES IN SCHEMA public TO sandbox_api")
         c.execute("GRANT USAGE,SELECT ON ALL SEQUENCES IN SCHEMA public TO sandbox_api")
         c.execute("REVOKE INSERT,UPDATE,DELETE ON auth_development_credentials FROM sandbox_api")
+        c.execute("GRANT EXECUTE ON FUNCTION auth_issue_password(varchar,varchar,varchar),"
+                  "auth_choose_password(varchar,varchar,varchar) TO sandbox_api")
     write("private/api-url.json", {"url": text_url(url("sandbox_api", api_password, CENTRAL))})
     admin.dispose()
 

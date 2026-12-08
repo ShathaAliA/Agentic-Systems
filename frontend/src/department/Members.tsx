@@ -1,9 +1,11 @@
-import { useState } from 'react'
-import { listMembers, setDelegation, setMemberStatus, type Member } from '../api/department'
+import { useState, type FormEvent } from 'react'
+import { addMember, listMembers, setDelegation, setMemberStatus, type Member } from '../api/department'
 import { fmtNumber } from '../chat/format'
 import { useAction, useLoad } from '../ui/hooks'
 import { Badge, Confirm, Panel, Result, Status, Table } from '../ui/kit'
 import { money, ROLE_NAME } from '../ui/labels'
+import Modal from '../admin/Modal'
+import IssuedPassword from '../ui/IssuedPassword'
 
 const count = (value: number | null) => (value === null ? '—' : fmtNumber(value))
 
@@ -13,6 +15,20 @@ export default function Members({ departmentId }: { departmentId: string }) {
   const action = useAction()
   const [stopping, setStopping] = useState<Member | null>(null)
   const rows = page.data ?? []
+  const [adding, setAdding] = useState(false)
+  const [name, setName] = useState('')
+  const [email, setEmail] = useState('')
+  const [issued, setIssued] = useState<{ email: string; password: string } | null>(null)
+  const close = () => { setAdding(false); setName(''); setEmail(''); setIssued(null); action.clear() }
+
+  async function submit(e: FormEvent) {
+    e.preventDefault()
+    if (!name.trim() || !email.trim()) return
+    await change(async () => {
+      const added = await addMember(departmentId, name.trim(), email.trim())
+      setIssued({ email: added.member.email, password: added.temporary_password })
+    }, '')
+  }
 
   async function change(operation: () => Promise<unknown>, success: string) {
     const ok = await action.run(operation, success)
@@ -21,12 +37,32 @@ export default function Members({ departmentId }: { departmentId: string }) {
   }
 
   return (
-    <Panel title="أعضاء القسم">
+    <Panel title="أعضاء القسم" actions={
+      <button type="button" className="ad-btn ad-btn--primary" onClick={() => { action.clear(); setAdding(true) }}>عضو جديد</button>
+    }>
+      <Modal open={adding} title="عضو جديد" onClose={close}>
+        {issued ? <IssuedPassword email={issued.email} password={issued.password} onDone={close} /> : (
+          <form onSubmit={submit} noValidate className="ad-form">
+            <p className="ad-note">يُنشأ حساب جديد بدور موظف في قسمك. من له حساب مسبق يضيفه الأدمن.</p>
+            <label className="ad-field">الاسم
+              <input className="ad-input" value={name} onChange={(e) => setName(e.target.value)} maxLength={150} autoFocus />
+            </label>
+            <label className="ad-field">البريد الإلكتروني
+              <input className="ad-input ad-ltr" type="email" dir="ltr" value={email} onChange={(e) => setEmail(e.target.value)} maxLength={255} />
+            </label>
+            <Result error={action.error} />
+            <div className="ad-actions">
+              <button type="button" className="ad-btn ad-btn--ghost" onClick={close}>إلغاء</button>
+              <button type="submit" className="ad-btn ad-btn--primary" disabled={action.busy || !name.trim() || !email.trim()}>إنشاء</button>
+            </div>
+          </form>
+        )}
+      </Modal>
       <p className="ad-note">
         المفوَّض يرفع المستندات ويرد على طلبات الموظفين، والاعتماد والنشر يبقيان لك. أرقام الأسئلة والتكلفة تشمل
         كل استخدام العضو في المنصة، ولا تُعرض نصوص أسئلته.
       </p>
-      <Result error={stopping ? '' : action.error} done={action.done} />
+      <Result error={stopping || adding ? '' : action.error} done={action.done} />
       <Status loading={page.loading && !page.data} error={page.error} empty={page.data && rows.length === 0 && 'لا يوجد أعضاء.'} />
       {rows.length > 0 && (
         <Table head={['العضو', 'الحالة', 'أسئلة الشهر', 'تكلفة الشهر', '']}>

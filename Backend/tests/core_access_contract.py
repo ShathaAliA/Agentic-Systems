@@ -43,6 +43,7 @@ OPERATIONS = [
     Operation("GET", "/health/db", "core_admin"),
     Operation("GET", "/auth/me", "self"),
     Operation("POST", "/auth/logout", "self"),
+    Operation("POST", "/auth/password", "self", {"new_password": "synthetic-new-password"}),
     Operation("GET", "/me/department-creation-grant", "self"),
     Operation("POST", "/departments/from-grant", "self", {}),
     Operation("GET", "/me/department", "self"),
@@ -60,6 +61,7 @@ OPERATIONS = [
     Operation("GET", "/admin/users/{user_id}", "core_admin"),
     Operation("PATCH", "/admin/users/{user_id}/status", "core_admin", {"status": "inactive"}),
     Operation("GET", "/admin/roles", "core_admin"),
+    Operation("POST", "/admin/users/{user_id}/temporary-password", "core_admin"),
     Operation("GET", "/admin/users/{user_id}/memberships", "core_admin"),
     Operation("PUT", "/admin/users/{user_id}/memberships/{department_id}", "core_admin", {"status": "active"}),
     Operation("GET", "/admin/users/{user_id}/roles", "core_admin"),
@@ -81,7 +83,11 @@ OPERATIONS = [
     Operation("GET", "/admin/usage/users/{user_id}", "core_admin"),
     Operation("GET", "/admin/usage/ledger", "core_admin"),
     Operation("GET", "/admin/usage/unresolved", "core_admin"),
+    Operation("PUT", "/admin/departments/{department_id}/head", "department_admin", {"head_user_id": "employee"}),
+    Operation("PATCH", "/admin/departments/{department_id}", "department_admin", {"name": "Synthetic renamed"}),
+    Operation("PUT", "/admin/departments/{department_id}/enabled", "department_admin", {"enabled": False}),
     Operation("GET", "/api/departments/{department_id}/members", "self"),
+    Operation("POST", "/api/departments/{department_id}/members", "self", {"name": "Synthetic", "email": "member@example.invalid"}),
     Operation("PUT", "/api/departments/{department_id}/members/{user_id}/delegation", "self", {"delegated": True}),
     Operation("PUT", "/api/departments/{department_id}/members/{user_id}/status", "self", {"status": "inactive"}),
 ]
@@ -92,7 +98,8 @@ OPERATIONS += [Operation(method, "/api/documents" + path, "document") for method
     ("POST", "/{document_id}/archive"), ("GET", "/{document_id}"), ("PATCH", "/{document_id}"),
     ("POST", "/{document_id}/version"), ("POST", "/{document_id}/permissions"),
     ("GET", "/{document_id}/permissions"), ("DELETE", "/{document_id}/permissions/{audience_id}"),
-    ("GET", "/audience-options"), ("GET", "/pending")]]
+    ("GET", "/audience-options"), ("GET", "/pending"),
+    ("GET", "/rejected"), ("POST", "/{document_id}/reject")]]
 TOOLING = {"/docs", "/docs/oauth2-redirect", "/redoc", "/openapi.json"}
 PROTECTED = [op for op in OPERATIONS if op.policy not in {"public", "login"}]
 ADMIN = [op for op in OPERATIONS if op.policy in {"core_admin", "department_admin"}]

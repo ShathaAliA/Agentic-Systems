@@ -60,6 +60,10 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
       window.location.assign('/login')
     }
     const detail = (body as { detail?: unknown } | null)?.detail
+    if (detail === 'password_change_required') {
+      clearLocal() // signing in again opens the new-password form
+      window.location.assign('/login')
+    }
     throw new ApiError(response.status, typeof detail === 'string' ? detail : 'unknown')
   }
   return body as T

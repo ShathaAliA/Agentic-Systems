@@ -53,7 +53,7 @@
 
 .rail { display: flex; flex-direction: column; align-items: center; gap: 8px; min-height: 0; padding: 18px 0 14px; background: var(--rail); color: var(--rail-ink); border-radius: 18px; }
 .rail__logo { display: grid; place-items: center; color: var(--rail-ink); margin-bottom: 18px; }
-.rail__nav { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 10px; }
+.rail__nav { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 10px; }
 .rail__end { display: flex; flex-direction: column; gap: 6px; }
 .rail__item, .theme-toggle.rail__item {
   display: grid; place-items: center; width: 48px; height: 48px; padding: 0;
@@ -143,8 +143,8 @@
 .dept-card__facts { display: grid; grid-template-columns: 1fr auto; gap: 16px; margin: 0; }
 .dept-card__facts dt { color: var(--pearl-mute); font-size: 0.75rem; }
 .dept-card__facts dd { margin: 4px 0 0; font-weight: 600; }
-.dept-card__actions { display: flex; gap: 8px; align-items: center; justify-content: space-between; margin-top: auto; padding-top: 14px; border-top: 1px solid var(--line-soft); }
-.dept-card__actions .ad-btn { min-height: 38px; }
+.dept-card__actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin-top: auto; padding-top: 14px; border-top: 1px solid var(--line-soft); }
+.dept-card__actions .ad-btn { min-height: 38px; white-space: nowrap; }
 
 .staff-group { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .staff-group__title { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 1rem; font-weight: 700; }

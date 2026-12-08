@@ -64,6 +64,32 @@ export function current(): Session | null {
   }
 }
 
+/** True while the account still has the temporary password it was created with. */
+export async function mustChangePassword(session: Session): Promise<boolean> {
+  try {
+    const response = await fetch('/auth/me', { headers: { Authorization: `Bearer ${session.token}` } })
+    return response.ok && ((await response.json()) as { must_change_password?: boolean }).must_change_password === true
+  } catch {
+    return false
+  }
+}
+
+/** Replace the temporary password; the server then ends every session. Returns its error code, or null. */
+export async function choosePassword(password: string): Promise<string | null> {
+  try {
+    const response = await fetch('/auth/password', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${current()?.token}` },
+      body: JSON.stringify({ new_password: password }),
+    })
+    if (response.ok) return null
+    const detail = ((await response.json().catch(() => null)) as { detail?: unknown } | null)?.detail
+    return typeof detail === 'string' ? detail : 'unknown'
+  } catch {
+    return 'network'
+  }
+}
+
 /** Drop the local session only; used when the server has already rejected it. */
 export function clearLocal() {
   try {

@@ -36,7 +36,8 @@ export default function Heads({ view }: { view: 'bind' | 'grants' }) {
 
   if (view === 'bind') {
     return (
-      <Block collapsible title="تعيين رئيس لقسم">
+      <Block collapsible title="تعيين رئيس لقسم أو تغييره">
+        <p className="ad-note">عند التغيير يبقى الرئيس السابق موظفًا في القسم.</p>
         <form className="ad-row" onSubmit={submitBind}>
           <label className="ad-field">القسم
             <Select value={dept} onChange={setDept}>

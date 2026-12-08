@@ -44,7 +44,11 @@ def test_existing_legacy_history_upgrade_preserves_payload_and_fences_new_writes
         # Legitimate accounting updates remain possible on old rows.
         c.execute(text("UPDATE usage_requests SET state='running' WHERE id='legacy'"))
         assert c.scalar(text("SELECT count(*) FROM permissions WHERE code='documents:archive'"))==1
-        assert c.scalar(text("SELECT count(*) FROM role_permissions"))==0
+        # Upgrades grant nothing except the delegate role's own set (delegate001), and never archive.
+        granted=c.execute(text("""SELECT r.name,p.code FROM role_permissions rp
+            JOIN roles r ON r.id=rp.role_id JOIN permissions p ON p.id=rp.permission_id""")).all()
+        assert sorted(tuple(row) for row in granted)==[("Department Delegate",code) for code in
+            ("documents:read","documents:upload","handoffs:handle","handoffs:request")]
     for sql in ["UPDATE usage_requests SET result_payload='{}' WHERE id='legacy'",
                 """INSERT INTO usage_requests(id,user_id,request_key,fingerprint,policy_version,timezone,
                 question_month,question_day,state,estimated_micro_usd,held_micro_usd,created_at,result_payload)

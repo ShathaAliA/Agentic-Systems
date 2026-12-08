@@ -13,7 +13,7 @@ from app.usage.question_adapter import QuestionCommand
 from app.usage.processor import ConfirmedTechnicalFailure
 from app.usage.service import UsageError
 from app.documents import provider_accounting
-from app.documents.commands import Publish, Revision, VersionCommand, Question, Metadata, AudienceChange, RouteQuestion, CombinedQuestion
+from app.documents.commands import Publish, Revision, VersionCommand, Question, Metadata, AudienceChange, RouteQuestion, CombinedQuestion, Rejection
 from uuid import UUID
 from app.documents import guardrails
 from app.usage.external_results import PreparedQuestionResult
@@ -300,6 +300,61 @@ async def approve_document(
     except HTTPException:
         raise
     except Exception as e:
+        logger.error("Document operation failed")
+        raise HTTPException(status_code=500, detail="حدث خطأ غير متوقع. يرجى المحاولة لاحقاً.")
+
+
+# ------------------------------------------------------------------
+# Reject: the pending version is not published, and the uploader is told why.
+# The reason lives in the revision log as a row whose from/to versions are equal (a real revision always
+# moves the version), so no tenant schema change is needed.
+# ------------------------------------------------------------------
+def _rejection_of(db, doc):
+    return db.query(DocumentRevisionLog).filter(
+        DocumentRevisionLog.document_id == doc.id,
+        DocumentRevisionLog.from_version == doc.version,
+        DocumentRevisionLog.to_version == doc.version,
+    ).order_by(DocumentRevisionLog.id.desc()).first()
+
+
+@router.post("/{document_id}/reject")
+async def reject_document(
+    document_id: int,
+    body: Rejection,
+    department_id: str,
+    central_db: Session = Depends(get_central_db),
+    current_user: User = Depends(get_current_user),
+):
+    if not has_permission(central_db, current_user.id, "documents:update", department_id):
+        raise HTTPException(status_code=403, detail="Permission denied")
+
+    try:
+        with _open_department_session(current_user.id, department_id, "documents:update") as db:
+            doc = db.query(Document).filter(
+                Document.id == document_id,
+                Document.department_id == department_id,
+            ).with_for_update().first()
+            if not doc:
+                raise HTTPException(status_code=404, detail="المستند غير موجود")
+            if doc.version != body.expected_version or doc.status != "pending_review":
+                raise HTTPException(409, "document_version_conflict")
+            doc.status = "rejected"
+            version = db.query(DocumentVersion).filter_by(
+                document_id=doc.id, version_number=doc.version).one_or_none()
+            if version:
+                version.status = "rejected"
+            db.add(DocumentRevisionLog(
+                document_id=doc.id, old_text=None, new_text=body.reason.strip(),
+                revised_by=current_user.id, from_version=doc.version, to_version=doc.version,
+            ))
+            db.add(DocumentAuditLog(
+                document_id=doc.id, action="reject", performed_by=current_user.id, version_number=doc.version,
+            ))
+            db.commit()
+            return {"status": "success", "message": "تم رفض المستند."}
+    except HTTPException:
+        raise
+    except Exception:
         logger.error("Document operation failed")
         raise HTTPException(status_code=500, detail="حدث خطأ غير متوقع. يرجى المحاولة لاحقاً.")
 
@@ -594,6 +649,16 @@ def ask_many(
 # ------------------------------------------------------------------
 # Route a question to a department (the landing page's orchestrator)
 # ------------------------------------------------------------------
+def answering_departments(closest):
+    """The departments whose nearest readable passage is close enough to count as holding an answer: within
+    ROUTE_MAX_DISTANCE, and no farther than ROUTE_MARGIN behind the best one. Nearest first.
+    Both numbers are cosine distances to be tuned on the deployed embedding model."""
+    limit = float(os.getenv("ROUTE_MAX_DISTANCE", "0.6"))
+    margin = float(os.getenv("ROUTE_MARGIN", "0.1"))
+    near = sorted((distance, department) for department, distance in closest.items() if distance <= limit)
+    return [department for distance, department in near if distance - near[0][0] <= margin]
+
+
 @router.post("/route")
 def route_question(
     body: RouteQuestion,
@@ -601,6 +666,7 @@ def route_question(
     current_user: User = Depends(get_current_user),
 ):
     """Pick the department to put a question to: the one holding the closest passage the asker may read.
+    `matches` lists every department close enough to answer; with two or more the page asks the general chat.
 
     Every candidate is a department the asker may ask, and each search runs in that department's own session with the
     same audience filter as /ask, so the choice reveals nothing the asker could not get by asking there. Nothing is
@@ -613,7 +679,7 @@ def route_question(
     names = {id: name for id, name in rows if may_ask(central_db, current_user.id, id)}
     if not names:
         raise HTTPException(403, "Permission denied")
-    best = None
+    found = {}
     for department_id in names:
         departments, roles = get_user_context(central_db, current_user.id, department_id)
         try:
@@ -623,12 +689,14 @@ def route_question(
         except HTTPException:
             continue  # a department that cannot be searched right now is simply not a candidate
         closest = min((c["distance"] for c in chunks), default=None)
-        if closest is not None and (best is None or closest < best[1]):
-            best = (department_id, closest)
-    if best:
-        return {"department_id": best[0], "name": names[best[0]], "routed_by": "sources"}
+        if closest is not None:
+            found[department_id] = closest
+    if found:
+        best = min(found, key=found.get)
+        return {"department_id": best, "name": names[best], "routed_by": "sources",
+                "matches": answering_departments(found)}
     fallback = next((d for d in names if d in homes), next(iter(names)))
-    return {"department_id": fallback, "name": names[fallback], "routed_by": "home"}
+    return {"department_id": fallback, "name": names[fallback], "routed_by": "home", "matches": []}
 
 
 # ------------------------------------------------------------------
@@ -729,6 +797,37 @@ async def pending_documents(
         ).order_by(Document.upload_date, Document.id).all()
         return {"documents": [{"id": d.id, "filename": d.filename, "file_type": d.file_type, "status": d.status,
                                "version": d.version, "upload_date": d.upload_date} for d in rows]}
+
+
+# ------------------------------------------------------------------
+# Rejected: reviewers see all of them; someone who only uploads sees the ones they sent.
+# ------------------------------------------------------------------
+@router.get("/rejected")
+async def rejected_documents(
+    department_id: str,
+    central_db: Session = Depends(get_central_db),
+    current_user: User = Depends(get_current_user),
+):
+    reviews = has_permission(central_db, current_user.id, "documents:update", department_id)
+    if not reviews and not has_permission(central_db, current_user.id, "documents:upload", department_id):
+        raise HTTPException(status_code=403, detail="Permission denied")
+    code = "documents:update" if reviews else "documents:upload"
+    with _open_department_session(current_user.id, department_id, code) as db:
+        rows = db.query(Document).filter(
+            Document.department_id == department_id, Document.status == "rejected",
+        ).order_by(Document.upload_date, Document.id).all()
+        if not reviews:
+            sent = {(row.document_id, row.version_number) for row in db.query(DocumentAuditLog).filter(
+                DocumentAuditLog.performed_by == current_user.id,
+                DocumentAuditLog.action.in_(("upload", "replace", "revise")))}
+            rows = [d for d in rows if (d.id, d.version) in sent]
+        result = []
+        for d in rows:
+            rejection = _rejection_of(db, d)
+            result.append({"id": d.id, "filename": d.filename, "file_type": d.file_type, "status": d.status,
+                           "version": d.version, "upload_date": d.upload_date,
+                           "rejection_reason": rejection.new_text if rejection else None})
+        return {"documents": result}
 
 
 # ------------------------------------------------------------------
@@ -836,7 +935,9 @@ async def review_document(
         doc = db.query(Document).filter_by(id=document_id, department_id=department_id).first()
         if doc is None:
             raise HTTPException(404, "document_not_found")
+        rejection = _rejection_of(db, doc) if doc.status == "rejected" else None
         return dict(document_id=doc.id, version=doc.version, status=doc.status,
+                    rejection_reason=rejection.new_text if rejection else None,
                     extracted_text=doc.extracted_text or "",
                     # Codes and counts only, never the matched text: hidden characters, instruction-like text
                     content_warnings=guardrails.detect_injection_markers(doc.extracted_text))

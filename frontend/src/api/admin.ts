@@ -24,8 +24,10 @@ export const PAGE = 50
 
 export const listUsers = (status: string, offset: number) =>
   api<AdminUser[]>(`/admin/users?limit=${PAGE}&offset=${offset}${status ? `&status=${status}` : ''}`)
-export const createUser = (name: string, email: string) =>
-  api<AdminUser>('/admin/users', { method: 'POST', body: JSON.stringify({ name, email }) })
+export type IssuedAccount = AdminUser & { temporary_password: string }
+export const createUser = (name: string, email: string, departmentId: string | null) =>
+  api<IssuedAccount>('/admin/users', { method: 'POST', body: JSON.stringify({ name, email, department_id: departmentId }) })
+export const issuePassword = (id: string) => api<IssuedAccount>(`/admin/users/${id}/temporary-password`, { method: 'POST' })
 export const setUserStatus = (id: string, status: 'active' | 'inactive') =>
   api<AdminUser>(`/admin/users/${id}/status`, { method: 'PATCH', body: JSON.stringify({ status }) })
 

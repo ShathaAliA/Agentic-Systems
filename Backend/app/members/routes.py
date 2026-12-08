@@ -1,7 +1,7 @@
 from typing import Literal
 
 from fastapi import APIRouter, Depends
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.auth.dependencies import get_central_session, get_current_user
@@ -39,6 +39,22 @@ class StateBody(StrictBody):
 @router.get("", response_model=list[MemberView])
 def members(department_id: str, actor: User = Depends(get_current_user), session: Session = Depends(get_central_session)):
     return write(session, lambda: service.members(session, actor.id, department_id))
+
+
+class NewMember(StrictBody):
+    name: str = Field(min_length=1, max_length=150)
+    email: str = Field(min_length=3, max_length=255)
+
+
+class AddedMember(BaseModel):
+    member: MemberView
+    temporary_password: str
+
+
+@router.post("", response_model=AddedMember, status_code=201)
+def add(department_id: str, body: NewMember, actor: User = Depends(get_current_user),
+        session: Session = Depends(get_central_session)):
+    return write(session, lambda: service.add_member(session, actor.id, department_id, body.name, body.email))
 
 
 @router.put("/{user_id}/delegation", response_model=MemberView)

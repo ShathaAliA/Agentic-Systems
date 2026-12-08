@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { listDocuments, pendingDocuments, uploadDocument } from '../api/department'
+import { listDocuments, pendingDocuments, rejectedDocuments, uploadDocument } from '../api/department'
 import { fmtNumber, fmtWhen } from '../chat/format'
 import { useAction, useLoad } from '../ui/hooks'
 import { Badge, Panel, Result, Status, Table, FilePicker } from '../ui/kit'
@@ -10,12 +10,14 @@ import type { Doc } from '../api/department'
 
 export default function Documents({ departmentId, canReview }: { departmentId: string; canReview: boolean }) {
   const page = useLoad(async () => {
-    const [listed, pending] = await Promise.all([
+    const [listed, pending, rejected] = await Promise.all([
       listDocuments(departmentId),
       canReview ? pendingDocuments(departmentId) : Promise.resolve({ documents: [] as Doc[] }),
+      rejectedDocuments(departmentId).catch(() => ({ documents: [] as Doc[] })),
     ])
-    const seen = new Set(pending.documents.map((d) => d.id))
-    return { documents: [...pending.documents, ...listed.documents.filter((d) => !seen.has(d.id))] }
+    const first = [...pending.documents, ...rejected.documents]
+    const seen = new Set(first.map((d) => d.id))
+    return { documents: [...first, ...listed.documents.filter((d) => !seen.has(d.id))] }
   }, departmentId)
   const [sent, setSent] = useState('')
   const upload = useAction()
@@ -50,13 +52,16 @@ export default function Documents({ departmentId, canReview }: { departmentId: s
       </form>
       <p className="ad-note">{canReview
         ? 'يفتح المستند بعد رفعه لمراجعته واعتماده. ما ينتظر الاعتماد يظهر أول القائمة.'
-        : 'ترفع المستند ويعتمده رئيس القسم. يظهر في القائمة بعد اعتماده ونشره لك.'}</p>
+        : 'ترفع المستند ويعتمده رئيس القسم. يظهر في القائمة بعد اعتماده ونشره لك، وإن رُفض ظهر لك مع السبب.'}</p>
       <Status loading={page.loading && !page.data} error={page.error} empty={page.data && docs.length === 0 && 'لا توجد مستندات بعد.'} />
       {docs.length > 0 && (
         <Table head={['المستند', 'الحالة', 'الإصدار', 'رُفع في', '']}>
           {docs.map((d) => (
             <tr key={d.id}>
-              <td className="ad-ellipsis">{d.filename}</td>
+              <td className="ad-ellipsis">
+                {d.filename}
+                {d.status === 'rejected' && d.rejection_reason && <small className="ad-note ad-reason">سبب الرفض: {d.rejection_reason}</small>}
+              </td>
               <td><Badge tone={d.status}>{DOC_STATUS[d.status] ?? d.status}</Badge></td>
               <td data-sort={d.version}>{fmtNumber(d.version)}</td>
               <td data-sort={d.upload_date}>{fmtWhen(d.upload_date)}</td>

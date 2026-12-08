@@ -41,7 +41,7 @@ export const EVENT_NAME: Record<string, string> = {
   user_created: 'إنشاء المستخدم', user_status_changed: 'تغيير الحالة', membership_changed: 'تغيير العضوية',
   role_assigned: 'منح دور', role_revoked: 'سحب دور', member_stopped: 'إيقاف العضوية', member_restored: 'إعادة العضوية', list: 'عرض القائمة', read: 'قراءة طلب',
 }
-export const DOC_STATUS: Record<string, string> = { pending_review: 'بانتظار المراجعة', approved: 'معتمد', archived: 'مؤرشف' }
+export const DOC_STATUS: Record<string, string> = { pending_review: 'بانتظار المراجعة', approved: 'معتمد', archived: 'مؤرشف', rejected: 'مرفوض' }
 export const GRANT_STATE: Record<string, string> = { pending: 'بانتظار التنفيذ', consumed: 'نُفِّذ', revoked: 'ملغى' }
 export const shortId = (id: string) => id.slice(0, 8)
 export const money = (micro: number | null | undefined) =>

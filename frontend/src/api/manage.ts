@@ -35,7 +35,10 @@ export const issueGrant = (headUserId: string, name: string) =>
   api<Grant>('/admin/department-creation-grants', json('POST', { head_user_id: headUserId, name }))
 export const revokeGrant = (id: string) => api<Grant>(`/admin/department-creation-grants/${id}/revoke`, json('POST'))
 export const bindHead = (departmentId: string, headUserId: string) =>
-  api<AdminDepartment>(`/admin/departments/${departmentId}/head`, json('POST', { head_user_id: headUserId }))
+  api<AdminDepartment>(`/admin/departments/${departmentId}/head`, json('PUT', { head_user_id: headUserId }))
+export const renameDepartment = (id: string, name: string) => api<AdminDepartment>(`/admin/departments/${id}`, json('PATCH', { name }))
+export const setDepartmentEnabled = (id: string, enabled: boolean) =>
+  api<AdminDepartment>(`/admin/departments/${id}/enabled`, json('PUT', { enabled }))
 
 export interface RolePolicy {
   role_id: string; version: number; editable: boolean; permissions: string[]

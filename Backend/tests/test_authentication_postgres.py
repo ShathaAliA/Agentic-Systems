@@ -97,6 +97,13 @@ def isolated_postgres():
     with admin.connect() as c:
         assert historical_rows(c) == historical
         assert c.scalar(text("SELECT status FROM department_databases WHERE id='existing-registry'")) == "failed"
+    # delegate001 ships a role and the permissions it holds; the synthetic seed below defines its own.
+    with admin.begin() as c:
+        delegate = "SELECT id FROM roles WHERE name='Department Delegate'"
+        c.execute(text(f"DELETE FROM role_permissions WHERE role_id IN ({delegate})"))
+        c.execute(text("DELETE FROM roles WHERE name='Department Delegate'"))
+        c.execute(text("DELETE FROM permissions WHERE code IN ('documents:read','documents:upload',"
+                       "'handoffs:request','handoffs:handle') AND id NOT IN (SELECT permission_id FROM role_permissions)"))
     password = seed_auth_users(admin)
     api_password = secrets.token_urlsafe(32)
     params = dict(host=admin_url.host, port=admin_url.port or 5432, dbname=admin_url.database,
@@ -110,6 +117,8 @@ def isolated_postgres():
         c.execute("GRANT USAGE ON SCHEMA public TO auth_test_api")
         c.execute("GRANT SELECT ON users,departments,department_memberships,roles,permissions,role_permissions,role_assignments,auth_development_credentials TO auth_test_api")
         c.execute("GRANT SELECT,INSERT,UPDATE ON auth_development_sessions,auth_login_windows TO auth_test_api")
+        c.execute("GRANT EXECUTE ON FUNCTION auth_issue_password(varchar,varchar,varchar),"
+                  "auth_choose_password(varchar,varchar,varchar) TO auth_test_api")
     runtime = restrict_runtime_engine(create_engine(admin_url.set(username="auth_test_api", password=api_password), hide_parameters=True))
     yield admin, runtime, password
     runtime.dispose()

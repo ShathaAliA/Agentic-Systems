@@ -49,6 +49,12 @@ function Balance({ me }: { me: Me }) {
   return (
     <Panel title="رصيدي">
       <p className="ad-lead">{me.email} · {me.roles.map((r) => ROLE_NAME[r.name] ?? r.name).join('، ') || 'بلا دور'}</p>
+      <div className="ad-card">
+        <p>الدردشة العامة: سؤال واحد يُطرح على كل الأقسام المتاحة لك.</p>
+        <div className="ad-actions">
+          <Link className="ad-btn ad-btn--primary" to="/app" state={{ general: true }}>فتح الدردشة العامة</Link>
+        </div>
+      </div>
       <Status loading={page.loading} error={page.error} />
       {data && (
         <>

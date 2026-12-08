@@ -21,6 +21,9 @@ class Revision(Command):
 class VersionCommand(Command):
     expected_version: int = Field(ge=1)
 
+class Rejection(VersionCommand):
+    reason: str = Field(min_length=1, max_length=1000, pattern=r"\S")
+
 class Question(Command):
     question: str = Field(min_length=1, max_length=4000)
     department_id: UUIDText

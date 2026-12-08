@@ -17,7 +17,6 @@ import Composer from '../chat/Composer'
 import { askErrorMessage } from '../chat/format'
 import { useArchived, useFavourites } from '../chat/local'
 import HandoffThread from '../chat/HandoffThread'
-import Inbox from '../chat/Inbox'
 import Sidebar from '../chat/Sidebar'
 import Thread, { type Turn } from '../chat/Thread'
 import './Chat.css'
@@ -83,13 +82,17 @@ export default function Chat() {
   const [landingDept] = useState(() => (signedIn ? takeCarried(DEPT_KEY) : ''))
   const [missingDept, setMissingDept] = useState<string | null>(null)
   const [routed, setRouted] = useState<Routed | null>(null)
+  // The general chat is entered from the account page, by opening one of its conversations, or by a landing
+  // question that several departments can answer. Otherwise a single department is asked.
+  const [general, setGeneral] = useState(() => (location.state as { general?: boolean } | null)?.general === true)
+  const [toGeneral, setToGeneral] = useState('') // a landing question waiting for the departments to load
   const [draft, setDraft] = useState({ text: '', key: 0 }) // remounting the composer puts a question back in it
   const departmentId = departments.some((d) => d.id === chosenDept) ? chosenDept : departments[0]?.id ?? null
   const departmentName = departments.find((d) => d.id === departmentId)?.name ?? 'قسمك'
   const nameOf = (id: string) => departments.find((d) => d.id === id)?.name ?? 'القسم'
-  // With no department picked this is the general chat: one question to every department the person may ask
-  // (the server takes up to 20). Null while asking a single department.
-  const combined = departments.length > 1 && !departments.some((d) => d.id === chosenDept)
+  // The general chat puts one question to every department the person may ask (the server takes up to 20).
+  // Null while asking a single department.
+  const combined = general && departments.length > 1
     ? departments.slice(0, 20).map((d) => d.id) : null
   const [handoffDept, setHandoffDept] = useState<string | null>(null) // the one just handed to, for its heading
 
@@ -113,7 +116,8 @@ export default function Chat() {
           if (found) setChosenDept(found.id)
           else setMissingDept(landingDept)
         }
-        if (route) setRouted(route)
+        if (route && route.matches.length > 1) { setGeneral(true); setToGeneral(landingQuestion) }
+        else if (route) setRouted(route)
         else if (landingQuestion) setDraft({ text: landingQuestion, key: 1 }) // no route: ask it as usual
       })
       .catch(() => alive && setBootError(true))
@@ -141,6 +145,14 @@ export default function Chat() {
     return () => { alive = false }
   }, [conversations])
 
+  // runs once the general chat is on screen with its departments, so `send` sees them
+  useEffect(() => {
+    if (!toGeneral || !me || !combined) return
+    setToGeneral('')
+    if (blockedReason) setDraft((d) => ({ text: toGeneral, key: d.key + 1 }))
+    else send(toGeneral)
+  })
+
   if (!signedIn) return <Navigate to="/login" replace />
 
   async function openConversation(id: string) {
@@ -149,7 +161,10 @@ export default function Chat() {
     setActiveId(id)
     // an old conversation belongs to its department, or to the general chat: the picker follows it
     const opened = conversations.find((c) => c.conversation_id === id)
-    if (opened) setChosenDept(opened.mode === 'orchestrator' ? null : opened.department_ids[0])
+    if (opened) {
+      setGeneral(opened.mode === 'orchestrator')
+      if (opened.mode !== 'orchestrator') setChosenDept(opened.department_ids[0])
+    }
     setTurns([])
     setLoadingThread(true)
     try {
@@ -190,6 +205,7 @@ export default function Chat() {
   function chooseDepartment(id: string) {
     if (!combined && id === departmentId) return
     setChosenDept(id)
+    setGeneral(false)
     newConversation() // a conversation stays with its departments
   }
 
@@ -296,22 +312,21 @@ export default function Chat() {
     <div className="app app--world app--world-dark world-bg">
       <Suspense fallback={null}><GradientBackground tone="dark" /></Suspense>
       <div className={`app__window app__window--chat${panelOpen ? '' : ' app__window--nopanel'}`}>
-      <Rail me={me} onNew={() => { setChosenDept(null); newConversation() }} />
+      <Rail me={me} onNew={newConversation} inbox={{
+        refreshKey: inboxTick,
+        departmentName: (id) => departments.find((d) => d.id === id)?.name ?? 'القسم',
+        onOpen: (id, role) => {
+          setMenuOpen(false)
+          if (role === 'staff') navigate(`/department/requests/${id}`)
+          else { setHandoffDept(null); setHandoffId(id) }
+        },
+      }} />
       {menuOpen && <button type="button" className="scrim" aria-label="إغلاق القائمة" onClick={() => setMenuOpen(false)} />}
 
       <div className="chat__main app__panel">
         <header className="bar">
           <div className="bar__start">
           <button type="button" className="bar__menu" onClick={() => setMenuOpen(true)} aria-label="فتح قائمة المحادثات">☰</button>
-          <Inbox
-            refreshKey={inboxTick}
-            departmentName={(id) => departments.find((d) => d.id === id)?.name ?? 'القسم'}
-            onOpen={(id, role) => {
-              setMenuOpen(false)
-              if (role === 'staff') navigate(`/department/requests/${id}`)
-              else { setHandoffDept(null); setHandoffId(id) }
-            }}
-          />
           </div>
           <div className="bar__end">
           <button

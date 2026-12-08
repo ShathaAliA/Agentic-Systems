@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import Modal from '../admin/Modal'
 import {
-  approveDocument, archiveDocument, audienceOptions, getDocument, renameDocument, replaceDocument, reviewDocument, reviseDocument, type AudienceKey, type AudienceOption,
+  approveDocument, archiveDocument, audienceOptions, getDocument, rejectDocument, renameDocument, replaceDocument, reviewDocument, reviseDocument, type AudienceKey, type AudienceOption,
 } from '../api/department'
 import { fmtNumber } from '../chat/format'
 import { useAction, useLoad } from '../ui/hooks'
@@ -46,6 +46,8 @@ export default function DocumentDetail({ departmentId, departmentName, isHead }:
   const [file, setFile] = useState<File | null>(null)
   const [archiving, setArchiving] = useState(false)
   const [deleting, setDeleting] = useState(false)
+  const [rejecting, setRejecting] = useState(false)
+  const [reason, setReason] = useState('')
   // after "approve and publish": a check mark, then back to the documents list
   const [published, setPublished] = useState(false)
   const navigate = useNavigate()
@@ -108,6 +110,10 @@ export default function DocumentDetail({ departmentId, departmentName, isHead }:
         </div>
       </Modal>
 
+      {review.status === 'rejected' && (
+        <p className="ad-error">رُفض هذا الإصدار{review.rejection_reason ? `: ${review.rejection_reason}` : '.'} يعود للمراجعة إذا صُحّح نصه أو استُبدل ملفه.</p>
+      )}
+
       {warnings > 0 && (
         <p className="ad-error" role="alert">تنبيه: في النص محارف مخفية أو عبارات تشبه التعليمات. راجعه بعناية قبل الاعتماد.</p>
       )}
@@ -139,6 +145,9 @@ export default function DocumentDetail({ departmentId, departmentName, isHead }:
               <button type="button" className="ad-btn ad-btn--primary" disabled={action.busy || text !== review.extracted_text || picked.length === 0}
                 onClick={() => void change(() => approveDocument(departmentId, id, version, picked), 'اعتُمد المستند ونُشر.').then((ok) => { if (ok) setPublished(true) })}>
                 اعتماد ونشر
+              </button>
+              <button type="button" className="ad-btn ad-btn--ghost ad-btn--delete" disabled={action.busy} onClick={() => { action.clear(); setRejecting(true) }}>
+                رفض
               </button>
               {!doc && (
                 <button type="button" className="ad-btn ad-btn--ghost" disabled={action.busy} onClick={() => { action.clear(); setArchiving(true) }}>
@@ -175,6 +184,17 @@ export default function DocumentDetail({ departmentId, departmentName, isHead }:
         <DeleteDocument open departmentId={departmentId} id={id} version={doc.version} filename={title}
           onClose={() => setDeleting(false)} onDeleted={() => navigate('/department')} />
       )}
+
+      <Confirm open={rejecting} title="رفض المستند" confirm="رفض" danger busy={action.busy} error={action.error}
+        onClose={() => setRejecting(false)}
+        onConfirm={async () => {
+          if (!reason.trim()) return
+          if (await action.run(() => rejectDocument(departmentId, id, version, reason.trim()))) navigate('/department')
+        }}>
+        <label className="ad-field">سبب الرفض (يراه من رفع المستند)
+          <textarea className="ad-input" rows={3} maxLength={1000} value={reason} onChange={(e) => setReason(e.target.value)} />
+        </label>
+      </Confirm>
 
       <Confirm open={archiving} title="إلغاء الرفع" confirm="إلغاء الرفع" danger busy={action.busy} error={action.error}
         onClose={() => setArchiving(false)}

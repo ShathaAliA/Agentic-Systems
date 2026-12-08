@@ -8,7 +8,7 @@ from app.departments.service import DepartmentError
 from app.models import DepartmentMembership, Role, RoleAssignment, User
 from app.usage.service import personal_summary
 from app.users.models import UserAudit
-from app.users.service import audit, department, revoke_sessions, target
+from app.users.service import audit, department, join_as_employee, register_account, revoke_sessions, target
 
 HEAD = "Department Manager"
 DEPUTY = "Deputy Department Manager"
@@ -91,6 +91,19 @@ def members(session, actor, department_id):
         .where(DepartmentMembership.department_id == department_id)
         .order_by(User.name, User.id)).all()
     return [view(session, department_id, user, membership, actor) for user, membership in rows]
+
+
+def add_member(session, actor, department_id, name, email):
+    """A brand-new account as an employee of the head's own department. An email that already has an account is
+    refused: only an administrator may bring an existing person into a department."""
+    if session.get_bind().dialect.name == "postgresql":
+        session.execute(text("SELECT pg_advisory_xact_lock(hashtextextended('user-administration',0))"))
+    require_head(session, actor, department_id)
+    user, password = register_account(session, actor, name, email)
+    join_as_employee(session, actor, user.id, department_id)
+    session.flush()
+    return {"member": view(session, department_id, user, _membership(session, user.id, department_id), actor),
+            "temporary_password": password}
 
 
 def set_delegation(session, actor, user_id, department_id, delegated):

@@ -27,9 +27,10 @@ interface Props {
   onOpen: (handoffId: string, role: Notification['role']) => void
   /** Bumped by the parent after reading a handoff so the badge refreshes at once. */
   refreshKey: number
+  buttonClass?: string
 }
 
-export default function Inbox({ departmentName, onOpen, refreshKey }: Props) {
+export default function Inbox({ departmentName, onOpen, refreshKey, buttonClass = 'inbox__btn' }: Props) {
   const [count, setCount] = useState(0)
   const [open, setOpen] = useState(false)
   const [items, setItems] = useState<Notification[] | null>(null)
@@ -66,7 +67,8 @@ export default function Inbox({ departmentName, onOpen, refreshKey }: Props) {
     <div className="inbox" ref={root}>
       <button
         type="button"
-        className="inbox__btn"
+        className={buttonClass}
+        title="الإشعارات"
         aria-label={count > 0 ? `الإشعارات، ${fmtNumber(count)} غير مقروء` : 'الإشعارات'}
         aria-expanded={open}
         aria-controls="inbox-panel"
