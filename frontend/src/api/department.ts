@@ -3,8 +3,8 @@ import { api, download } from './client'
 import type { Handoff } from './handoffs'
 import type { Grant, LedgerEntry, UsageRequestRow } from './manage'
 
-export interface Doc { id: number; filename: string; file_type: string; status: string; version: number; upload_date: string }
-export interface Review { document_id: number; version: number; status: string; extracted_text: string; content_warnings: unknown }
+export interface Doc { id: number; filename: string; file_type: string; status: string; version: number; upload_date: string; rejection_reason?: string | null }
+export interface Review { document_id: number; version: number; status: string; extracted_text: string; content_warnings: unknown; rejection_reason: string | null }
 export interface Audience { id: number; department_id: string | null; role_id: string | null; created_at: string }
 export interface StaffHandoff extends Handoff {
   role: 'requester' | 'staff'; requester_id: string; assignee_id: string | null
@@ -28,6 +28,9 @@ export const setDelegation = (dept: string, user: string, delegated: boolean) =>
   api<Member>(`${members(dept)}/${encodeURIComponent(user)}/delegation`, body('PUT', { delegated }))
 export const setMemberStatus = (dept: string, user: string, status: 'active' | 'inactive') =>
   api<Member>(`${members(dept)}/${encodeURIComponent(user)}/status`, body('PUT', { status }))
+export const rejectedDocuments = (dept: string) => api<{ documents: Doc[] }>(`/api/documents/rejected?${q(dept)}`)
+export const rejectDocument = (dept: string, id: number, version: number, reason: string) =>
+  api<unknown>(`/api/documents/${id}/reject?${q(dept)}`, body('POST', { expected_version: version, reason }))
 export const getDocument = (dept: string, id: number) => api<Doc>(`/api/documents/${id}?${q(dept)}`)
 export function uploadDocument(dept: string, file: File) {
   const form = new FormData()
