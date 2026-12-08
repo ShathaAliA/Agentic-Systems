@@ -202,11 +202,12 @@ export default function Chat() {
     setMenuOpen(false)
   }
 
-  function chooseDepartment(id: string) {
-    if (!combined && id === departmentId) return
-    setChosenDept(id)
+  // With no department list in the chat, a new conversation is also the way back from the general chat or
+  // from another department to one's own.
+  function startOver() {
+    setChosenDept(null)
     setGeneral(false)
-    newConversation() // a conversation stays with its departments
+    newConversation()
   }
 
   async function run(turnKey: string, question: string, knownConversation: string | null, dept = departmentId, several = combined) {
@@ -386,15 +387,11 @@ export default function Chat() {
         </div>
       </Modal>
       <Sidebar
-        onNew={newConversation}
+        onNew={startOver}
         conversations={conversations}
         titles={titles}
         favourites={favourites.ids}
         archived={archived.ids}
-        departments={departments}
-        departmentId={departmentId}
-        onDepartment={chooseDepartment}
-        general={Boolean(combined)}
         onToggleFavourite={favourites.toggle}
         onToggleArchived={archived.toggle}
         onRename={renameConversation}
