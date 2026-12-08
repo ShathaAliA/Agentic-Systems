@@ -1435,3 +1435,15 @@ h1, h2, .hero__title, .sec__title, .empty__title { font-family: var(--font-displ
 
 /* no logo on the rail: every screen starts its icons at the chat's height */
 @media (min-width: 861px) { #root .app.app--soft .app__window .rail .rail__nav { padding-top: clamp(56px, 12vh, 112px); } }
+
+/* the same tab on the other screens with a list: the open section grows out of the white panel */
+@media (min-width: 861px) {
+  #root .app.app--soft .app__window > .app__panel { background: #fff; }
+  #root .app.app--soft .app__window > .subnav { position: relative; z-index: 2; overflow: visible; }
+  #root .app.app--soft .app__window .subnav .subnav__list { margin-right: -23px; padding: 12px 0; min-height: 0; overflow-x: hidden; overflow-y: auto; }
+  #root .app.app--soft .app__window .subnav .subnav__list > * { margin-right: 23px; flex-shrink: 0; }
+  #root .app.app--soft .app__window .subnav .subnav__item.active { position: relative; margin-right: 0; width: auto; padding-right: 37px; background: #fff; box-shadow: none; border: 1px solid rgb(21 66 48 / 0.12); border-right: 0; border-radius: 12px 0 0 12px !important; transform: none; }
+  #root .app.app--soft .app__window .subnav .subnav__item.active::before, #root .app.app--soft .app__window .subnav .subnav__item.active::after { content: ''; position: absolute; right: 1px; width: 12px; height: 12px; pointer-events: none; }
+  #root .app.app--soft .app__window .subnav .subnav__item.active::before { top: auto; bottom: 100%; left: auto; background: radial-gradient(circle at 0 0, transparent 10.5px, rgb(21 66 48 / 0.12) 11px, rgb(21 66 48 / 0.12) 12px, #fff 12.5px); }
+  #root .app.app--soft .app__window .subnav .subnav__item.active::after { top: 100%; bottom: auto; left: auto; background: radial-gradient(circle at 0 100%, transparent 10.5px, rgb(21 66 48 / 0.12) 11px, rgb(21 66 48 / 0.12) 12px, #fff 12.5px); }
+}
